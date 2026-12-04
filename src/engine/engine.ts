@@ -1,0 +1,1959 @@
+import {
+  CITIES, CITY_BY_ID, FACTIONS, FACTION_IDS, GENERALS, GENERAL_BY_ID, SCENARIOS,
+  getGeneralRoster, getGeneralTraitEffects, isGeneralAvailable,
+  type FactionId,
+  type FactionTemperament,
+  type GeneralDefinition,
+  type ScenarioDefinition,
+} from '../data/content';
+import {
+  DEFAULT_HISTORICAL_EVENT_PROFILE, HISTORICAL_EVENT_PROFILES_BY_ID,
+  HISTORICAL_EVENT_PROFILES_BY_TITLE,
+} from '../data/historical-events';
+import {
+  ACTIONS_PER_TURN, BUILDING_COSTS, CHEAT_INCREMENT_LIMIT, CHEAT_STOCK_LIMIT, GENERAL_RECRUIT_COST, MAX_CITY_RECRUITMENT_TROOPS,
+  PATROL_COST, PERSUADE_PRISONER_COST, REWARD_GENERAL_COST, STRATAGEM_COSTS, TRADE_AMOUNT_LIMIT, TRAIN_TROOPS_COST, TROOP_RECRUIT_COST,
+  type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CityState, type CommandResult,
+  type FactionState, type GameCommand, type GameDifficulty, type GameLogEntry, type GameState, type HistoricalEventChoice,
+  type Order, type PendingHistoricalEvent, type StratagemKind,
+} from './types';
+
+const MAX_LOG = 90;
+const NEUTRAL_GARRISON = 260;
+const MAX_SAFE_GAME_VALUE = Number.MAX_SAFE_INTEGER;
+const MAX_DIPLOMATIC_RELATION = 100;
+export const MAX_SIEGE_PRESSURE = 3;
+// Match hold's incoming-damage reduction to its outgoing order-factor reduction.
+const HOLD_DAMAGE_RECEIVED_MULTIPLIER = 0.86 / 1.16;
+const clamp = (n: number, min = 0, max = 100) => Math.max(min, Math.min(max, n));
+function safeIncrease(current: number, amount: number) {
+  return current + Math.min(amount, MAX_SAFE_GAME_VALUE - current);
+}
+function safeTroopTotal(cities: CityState[]) {
+  return cities.reduce((total, city) => safeIncrease(total, city.troops), 0);
+}
+const INJURY_BATTLE_PENALTY_PER_POINT = 0.003;
+const SEASONAL_INJURY_RECOVERY = 8;
+const AI_ATTACK_THRESHOLD_ADJUSTMENT: Record<FactionTemperament, number> = {
+  ambitious: -0.14,
+  cautious: 0.1,
+  diplomatic: 0.18,
+  unyielding: -0.05,
+};
+const clone = (state: GameState): GameState => structuredClone(state);
+// General trait definitions are static, so share one immutable calculation per general.
+const GENERAL_TRAIT_EFFECTS_BY_ID = new Map(
+  GENERALS.map((general) => [general.id, Object.freeze(getGeneralTraitEffects(general.traits))] as const),
+);
+const EMPTY_GENERAL_TRAIT_EFFECTS = Object.freeze(getGeneralTraitEffects([]));
+function getGeneralTraitEffectsById(generalId: string | undefined) {
+  if (!generalId) return EMPTY_GENERAL_TRAIT_EFFECTS;
+  return GENERAL_TRAIT_EFFECTS_BY_ID.get(generalId) ?? EMPTY_GENERAL_TRAIT_EFFECTS;
+}
+const FACTION_BY_ID = new Map(FACTIONS.map((faction) => [faction.id, faction]));
+const SCENARIO_BY_ID = new Map(SCENARIOS.map((scenario) => [scenario.id, scenario]));
+const cityCount = (state: GameState, faction: FactionId) => Object.values(state.cities).filter((city) => city.owner === faction).length;
+const ownedCities = (state: GameState, faction: FactionId) => Object.values(state.cities).filter((city) => city.owner === faction);
+const factionRoster = (state: GameState, faction: FactionId) => state.factions[faction]?.roster ?? [];
+const hasPact = (state: GameState, a: FactionId, b: FactionId, type?: 'alliance' | 'ceasefire') => {
+  const treaties = state.factions[a]?.treaties[b] ?? [];
+  return type ? treaties.includes(type) : treaties.length > 0;
+};
+const factionName = (faction: FactionId) => FACTION_BY_ID.get(faction)?.name ?? faction;
+
+export function getAvailableCommanders(state: GameState, faction = state.playerFaction) {
+  return livingRoster(state, faction).map((id) => GENERAL_BY_ID[id]).filter(Boolean);
+}
+
+function getCommander(state: GameState, faction: FactionId): string {
+  let bestId = '';
+  let bestScore = Number.NEGATIVE_INFINITY;
+  for (const generalId of livingRoster(state, faction)) {
+    const person = GENERAL_BY_ID[generalId];
+    if (!person) continue;
+    const { warfare, strategy, charisma } = person.stats;
+    const injury = state.generals[person.id].injury;
+    const score = warfare * 0.65 + strategy * 0.25 + charisma * 0.1 - injury * 0.32;
+    if (score > bestScore) {
+      bestId = person.id;
+      bestScore = score;
+    }
+  }
+  return bestId;
+}
+function generalLoyaltyFactor(state: GameState, generalId: string) {
+  const loyalty = state.generals[generalId]?.loyalty ?? 68;
+  return 0.85 + clamp(loyalty) * 0.0015;
+}
+function getEffectiveGovernance(
+  state: GameState,
+  general: GeneralDefinition,
+  effects = getGeneralTraitEffectsById(general.id),
+) {
+  return general.stats.governance * generalLoyaltyFactor(state, general.id) * (1 + effects.governanceBonus);
+}
+
+function addLog(state: GameState, text: string, kind: GameLogEntry['kind'] = 'system') {
+  const prefix = `${state.turn}-log-`;
+  const previous = state.log[0]?.id;
+  const sequence = previous?.startsWith(prefix) ? Number(previous.slice(prefix.length)) + 1 : 1;
+  state.log.unshift({ id: `${prefix}${sequence}`, turn: state.turn, kind, text });
+  if (state.log.length > MAX_LOG) state.log.length = MAX_LOG;
+}
+function nextRandom(state: GameState): number {
+  state.rngSeed = (Math.imul(state.rngSeed, 1664525) + 1013904223) >>> 0;
+  return state.rngSeed / 0x1_0000_0000;
+}
+function spendAction(state: GameState, faction: FactionId): boolean {
+  const actor = state.factions[faction];
+  if (!actor || actor.actionPoints <= 0) return false;
+  actor.actionPoints -= 1;
+  return true;
+}
+function canAfford(faction: FactionState, gold: number, food = 0) {
+  return faction.gold >= gold && faction.food >= food;
+}
+function livingRoster(state: GameState, faction: FactionId) {
+  return factionRoster(state, faction).filter((id) => {
+    const officer = state.generals[id];
+    return officer?.alive && officer.faction === faction && !officer.capturedBy;
+  });
+}
+function clearGovernorship(state: GameState, generalId: string) {
+  const officer = state.generals[generalId];
+  if (!officer?.governorCityId) return;
+  const city = state.cities[officer.governorCityId];
+  if (city?.governorId === generalId) city.governorId = null;
+  officer.governorCityId = null;
+}
+function createCityState(id: string, owner: FactionId | null, troops: number): CityState {
+  const def = CITY_BY_ID[id];
+  return {
+    id, owner, troops, morale: owner ? 72 : 58, fort: def?.fortBase ?? 1,
+    prosperity: def?.prosperity ?? 45, order: owner ? 72 : 55, development: 1, governorId: null,
+    buildings: { farm: 0, market: 0, barracks: 0, wall: 0, academy: 0 }, siege: 0,
+  };
+}
+function initialGeneralState(id: string) {
+  return { id, faction: null, loyalty: 68, injury: 0, capturedBy: null, governorCityId: null, usedThisBattle: false, alive: true } as const;
+}
+function makeFactionState(id: FactionId, active: boolean, gold: number, food: number): FactionState {
+  return {
+    id, gold: active ? gold : 0, food: active ? food : 0, actionPoints: active ? ACTIONS_PER_TURN : 0,
+    roster: [], relations: {}, treaties: {}, technology: { logistics: 0, warfare: 0, administration: 0 }, renown: 0, active,
+  };
+}
+
+export function createGameState(scenarioOrId: ScenarioDefinition | string, playerFaction: FactionId, seed = Date.now(), difficulty: GameDifficulty = 'standard'): GameState {
+  const scenario = typeof scenarioOrId === 'string' ? SCENARIO_BY_ID.get(scenarioOrId) : scenarioOrId;
+  if (!scenario) throw new Error('找不到该战役剧本。');
+  if (!scenario.activeFactions.includes(playerFaction)) throw new Error('所选势力不属于该剧本。');
+  const owners: Record<string, FactionId> = {};
+  for (const [faction, ids] of Object.entries(scenario.holdings)) {
+    for (const cityId of ids ?? []) {
+      if (!CITY_BY_ID[cityId]) throw new Error(`剧本数据含未知城池：${cityId}`);
+      if (owners[cityId]) throw new Error(`剧本中 ${cityId} 被重复分配。`);
+      owners[cityId] = faction as FactionId;
+    }
+  }
+  const ownedCounts = Object.fromEntries(scenario.activeFactions.map((id) => [id, (scenario.holdings[id] ?? []).length])) as Record<string, number>;
+  const cities: Record<string, CityState> = {};
+  for (const city of CITIES) {
+    const owner = owners[city.id] ?? null;
+    const count = owner ? Math.max(1, ownedCounts[owner] ?? 1) : 1;
+    const garrison = owner ? Math.max(320, Math.round(scenario.startingTroops / count)) : NEUTRAL_GARRISON + Math.round(city.prosperity * 1.45);
+    cities[city.id] = createCityState(city.id, owner, garrison);
+  }
+  const active = new Set(scenario.activeFactions);
+  const factions = Object.fromEntries(FACTION_IDS.map((id) => [id, makeFactionState(id, active.has(id), scenario.startingGold, scenario.startingFood)])) as Record<FactionId, FactionState>;
+  for (const faction of FACTION_IDS) {
+    for (const other of FACTION_IDS) if (faction !== other) factions[faction].relations[other] = active.has(faction) && active.has(other) ? -8 : 0;
+  }
+  const generals = Object.fromEntries(GENERALS.map((general) => [general.id, { ...initialGeneralState(general.id), alive: general.died >= scenario.year }])) as GameState['generals'];
+  for (const faction of scenario.activeFactions) {
+    const roster = getGeneralRoster(faction, scenario.year, scenario).slice(0, 8);
+    for (const general of roster) {
+      factions[faction].roster.push(general.id);
+      generals[general.id].faction = faction;
+    }
+  }
+  const firstCity = CITIES.find((city) => cities[city.id].owner === playerFaction)?.id ?? CITIES[0].id;
+  return {
+    schemaVersion: 1, scenarioId: scenario.id, scenarioName: scenario.name, playerFaction, difficulty, turn: 1, year: scenario.year, season: 0,
+    phase: 'planning', outcome: null, cities, factions, generals, battle: null, selectedCityId: firstCity,
+    log: [{ id: 'opening', turn: 1, kind: 'event', text: `${scenario.era} · ${scenario.description}` }], eventIndex: 0, rngSeed: seed >>> 0, pendingEvent: null, campaignEffects: [],
+  };
+}
+
+export const AUTOMATED_ALLIANCE_ACCEPTANCE_THRESHOLD = 60;
+
+export function getDiplomacyAcceptanceChance(state: GameState, actorFaction: FactionId, target: FactionId, offer: 'alliance' | 'ceasefire', relation: number) {
+  const actorLeader = livingRoster(state, actorFaction)
+    .map((id) => GENERAL_BY_ID[id]?.stats.charisma ?? 50)
+    .sort((a, b) => b - a)[0] ?? 50;
+  const strengthRatio = getFactionPower(state, actorFaction) / Math.max(1, getFactionPower(state, target));
+  const strengthBonus = clamp((strengthRatio - 1) * 10, -10, 15);
+  return clamp((offer === 'alliance' ? 25 : 58) + relation * 0.55 + actorLeader * 0.15 + strengthBonus, 8, 92);
+}
+
+export function getDiplomacyRelationCapReason(actor: FactionState, target: FactionState) {
+  if ((actor.relations[target.id] ?? 0) >= MAX_DIPLOMATIC_RELATION
+    && (target.relations[actor.id] ?? 0) >= MAX_DIPLOMATIC_RELATION) return '双方关系已达上限。';
+  return undefined;
+}
+
+function resolveOffer(state: GameState, actorFaction: FactionId, target: FactionId, offer: 'improve' | 'alliance' | 'ceasefire' | 'break') {
+  const actor = state.factions[actorFaction];
+  const other = state.factions[target];
+  if (!actor?.active || !other?.active || target === actorFaction) return '无法与该势力交涉。';
+  if (cityCount(state, target) === 0) return '该势力已失去全部城池，无法交涉。';
+  const actorName = actorFaction === state.playerFaction ? '我方' : factionName(actorFaction);
+  const targetName = factionName(target);
+  if (offer === 'improve') {
+    const capReason = getDiplomacyRelationCapReason(actor, other);
+    if (capReason) return capReason;
+    const cost = 120;
+    if (actor.gold < cost) return '金钱不足，无法派遣使者。';
+    actor.gold -= cost;
+    actor.relations[target] = clamp((actor.relations[target] ?? 0) + 20, -MAX_DIPLOMATIC_RELATION, MAX_DIPLOMATIC_RELATION);
+    other.relations[actorFaction] = clamp((other.relations[actorFaction] ?? 0) + 14, -MAX_DIPLOMATIC_RELATION, MAX_DIPLOMATIC_RELATION);
+    addLog(state, `使者往来后，${actorName}与${targetName}的关系有所改善。`, 'diplomacy');
+    return undefined;
+  }
+  if (offer === 'break') {
+    if (!hasPact(state, actorFaction, target)) return '双方尚无可解除的约定。';
+    actor.treaties[target] = [];
+    other.treaties[actorFaction] = [];
+    actor.relations[target] = clamp((actor.relations[target] ?? 0) - 35, -100, 100);
+    other.relations[actorFaction] = clamp((other.relations[actorFaction] ?? 0) - 35, -100, 100);
+    addLog(state, `${actorName}撕毁与${targetName}的约定。`, 'diplomacy');
+    return undefined;
+  }
+  if (actor.treaties[target]?.includes(offer)) return '该约定已经生效。';
+  const isAlliance = offer === 'alliance';
+  const relation = other.relations[actorFaction] ?? -20;
+  const cost = isAlliance ? 260 : 150;
+  if (actor.gold < cost) return '金钱不足，无法完成外交提案。';
+  if (isAlliance && relation < 5) return '双方关系尚浅，需先派使者改善关系。';
+  if (!isAlliance && relation < -35) return '敌意太深，对方拒绝停战提议。';
+  actor.gold -= cost;
+  const chance = getDiplomacyAcceptanceChance(state, actorFaction, target, offer, relation);
+  if (nextRandom(state) * 100 < chance) {
+    const treaty: 'alliance' | 'ceasefire' = isAlliance ? 'alliance' : 'ceasefire';
+    actor.treaties[target] = [...new Set([...(actor.treaties[target] ?? []), treaty])];
+    other.treaties[actorFaction] = [...new Set([...(other.treaties[actorFaction] ?? []), treaty])];
+    actor.relations[target] = clamp((actor.relations[target] ?? 0) + 18, -100, 100);
+    other.relations[actorFaction] = clamp(relation + 14, -100, 100);
+    addLog(state, `${targetName}接受了${actorName}的${isAlliance ? '结盟' : '停战'}提议。`, 'diplomacy');
+  } else {
+    actor.relations[target] = clamp((actor.relations[target] ?? 0) - 5, -100, 100);
+    addLog(state, `${targetName}婉拒了${actorName}的外交提议。`, 'diplomacy');
+  }
+  return undefined;
+}
+
+function prepareBattle(state: Readonly<GameState>, sourceId: string, targetId: string, amount: number, commanderId: string, attackerFaction: FactionId): BattleState | string {
+  if (typeof sourceId !== 'string' || typeof targetId !== 'string') return '找不到出征城池。';
+  const source = state.cities[sourceId];
+  const target = state.cities[targetId];
+  const sourceDef = CITY_BY_ID[sourceId];
+  if (!source || !target || !sourceDef) return '找不到出征城池。';
+  if (source.owner !== attackerFaction) return '只能从己方城池出征。';
+  if (!sourceDef.neighbors.includes(targetId)) return '目标城池并不相邻。';
+  if (target.owner === attackerFaction) return '目标已在我方控制之下。';
+  if (target.owner && hasPact(state, attackerFaction, target.owner)) return '双方仍有生效中的盟约或停战约定，不能直接进攻。';
+  const eligible = livingRoster(state, attackerFaction);
+  if (commanderId ? !eligible.includes(commanderId) : eligible.length > 0) return '所选主将当前不可出征。';
+  if (!Number.isInteger(amount) || amount < 300 || amount > source.troops - 200) return '出征至少需要 300 名士兵，并须为城池留下至少 200 守军。';
+  const eligibleGovernor = target.owner && target.governorId && livingRoster(state, target.owner).includes(target.governorId);
+  const defenderCommander = eligibleGovernor ? target.governorId! : target.owner ? getCommander(state, target.owner) : '';
+  return {
+    id: `${state.turn}-${sourceId}-${targetId}-${state.rngSeed}`,
+    sourceCityId: sourceId, targetCityId: targetId,
+    attacker: { faction: attackerFaction, troops: amount, morale: source.morale, commanderId, order: 'charge', skillCooldown: 0, skillBoost: 0, rallyCooldown: 0 },
+    defender: { faction: target.owner, troops: target.troops, morale: target.morale, commanderId: defenderCommander, order: target.owner ? 'hold' : 'charge', skillCooldown: 0, skillBoost: 0, rallyCooldown: 0 },
+    originalAttacker: amount, originalDefender: target.troops, elapsedTicks: 0, isSiege: target.fort >= 2, paused: true, speed: 1, outcome: null, logs: [],
+  };
+}
+function beginBattle(state: GameState, battle: BattleState) {
+  const { attacker, defender, sourceCityId, targetCityId } = battle;
+  if (attacker.commanderId) state.generals[attacker.commanderId].usedThisBattle = true;
+  if (defender.commanderId) state.generals[defender.commanderId].usedThisBattle = true;
+  state.cities[sourceCityId].troops -= battle.originalAttacker;
+  if (defender.faction) {
+    const actor = state.factions[attacker.faction];
+    const target = state.factions[defender.faction];
+    actor.relations[defender.faction] = clamp((actor.relations[defender.faction] ?? 0) - 22, -100, 100);
+    target.relations[attacker.faction] = clamp((target.relations[attacker.faction] ?? 0) - 22, -100, 100);
+  }
+  state.battle = battle;
+  state.phase = 'battle';
+  addLog(state, `${factionName(attacker.faction)}自${CITY_BY_ID[sourceCityId].name}向${CITY_BY_ID[targetCityId].name}发起${defender.faction ? '进攻' : '讨伐中立军'}。`, 'battle');
+}
+function orderFactor(order: Order, terrain: string, isDefender: boolean, isSiege: boolean) {
+  const base: Record<Order, number> = { charge: 1.16, hold: 0.86, flank: 1.05, rally: 0.78 };
+  let result = base[order];
+  if (order === 'hold' && isDefender) result += 0.24;
+  if (order === 'flank' && terrain === 'plain') result += 0.16;
+  if (order === 'flank' && terrain === 'mountain') result -= 0.12;
+  if (order === 'charge' && isSiege && isDefender) result += 0.05;
+  return result;
+}
+function triggerRally(side: BattleSide, nextOrder: Order, logs?: string[]) {
+  if ((side.rallyCooldown ?? 0) > 0 || side.morale >= 88) return false;
+  side.morale = clamp(side.morale + 14);
+  side.rallyCooldown = 45;
+  side.order = nextOrder;
+  if (logs && side.commanderId) {
+    const name = GENERAL_BY_ID[side.commanderId]?.name ?? '将领';
+    logs.unshift(`${name}整顿军心，士气恢复 14。`);
+    logs.length = Math.min(logs.length, 8);
+  }
+  return true;
+}
+export function getSiegeDefenseMultiplier(fort: number) {
+  return 1.16 + fort * 0.025;
+}
+export function getSiegePressureMultiplier(pressure: number) {
+  return 1 + clamp(pressure, 0, MAX_SIEGE_PRESSURE) * 0.08;
+}
+function sidePower(state: Readonly<GameState>, battle: BattleState, side: BattleSide, isDefender: boolean) {
+  const general = GENERAL_BY_ID[side.commanderId];
+  const factionTech = side.faction ? state.factions[side.faction]?.technology.warfare ?? 0 : 0;
+  const warfare = general?.stats.warfare ?? 42;
+  const strategy = general?.stats.strategy ?? 35;
+  const targetTerrain = CITY_BY_ID[battle.targetCityId]?.terrain ?? 'plain';
+  const terrainBoost = isDefender && battle.isSiege
+    ? getSiegeDefenseMultiplier(state.cities[battle.targetCityId].fort)
+    : targetTerrain === 'mountain' || targetTerrain === 'pass' ? 0.93 : 1;
+  const effects = getGeneralTraitEffectsById(general?.id);
+  const traitPower = 1 + effects.battlePowerBonus + (side.order === 'flank' ? effects.flankPowerBonus : 0);
+  const loyalty = general ? generalLoyaltyFactor(state, general.id) : 1;
+  const injury = general ? clamp(state.generals[general.id]?.injury ?? 0) : 0;
+  const injuryFactor = 1 - injury * INJURY_BATTLE_PENALTY_PER_POINT;
+  const siegePressureBonus = !isDefender && battle.isSiege
+    ? getSiegePressureMultiplier(state.cities[battle.targetCityId].siege)
+    : 1;
+  const campaignDefenseBonus = isDefender && side.faction
+    ? Math.min(0.5, (state.campaignEffects ?? []).reduce((sum, effect) =>
+      effect.kind === 'defense-power' && effect.factionId === side.faction && effect.cityIds.includes(battle.targetCityId)
+        ? sum + effect.amount
+        : sum, 0))
+    : 0;
+  return Math.max(0.2, (0.44 + warfare / 150 + strategy / 500 + factionTech * 0.055) * (side.morale / 100) * orderFactor(side.order, targetTerrain, isDefender, battle.isSiege) * terrainBoost * (1 + side.skillBoost) * traitPower * loyalty * injuryFactor * siegePressureBonus * (1 + campaignDefenseBonus));
+}
+type BattlePowerCalculator = (side: BattleSide) => number;
+function createBattlePowerCalculator(state: Readonly<GameState>, battle: BattleState, side: BattleSide, isDefender: boolean): BattlePowerCalculator {
+  const general = GENERAL_BY_ID[side.commanderId];
+  const factionTech = side.faction ? state.factions[side.faction]?.technology.warfare ?? 0 : 0;
+  const terrain = CITY_BY_ID[battle.targetCityId]?.terrain ?? 'plain';
+  const terrainBoost = isDefender && battle.isSiege
+    ? getSiegeDefenseMultiplier(state.cities[battle.targetCityId].fort)
+    : terrain === 'mountain' || terrain === 'pass' ? 0.93 : 1;
+  const effects = getGeneralTraitEffectsById(general?.id);
+  const loyalty = general ? generalLoyaltyFactor(state, general.id) : 1;
+  const injury = general ? clamp(state.generals[general.id]?.injury ?? 0) : 0;
+  const siegePressureBonus = !isDefender && battle.isSiege
+    ? getSiegePressureMultiplier(state.cities[battle.targetCityId].siege)
+    : 1;
+  const campaignDefenseBonus = isDefender && side.faction
+    ? Math.min(0.5, (state.campaignEffects ?? []).reduce((sum, effect) =>
+      effect.kind === 'defense-power' && effect.factionId === side.faction && effect.cityIds.includes(battle.targetCityId)
+        ? sum + effect.amount
+        : sum, 0))
+    : 0;
+  const basePower = (0.44 + (general?.stats.warfare ?? 42) / 150 + (general?.stats.strategy ?? 35) / 500 + factionTech * 0.055)
+    * terrainBoost
+    * loyalty
+    * (1 - injury * INJURY_BATTLE_PENALTY_PER_POINT)
+    * siegePressureBonus
+    * (1 + campaignDefenseBonus);
+  const orderPower: Record<Order, number> = {
+    charge: basePower * (1 + effects.battlePowerBonus) * orderFactor('charge', terrain, isDefender, battle.isSiege),
+    hold: basePower * (1 + effects.battlePowerBonus) * orderFactor('hold', terrain, isDefender, battle.isSiege),
+    flank: basePower * (1 + effects.battlePowerBonus + effects.flankPowerBonus) * orderFactor('flank', terrain, isDefender, battle.isSiege),
+    rally: basePower * (1 + effects.battlePowerBonus) * orderFactor('rally', terrain, isDefender, battle.isSiege),
+  };
+  return (currentSide) => Math.max(0.2, orderPower[currentSide.order] * (currentSide.morale / 100) * (1 + currentSide.skillBoost));
+}
+function casualties(
+  power: number,
+  strikingTroops: number,
+  receivingTroops: number,
+  isSiege: boolean,
+  isCityDefender: boolean,
+  receivingOrder: Order,
+) {
+  if (strikingTroops <= 0 || receivingTroops <= 0) return 0;
+  const siegeHold = isCityDefender && isSiege ? 0.82 : 1;
+  const orderProtection = !isCityDefender && receivingOrder === 'hold' ? HOLD_DAMAGE_RECEIVED_MULTIPLIER : 1;
+  // Ordinary damage scales with the force delivering it. Bound the actual loss
+  // before calculating morale, including the last few soldiers in either army.
+  return Math.min(receivingTroops, strikingTroops, 800, Math.max(1,
+    Math.round(strikingTroops * 0.015 * power * siegeHold * orderProtection)));
+}
+function injureRoutedCommander(state: GameState, side: BattleSide) {
+  const officer = state.generals[side.commanderId];
+  if (officer) officer.injury = clamp(officer.injury + 22, 0, 100);
+}
+function getOccupyingTroops(battle: BattleState, outcome: BattleState['outcome']): number | null {
+  return outcome === 'attacker' && battle.attacker.troops > 0 ? Math.round(battle.attacker.troops) : null;
+}
+function finishBattle(state: GameState, outcome: 'attacker' | 'defender', retreated = false) {
+  const battle = state.battle;
+  if (!battle) return;
+  const source = state.cities[battle.sourceCityId];
+  const target = state.cities[battle.targetCityId];
+  const occupyingTroops = retreated ? null : getOccupyingTroops(battle, outcome);
+  const attackerFaction = battle.attacker.faction;
+  const defenderFaction = battle.defender.faction;
+  if (battle.attacker.commanderId) state.generals[battle.attacker.commanderId].usedThisBattle = false;
+  if (battle.defender.commanderId && state.generals[battle.defender.commanderId]) state.generals[battle.defender.commanderId].usedThisBattle = false;
+  if (occupyingTroops !== null) {
+    const previousOwner = target.owner;
+    if (target.governorId) clearGovernorship(state, target.governorId);
+    if (battle.defender.commanderId) clearGovernorship(state, battle.defender.commanderId);
+    target.owner = attackerFaction;
+    target.troops = occupyingTroops;
+    target.morale = clamp(Math.round(battle.attacker.morale), 25, 95);
+    target.order = clamp(target.order - 12, 20, 100);
+    target.fort = Math.max(0, target.fort - (battle.isSiege ? 1 : 0));
+    target.siege = 0;
+    if (battle.attacker.commanderId) clearGovernorship(state, battle.attacker.commanderId);
+    state.factions[attackerFaction].renown = safeIncrease(state.factions[attackerFaction].renown, 28);
+    addLog(state, `${CITY_BY_ID[battle.targetCityId].name}易手，${factionName(attackerFaction)}以 ${occupyingTroops.toLocaleString()} 人占领城池。`, 'battle');
+    if (battle.defender.troops <= 0 || battle.defender.morale <= 12) injureRoutedCommander(state, battle.defender);
+    if (previousOwner && cityCount(state, previousOwner) === 0) {
+      state.factions[previousOwner].active = false;
+      addLog(state, `${factionName(previousOwner)}已失去全部城池，退出群雄之争。`, 'event');
+    }
+    if (defenderFaction && battle.defender.commanderId && nextRandom(state) < 0.12) {
+      const prisoner = state.generals[battle.defender.commanderId];
+      if (prisoner && prisoner.alive) {
+        clearGovernorship(state, prisoner.id);
+        prisoner.capturedBy = attackerFaction;
+        addLog(state, `${GENERAL_BY_ID[prisoner.id]?.name ?? '敌将'}被俘，可在武将名册中招降或释放。`, 'battle');
+      }
+    }
+  } else {
+    target.troops = Math.max(0, Math.round(battle.defender.troops));
+    target.morale = clamp(Math.round(battle.defender.morale), 10, 100);
+    const survivingTroops = Math.max(0, Math.round(battle.attacker.troops));
+    const returnedTroops = Math.min(survivingTroops, MAX_SAFE_GAME_VALUE - source.troops);
+    source.troops = safeIncrease(source.troops, survivingTroops);
+    source.morale = clamp(Math.min(source.morale, battle.attacker.morale));
+    if (battle.attacker.troops <= 0 || battle.attacker.morale <= 12) {
+      if (battle.attacker.commanderId && state.generals[battle.attacker.commanderId]) {
+        injureRoutedCommander(state, battle.attacker);
+        const officer = state.generals[battle.attacker.commanderId];
+        if (defenderFaction && nextRandom(state) < 0.08) {
+          clearGovernorship(state, officer.id);
+          officer.capturedBy = defenderFaction;
+        }
+      }
+    }
+    const retreatReport = retreated
+      ? `${factionName(attackerFaction)}自${CITY_BY_ID[battle.targetCityId].name}有序撤退，幸存部队返回${CITY_BY_ID[battle.sourceCityId].name}。`
+      : `${CITY_BY_ID[battle.targetCityId].name}守军击退${factionName(attackerFaction)}的进攻，幸存部队返回出发城。`;
+    const capacityReport = returnedTroops < survivingTroops
+      ? `受驻军数值上限影响，仅有 ${returnedTroops.toLocaleString()} 人归营。`
+      : '';
+    addLog(state, `${retreatReport}${capacityReport}`, 'battle');
+    if (!retreated && battle.isSiege) {
+      if (target.siege >= MAX_SIEGE_PRESSURE) {
+        target.siege = 0;
+        target.fort = Math.max(0, target.fort - 1);
+        addLog(state, `${CITY_BY_ID[battle.targetCityId].name}围城压力达到极限，城防被攻破一级。`, 'battle');
+      } else {
+        target.siege = Math.min(MAX_SIEGE_PRESSURE, Math.max(0, Math.floor(target.siege) + 1)) as CityState['siege'];
+        addLog(state, `${CITY_BY_ID[battle.targetCityId].name}围城压力升至 ${target.siege}/${MAX_SIEGE_PRESSURE}。`, 'battle');
+      }
+    }
+  }
+  state.battle = null;
+  state.phase = 'planning';
+  checkOutcome(state);
+}
+function checkBattleRout(battle: BattleState): boolean {
+  if (battle.attacker.troops <= 0 || battle.attacker.morale <= 13) battle.outcome = 'defender';
+  else if (battle.defender.troops <= 0 || battle.defender.morale <= 13) battle.outcome = 'attacker';
+  return battle.outcome !== null;
+}
+function resolveBattleTick(state: Readonly<GameState>, battle: BattleState, automaticPower?: {
+  attacker: BattlePowerCalculator;
+  defender: BattlePowerCalculator;
+}) {
+  // An empty or already routed army cannot launch skills or inflict casualties.
+  if (battle.outcome || checkBattleRout(battle)) return;
+  if (battle.elapsedTicks % 15 === 0) {
+    if (automaticPower) {
+      const attackerOrder = battle.elapsedTicks % 30 === 0 ? 'flank' : 'charge';
+      const attackerRallied = battle.attacker.morale < 35
+        && triggerRally(battle.attacker, attackerOrder, battle.logs);
+      if (!attackerRallied) battle.attacker.order = attackerOrder;
+    }
+    const defenderOrder: Order = battle.isSiege ? 'hold' : 'charge';
+    const defenderRallied = battle.defender.morale < 38
+      && triggerRally(battle.defender, defenderOrder, battle.logs);
+    if (!defenderRallied) battle.defender.order = defenderOrder;
+    if (automaticPower) {
+      activateSkill(state, battle, battle.attacker, battle.defender);
+      if (checkBattleRout(battle)) return;
+    }
+    activateSkill(state, battle, battle.defender, battle.attacker);
+    if (checkBattleRout(battle)) return;
+  }
+  const attackPower = automaticPower?.attacker(battle.attacker) ?? sidePower(state, battle, battle.attacker, false);
+  const defendPower = automaticPower?.defender(battle.defender) ?? sidePower(state, battle, battle.defender, true);
+  const attackerLoss = casualties(
+    defendPower, battle.defender.troops, battle.attacker.troops, battle.isSiege, false, battle.attacker.order,
+  );
+  const defenderLoss = casualties(
+    attackPower, battle.attacker.troops, battle.defender.troops, battle.isSiege, true, battle.defender.order,
+  );
+  const attackerMoraleResistance = getGeneralTraitEffectsById(battle.attacker.commanderId).moraleLossReduction;
+  const defenderMoraleResistance = getGeneralTraitEffectsById(battle.defender.commanderId).moraleLossReduction;
+  const attackerMoraleLoss = (0.28 + (attackerLoss / Math.max(1, battle.attacker.troops)) * 11) * (1 - attackerMoraleResistance);
+  const defenderMoraleLoss = (0.28 + (defenderLoss / Math.max(1, battle.defender.troops)) * 11) * (1 - defenderMoraleResistance);
+  battle.attacker.troops = Math.max(0, battle.attacker.troops - attackerLoss);
+  battle.defender.troops = Math.max(0, battle.defender.troops - defenderLoss);
+  battle.attacker.morale = clamp(battle.attacker.morale - attackerMoraleLoss);
+  battle.defender.morale = clamp(battle.defender.morale - defenderMoraleLoss);
+  battle.attacker.rallyCooldown = Math.max(0, (battle.attacker.rallyCooldown ?? 0) - 1);
+  battle.defender.rallyCooldown = Math.max(0, (battle.defender.rallyCooldown ?? 0) - 1);
+  battle.attacker.skillCooldown = Math.max(0, battle.attacker.skillCooldown - 1);
+  battle.defender.skillCooldown = Math.max(0, battle.defender.skillCooldown - 1);
+  battle.attacker.skillBoost = Math.max(0, battle.attacker.skillBoost - 0.035);
+  battle.defender.skillBoost = Math.max(0, battle.defender.skillBoost - 0.035);
+  battle.elapsedTicks += 1;
+  if (battle.elapsedTicks % 18 === 0) {
+    battle.logs.unshift(`第 ${Math.ceil(battle.elapsedTicks / 18)} 阵交锋：我军 ${Math.round(battle.attacker.troops).toLocaleString()}，敌军 ${Math.round(battle.defender.troops).toLocaleString()}。`);
+    battle.logs.length = Math.min(battle.logs.length, 8);
+  }
+  if (checkBattleRout(battle)) return;
+  if (battle.elapsedTicks >= 180) {
+    const attackerScore = battle.attacker.troops * (0.5 + battle.attacker.morale / 200);
+    const defenderScore = battle.defender.troops * (0.5 + battle.defender.morale / 200);
+    battle.outcome = attackerScore > defenderScore ? 'attacker' : 'defender';
+  }
+}
+function activateSkill(state: Readonly<GameState>, battle: BattleState, side: BattleSide, opponent: BattleSide) {
+  const general = GENERAL_BY_ID[side.commanderId];
+  if (!general || state.generals[general.id]?.capturedBy || side.skillCooldown > 0) return;
+  const terrain = CITY_BY_ID[battle.targetCityId]?.terrain;
+  if (general.archetype === 'warlord') {
+    side.morale = clamp(side.morale + 14);
+    side.skillBoost = 0.36;
+  } else if (general.archetype === 'warrior') {
+    opponent.troops = Math.max(0, opponent.troops - Math.round(general.stats.warfare * 0.48));
+    opponent.morale = clamp(opponent.morale - 8);
+    side.skillBoost = 0.42;
+  } else if (general.archetype === 'strategist') {
+    opponent.morale = clamp(opponent.morale - 15);
+    side.skillBoost = 0.3;
+  } else if (general.archetype === 'governor') {
+    side.morale = clamp(side.morale + 19);
+    side.skillBoost = 0.28;
+  } else if (general.archetype === 'cavalry') {
+    side.skillBoost = terrain === 'plain' ? 0.8 : 0.4;
+  } else {
+    side.skillBoost = terrain === 'river' || terrain === 'coast' ? 0.72 : 0.35;
+  }
+  side.skillCooldown = Math.max(1, 38 - getGeneralTraitEffectsById(general.id).skillCooldownReduction);
+  battle.logs.unshift(`${general.name}发动「${general.skill}」，士气与攻势为之一振。`);
+  battle.logs.length = Math.min(battle.logs.length, 8);
+}
+function resolveAutomaticCombat(state: Readonly<GameState>, battle: BattleState): BattleState['outcome'] {
+  battle.paused = false;
+  if (battle.outcome) return null;
+  const powerCalculators = {
+    attacker: createBattlePowerCalculator(state, battle, battle.attacker, false),
+    defender: createBattlePowerCalculator(state, battle, battle.defender, true),
+  };
+  for (let index = 0; index < 181 && !battle.outcome; index += 1) {
+    resolveBattleTick(state, battle, powerCalculators);
+  }
+  return battle.outcome;
+}
+function runAutoBattle(state: GameState, battle: BattleState) {
+  const outcome = resolveAutomaticCombat(state, battle);
+  if (outcome) finishBattle(state, outcome);
+}
+
+export function getRecruitTroopCost(state: GameState, cityId: string, amount: number) {
+  const city = Object.hasOwn(state.cities, cityId) ? state.cities[cityId] : undefined;
+  if (!city || !Number.isInteger(amount) || amount < 100 || amount > 1500 || amount % 100 !== 0) return { gold: 0, food: 0 };
+  const trainingDiscount = Math.max(0.7, 1 - city.buildings.barracks * 0.1);
+  return {
+    gold: Math.ceil(TROOP_RECRUIT_COST.gold * amount / TROOP_RECRUIT_COST.amount * trainingDiscount),
+    food: Math.ceil(TROOP_RECRUIT_COST.food * amount / TROOP_RECRUIT_COST.amount * trainingDiscount),
+  };
+}
+
+export function getCityIncome(state: GameState, cityId: string) {
+  return calculateCityIncome(state, cityId, state.cities[cityId]?.governorId ?? null);
+}
+
+export function getCityIncomeWithGovernor(state: GameState, cityId: string, generalId: string) {
+  return calculateCityIncome(state, cityId, generalId);
+}
+
+export function isCityAtDevelopmentLimit(city: CityState) {
+  return Object.values(city.buildings).every((level) => level >= 3)
+    && city.fort >= 7
+    && city.order >= 100
+    && city.morale >= 100
+    && city.prosperity >= 100
+    && city.development >= 6;
+}
+
+function calculateCityIncome(state: GameState, cityId: string, governorId: string | null) {
+  const city = state.cities[cityId];
+  if (!city?.owner) return { gold: 0, food: 0 };
+  const faction = state.factions[city.owner];
+  const governor = governorId ? GENERAL_BY_ID[governorId] : undefined;
+  const governorEffects = getGeneralTraitEffectsById(governor?.id);
+  const governance = governor ? getEffectiveGovernance(state, governor, governorEffects) : 40;
+  const governanceBonus = Math.max(0, governance - 40) * 0.0012;
+  const orderEfficiency = getCityOrderEfficiency(city.order);
+  let gold = (36 + city.prosperity * 1.15 + city.buildings.market * 95 + city.development * 12 + governance * 0.18)
+    * orderEfficiency
+    * (1 + governanceBonus);
+  let food = (35 + city.prosperity * 0.95 + city.buildings.farm * 125 + city.development * 8)
+    * orderEfficiency;
+  gold *= 1 + governorEffects.goldIncomeBonus;
+  food *= 1 + governorEffects.foodIncomeBonus;
+  return { gold: gold * (1 + faction.technology.administration * 0.08), food };
+}
+
+export function getHighestGoldIncomeCity(state: GameState, candidates: readonly CityState[]): CityState | undefined {
+  let bestCity = candidates[0];
+  if (!bestCity || candidates.length === 1) return bestCity;
+
+  let bestGold = getCityIncome(state, bestCity.id).gold;
+  for (let index = 1; index < candidates.length; index += 1) {
+    const city = candidates[index];
+    const { gold } = getCityIncome(state, city.id);
+    if (gold > bestGold) {
+      bestCity = city;
+      bestGold = gold;
+    }
+  }
+  return bestCity;
+}
+
+export interface FactionEconomy {
+  currentGold: number;
+  currentFood: number;
+  cityCount: number;
+  troops: number;
+  goldIncome: number;
+  cityFoodIncome: number;
+  eventFoodIncome: number;
+  foodIncome: number;
+  upkeep: number;
+  netFood: number;
+  projectedGold: number;
+  projectedFood: number;
+  wouldStarve: boolean;
+  /** Complete seasons affordable if the current deficit stays unchanged; null means no deficit. */
+  foodSeasonsRemaining: number | null;
+}
+
+export function getFactionEconomy(state: GameState, factionId = state.playerFaction): FactionEconomy {
+  return calculateFactionEconomy(state, factionId, ownedCities(state, factionId));
+}
+
+function calculateFactionEconomy(state: GameState, factionId: FactionId, cities: CityState[]): FactionEconomy {
+  const faction = state.factions[factionId];
+  const troops = safeTroopTotal(cities);
+  let cityGoldIncome = 0;
+  let cityFoodIncome = 0;
+  let eventFoodIncome = 0;
+  let upkeep = 0;
+  if (faction.active && cities.length) {
+    for (const city of cities) {
+      const income = getCityIncome(state, city.id);
+      cityGoldIncome += income.gold;
+      cityFoodIncome += income.food;
+    }
+    eventFoodIncome = (state.campaignEffects ?? []).reduce((total, effect) =>
+      effect.kind === 'food-income' && effect.factionId === factionId && effect.remainingSeasons > 0
+        ? safeIncrease(total, effect.amount) : total, 0);
+    upkeep = Math.max(20, Math.ceil(troops * (0.024 - faction.technology.logistics * 0.003)));
+  }
+  const goldIncome = Math.round(cityGoldIncome);
+  const foodIncome = Math.round(cityFoodIncome + eventFoodIncome);
+  const netFood = foodIncome - upkeep;
+  const wouldStarve = safeIncrease(faction.food, foodIncome) < upkeep;
+  return {
+    currentGold: faction.gold, currentFood: faction.food,
+    cityCount: cities.length, troops, goldIncome, cityFoodIncome, eventFoodIncome, foodIncome, upkeep, netFood,
+    projectedGold: safeIncrease(faction.gold, goldIncome),
+    projectedFood: netFood >= 0 ? safeIncrease(faction.food, netFood) : Math.max(0, faction.food + netFood),
+    wouldStarve,
+    foodSeasonsRemaining: netFood < 0 ? Math.floor(faction.food / -netFood) : null,
+  };
+}
+
+export function getCityOrderEfficiency(order: number) {
+  return 0.55 + Math.min(60, clamp(order)) / 60 * 0.45;
+}
+
+function payForBuilding(city: CityState, building: CityBuilding, actor: FactionState): string | undefined {
+  const definition = BUILDING_COSTS[building];
+  const level = city.buildings[building];
+  if (level >= 3) return '该设施已达到最高等级。';
+  const gold = definition.gold * (level + 1);
+  const food = definition.food * (level + 1);
+  if (!canAfford(actor, gold, food)) return '资源不足，无法完成建设。';
+  actor.gold -= gold;
+  actor.food -= food;
+  city.buildings[building] += 1;
+  city.development = Math.min(6, city.development + 1);
+  if (building === 'wall') city.fort = Math.min(7, city.fort + 1);
+  if (building === 'market') city.prosperity = Math.min(100, city.prosperity + 5);
+  if (building === 'academy') city.order = Math.min(100, city.order + 8);
+  return undefined;
+}
+function raiseTroops(state: GameState, factionId: FactionId, cityId: string, amount: number): string | undefined {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能在己方城池募兵。';
+  if (!Number.isInteger(amount) || amount < 100 || amount > 1500 || amount % 100 !== 0) return '募兵数量需为 100 至 1,500 的整百数。';
+  if (city.troops + amount > MAX_CITY_RECRUITMENT_TROOPS) return `本次募兵后会超过 ${MAX_CITY_RECRUITMENT_TROOPS.toLocaleString()} 人的驻军募兵上限。`;
+  if (amount > MAX_SAFE_GAME_VALUE - city.troops) return '本城已达到可安全记录的驻军上限。';
+  const { gold, food } = getRecruitTroopCost(state, cityId, amount);
+  if (!canAfford(actor, gold, food)) return `资源不足：需要 ${gold} 金、${food} 粮。`;
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= gold;
+  actor.food -= food;
+  city.troops = safeIncrease(city.troops, amount);
+  city.morale = Math.min(100, city.morale + 3);
+  addLog(state, `${CITY_BY_ID[cityId].name}新募 ${amount.toLocaleString()} 名士卒。`, 'economy');
+  return undefined;
+}
+function doDevelop(state: GameState, cityId: string, building: CityBuilding, factionId: FactionId) {
+  if (typeof building !== 'string' || !Object.hasOwn(BUILDING_COSTS, building)) return '请选择有效的建设项目。';
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能在己方城池建设。';
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  const error = payForBuilding(city, building, actor);
+  if (error) actor.actionPoints += 1;
+  else addLog(state, `${CITY_BY_ID[cityId].name}建成${BUILDING_COSTS[building].name}（${city.buildings[building]} 级）。`, 'economy');
+  return error;
+}
+function appointGovernor(state: GameState, cityId: string, generalId: string | null, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  if (!city || city.owner !== factionId) return '只能任命己方城池的太守。';
+  if (generalId !== null) {
+    if (typeof generalId !== 'string' || !Object.hasOwn(state.generals, generalId)) return '该武将当前不可任命。';
+    const officer = state.generals[generalId];
+    if (!state.factions[factionId].roster.includes(generalId) || !officer.alive || officer.capturedBy) return '该武将当前不可任命。';
+  }
+  if (generalId && state.generals[generalId].governorCityId && state.generals[generalId].governorCityId !== cityId) return '该武将已在另一座城任职，请先调任。';
+  if (city.governorId === generalId) return '该城太守未发生变化。';
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  if (city.governorId) state.generals[city.governorId].governorCityId = null;
+  city.governorId = generalId;
+  if (generalId) state.generals[generalId].governorCityId = cityId;
+  addLog(state, `${CITY_BY_ID[cityId].name}${generalId ? `任命${GENERAL_BY_ID[generalId]?.name ?? '武将'}为太守` : '撤换了太守'}。`, 'economy');
+  return undefined;
+}
+function doResearch(state: GameState, branch: 'logistics' | 'warfare' | 'administration', factionId: FactionId) {
+  if (branch !== 'logistics' && branch !== 'warfare' && branch !== 'administration') return '请选择有效的研究项目。';
+  const actor = state.factions[factionId];
+  const level = actor.technology[branch];
+  if (level >= 3) return '该科技已达到最高等级。';
+  const cost = 480 + level * 360;
+  if (!canAfford(actor, cost)) return `金钱不足，需要 ${cost} 金。`;
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= cost;
+  actor.technology[branch] += 1;
+  const names = { logistics: '军需调度', warfare: '阵法演练', administration: '政务制度' };
+  addLog(state, `${factionName(factionId)}完成「${names[branch]}」研究，当前 ${level + 1} 级。`, 'economy');
+  return undefined;
+}
+function recruitGeneral(state: GameState, cityId: string, generalId: string, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  if (typeof generalId !== 'string' || !Object.hasOwn(GENERAL_BY_ID, generalId) || !Object.hasOwn(state.generals, generalId)) return '该武将已归属其他势力或暂不可招募。';
+  const city = state.cities[cityId];
+  const person = state.generals[generalId];
+  if (!city || city.owner !== factionId) return '只能在己方城池招贤。';
+  const recruitmentBlockReason = getGeneralRecruitmentBlockReason(state, generalId, factionId);
+  if (recruitmentBlockReason) return recruitmentBlockReason;
+  const actor = state.factions[factionId];
+  if (!canAfford(actor, GENERAL_RECRUIT_COST.gold)) return `金钱不足，需要 ${GENERAL_RECRUIT_COST.gold} 金。`;
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= GENERAL_RECRUIT_COST.gold;
+  if (person.faction && person.faction !== factionId) state.factions[person.faction].roster = state.factions[person.faction].roster.filter((id) => id !== generalId);
+  clearGovernorship(state, generalId);
+  actor.roster.push(generalId);
+  person.faction = factionId;
+  person.capturedBy = null;
+  person.loyalty = clamp(55 + Math.round((actor.renown - 20) / 5), 35, 86);
+  addLog(state, `${GENERAL_BY_ID[generalId].name}接受招揽，加入${factionName(factionId)}。`, 'event');
+  return undefined;
+}
+function applyCheat(state: GameState, command: Extract<GameCommand, { type: 'CHEAT' }>) {
+  const factionId = state.playerFaction;
+  const faction = state.factions[factionId];
+  if (state.phase !== 'planning') return '秘籍工具只能在战略阶段使用。';
+  switch (command.effect) {
+    case 'supplies': {
+      if (command.resource !== 'gold' && command.resource !== 'food') return '秘籍只能添加金钱或粮草。';
+      if (!Number.isSafeInteger(command.amount) || command.amount < 1 || command.amount > CHEAT_INCREMENT_LIMIT) return `资源增量必须是 1 至 ${CHEAT_INCREMENT_LIMIT.toLocaleString()} 的整数。`;
+      const current = faction[command.resource];
+      if (current >= CHEAT_STOCK_LIMIT) return `${command.resource === 'gold' ? '金钱' : '粮草'}已达到秘籍上限。`;
+      const next = Math.min(CHEAT_STOCK_LIMIT, current + command.amount);
+      faction[command.resource] = next;
+      addLog(state, `秘籍工具为${factionName(factionId)}增加 ${command.resource === 'gold' ? '金钱' : '粮草'} ${next - current}。`, 'system');
+      return undefined;
+    }
+    case 'troops': {
+      if (typeof command.cityId !== 'string' || !Object.hasOwn(state.cities, command.cityId)) return '找不到该城池。';
+      const city = state.cities[command.cityId];
+      if (!city || city.owner !== factionId) return '只能为己方城池添加兵力。';
+      if (!Number.isSafeInteger(command.amount) || command.amount < 1 || command.amount > CHEAT_INCREMENT_LIMIT) return `兵力增量必须是 1 至 ${CHEAT_INCREMENT_LIMIT.toLocaleString()} 的整数。`;
+      if (city.troops >= CHEAT_STOCK_LIMIT) return '该城驻军已达到秘籍上限。';
+      const added = Math.min(command.amount, CHEAT_STOCK_LIMIT - city.troops);
+      city.troops += added;
+      addLog(state, `秘籍工具为${CITY_BY_ID[city.id].name}添加 ${added.toLocaleString()} 名士卒。`, 'system');
+      return undefined;
+    }
+    case 'restore-actions':
+      if (faction.actionPoints >= ACTIONS_PER_TURN) return '本回合军令已满。';
+      faction.actionPoints = ACTIONS_PER_TURN;
+      addLog(state, '秘籍工具已恢复本回合全部军令。', 'system');
+      return undefined;
+    case 'develop-city': {
+      if (typeof command.cityId !== 'string' || !Object.hasOwn(state.cities, command.cityId)) return '找不到该城池。';
+      const city = state.cities[command.cityId];
+      if (!city || city.owner !== factionId) return '只能强化己方城池。';
+      if (isCityAtDevelopmentLimit(city)) return '此城各项已达秘籍上限。';
+      for (const building of Object.keys(city.buildings) as CityBuilding[]) city.buildings[building] = Math.max(3, city.buildings[building]);
+      city.fort = Math.max(7, city.fort);
+      city.order = Math.max(100, city.order);
+      city.morale = Math.max(100, city.morale);
+      city.prosperity = Math.max(100, city.prosperity);
+      city.development = Math.max(6, city.development);
+      addLog(state, `秘籍工具已将${CITY_BY_ID[city.id].name}的设施、城防、民心、士气、繁荣度和发展值升至上限。`, 'system');
+      return undefined;
+    }
+    case 'recruit-general': {
+      if (typeof command.cityId !== 'string' || !Object.hasOwn(state.cities, command.cityId)) return '找不到该城池。';
+      if (typeof command.generalId !== 'string' || !Object.hasOwn(GENERAL_BY_ID, command.generalId) || !Object.hasOwn(state.generals, command.generalId)) return '该武将当前不可通过秘籍招募。';
+      const city = state.cities[command.cityId];
+      const definition = GENERAL_BY_ID[command.generalId];
+      const person = state.generals[command.generalId];
+      if (!city || city.owner !== factionId) return '只能在己方城池招募武将。';
+      if (!definition || !person || !person.alive
+        || !getAvailableGeneralCandidates(state).some((general) => general.id === command.generalId)) return '该武将当前不可通过秘籍招募。';
+      if (faction.roster.some((id) => GENERAL_BY_ID[id]?.name === definition.name)) return '同名武将已经在我方名册中。';
+      clearGovernorship(state, command.generalId);
+      faction.roster.push(command.generalId);
+      person.faction = factionId;
+      person.capturedBy = null;
+      person.loyalty = 100;
+      addLog(state, `秘籍工具使${definition.name}立即加入${factionName(factionId)}。`, 'event');
+      return undefined;
+    }
+    case 'technology':
+      if (Object.values(faction.technology).every((level) => level >= 3)) return '全部科技已达秘籍上限。';
+      faction.technology = { logistics: 3, warfare: 3, administration: 3 };
+      addLog(state, '秘籍工具已将全部科技提升至最高等级。', 'system');
+      return undefined;
+    case 'develop-all-cities': {
+      const owned = ownedCities(state, factionId);
+      const targets = owned.filter((city) => !isCityAtDevelopmentLimit(city));
+      if (!targets.length) return owned.length ? '己方所有城池均已达秘籍上限。' : '当前没有己方城池。';
+      for (const city of targets) {
+        for (const building of Object.keys(city.buildings) as CityBuilding[]) city.buildings[building] = Math.max(3, city.buildings[building]);
+        city.fort = Math.max(7, city.fort);
+        city.order = Math.max(100, city.order);
+        city.morale = Math.max(100, city.morale);
+        city.prosperity = Math.max(100, city.prosperity);
+        city.development = Math.max(6, city.development);
+      }
+      addLog(state, `秘籍工具已将全部 ${targets.length} 座己方城池升至上限。`, 'system');
+      return undefined;
+    }
+    case 'heal-roster': {
+      let changed = 0;
+      for (const id of faction.roster) {
+        const person = state.generals[id];
+        if (!person?.alive || person.capturedBy) continue;
+        if (person.loyalty < 100 || person.injury > 0) {
+          person.loyalty = 100;
+          person.injury = 0;
+          changed += 1;
+        }
+      }
+      if (!changed) return '在阵武将均已满忠诚且无伤势。';
+      addLog(state, `秘籍工具使 ${changed} 位武将恢复满忠诚与全盛状态。`, 'system');
+      return undefined;
+    }
+    case 'max-relations': {
+      let changed = 0;
+      for (const otherId of FACTION_IDS) {
+        if (otherId === factionId || !state.factions[otherId]?.active) continue;
+        const other = state.factions[otherId];
+        if ((faction.relations[otherId] ?? 0) < MAX_DIPLOMATIC_RELATION || (other.relations[factionId] ?? 0) < MAX_DIPLOMATIC_RELATION) {
+          faction.relations[otherId] = MAX_DIPLOMATIC_RELATION;
+          other.relations[factionId] = MAX_DIPLOMATIC_RELATION;
+          changed += 1;
+        }
+      }
+      if (!changed) return '与诸侯势力的关系均已达上限。';
+      addLog(state, '秘籍工具已将与在世诸侯的关系提升至亲善上限。', 'diplomacy');
+      return undefined;
+    }
+    case 'capture-city': {
+      if (typeof command.cityId !== 'string' || !Object.hasOwn(state.cities, command.cityId)) return '找不到该城池。';
+      const city = state.cities[command.cityId];
+      if (!city || city.owner === factionId) return '该城池已在我方掌控之中。';
+      const previousOwner = city.owner;
+      if (city.governorId) clearGovernorship(state, city.governorId);
+      city.owner = factionId;
+      city.siege = 0;
+      city.order = Math.max(city.order, 75);
+      city.morale = Math.max(city.morale, 80);
+      city.troops = Math.max(city.troops, 3000);
+      if (previousOwner && cityCount(state, previousOwner) === 0) {
+        state.factions[previousOwner].active = false;
+        addLog(state, `${factionName(previousOwner)}已失去全部城池，退出群雄之争。`, 'event');
+      }
+      addLog(state, `秘籍工具使${factionName(factionId)}立即掌控${CITY_BY_ID[city.id].name}。`, 'event');
+      checkOutcome(state);
+      return undefined;
+    }
+    case 'weaken-city': {
+      if (typeof command.cityId !== 'string' || !Object.hasOwn(state.cities, command.cityId)) return '找不到该城池。';
+      const city = state.cities[command.cityId];
+      if (!city || city.owner === factionId) return '只能削弱非己方城池。';
+      if (city.troops <= 100 && city.fort === 0 && city.morale <= 30 && city.siege === 3) return '该城守备已降至最低。';
+      city.troops = Math.min(city.troops, 100);
+      city.fort = 0;
+      city.morale = Math.min(city.morale, 30);
+      city.siege = 3;
+      addLog(state, `秘籍工具已削弱${CITY_BY_ID[city.id].name}的城防与守军。`, 'system');
+      return undefined;
+    }
+    case 'add-renown': {
+      if (!Number.isSafeInteger(command.amount) || command.amount < 1 || command.amount > 10_000) return '声望增量必须是 1 至 10,000 的整数。';
+      faction.renown = safeIncrease(faction.renown, command.amount);
+      addLog(state, `秘籍工具使${factionName(factionId)}声望提升 ${command.amount} 点。`, 'system');
+      return undefined;
+    }
+    default:
+      return '无法识别该秘籍。';
+  }
+}
+const SEASONAL_GRAIN_PRICES = [1.0, 1.15, 0.85, 1.1] as const;
+export function getSeasonalGrainPrice(season: GameState['season']): number {
+  return SEASONAL_GRAIN_PRICES[season] ?? 1.0;
+}
+export function getTradeQuote(season: GameState['season'], action: 'buy-food', amount: number): { goldCost: number; foodGain: number; price: number };
+export function getTradeQuote(season: GameState['season'], action: 'sell-food', amount: number): { foodCost: number; goldGain: number; price: number };
+export function getTradeQuote(season: GameState['season'], action: 'buy-food' | 'sell-food', amount: number) {
+  const price = getSeasonalGrainPrice(season);
+  return action === 'buy-food'
+    ? { goldCost: Math.ceil(amount * price * 1.08), foodGain: amount, price }
+    : { foodCost: amount, goldGain: Math.floor(amount * price * 0.92), price };
+}
+function trainTroops(state: GameState, cityId: string, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能在己方城池练兵。';
+  if (city.troops <= 0) return '当前城池没有驻军，无法练兵。';
+  if (city.morale >= 100) return '该城军心已达上限。';
+  if (!canAfford(actor, TRAIN_TROOPS_COST.gold)) return `金钱不足，练兵整训需 ${TRAIN_TROOPS_COST.gold} 金。`;
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= TRAIN_TROOPS_COST.gold;
+  let warfare = city.governorId ? (GENERAL_BY_ID[city.governorId]?.stats.warfare ?? 0) : 0;
+  if (!warfare) {
+    warfare = 50;
+    for (const id of livingRoster(state, factionId)) {
+      const value = GENERAL_BY_ID[id]?.stats.warfare ?? 0;
+      if (value > warfare) warfare = value;
+    }
+  }
+  const gain = clamp(Math.round(12 + warfare / 16 + actor.technology.warfare * 2), 12, 20);
+  city.morale = clamp(city.morale + gain);
+  addLog(state, `${CITY_BY_ID[cityId].name}大阅练兵，全军士气升至 ${Math.round(city.morale)}。`, 'economy');
+  return undefined;
+}
+function tradeSupplies(state: GameState, action: 'buy-food' | 'sell-food', amount: number, factionId: FactionId) {
+  if (action !== 'buy-food' && action !== 'sell-food') return '请选择有效的粮食交易方式。';
+  if (!Number.isSafeInteger(amount) || amount < 100 || amount > TRADE_AMOUNT_LIMIT || amount % 100 !== 0) {
+    return `交易数量须为 100 至 ${TRADE_AMOUNT_LIMIT.toLocaleString()} 的整百数。`;
+  }
+  const actor = state.factions[factionId];
+  if (action === 'buy-food') {
+    const { goldCost, foodGain } = getTradeQuote(state.season, 'buy-food', amount);
+    if (actor.gold < goldCost) return `金钱不足，购入 ${amount.toLocaleString()} 粮需 ${goldCost.toLocaleString()} 金。`;
+    if (MAX_SAFE_GAME_VALUE - actor.food < foodGain) return '粮草已达安全库存上限。';
+    actor.gold -= goldCost;
+    actor.food = safeIncrease(actor.food, foodGain);
+    addLog(state, `粮商贸易：以 ${goldCost.toLocaleString()} 金购入 ${foodGain.toLocaleString()} 粮草。`, 'economy');
+    return undefined;
+  }
+  const { foodCost, goldGain } = getTradeQuote(state.season, 'sell-food', amount);
+  if (actor.food < foodCost) return `粮草不足，出售需 ${foodCost.toLocaleString()} 粮。`;
+  if (MAX_SAFE_GAME_VALUE - actor.gold < goldGain) return '金钱已达安全库存上限。';
+  actor.food -= foodCost;
+  actor.gold = safeIncrease(actor.gold, goldGain);
+  addLog(state, `粮商贸易：出售 ${foodCost.toLocaleString()} 粮草，收入 ${goldGain.toLocaleString()} 金。`, 'economy');
+  return undefined;
+}
+export function estimateStratagemSuccess(
+  state: Readonly<GameState>,
+  _fromId: string,
+  targetId: string,
+  kind: StratagemKind,
+  commanderId: string,
+) {
+  const target = state.cities[targetId];
+  const cmdStrategy = GENERAL_BY_ID[commanderId]?.stats.strategy ?? 55;
+  const defStrategy = target?.governorId ? (GENERAL_BY_ID[target.governorId]?.stats.strategy ?? 50) : 42;
+  const adminTech = state.factions[state.playerFaction]?.technology.administration ?? 0;
+  const fort = target?.fort ?? 1;
+  const base = kind === 'rumor' ? 56 : kind === 'fire' ? 52 : 58;
+  const seasonBonus = kind === 'fire' && (state.season === 2 || state.season === 3) ? 8 : 0;
+  return clamp(Math.round(base + (cmdStrategy - defStrategy) * 0.45 + adminTech * 6 - fort * 4 + seasonBonus), 15, 92);
+}
+export function estimatePersuadeSuccess(state: Readonly<GameState>, generalId: string) {
+  let bestCharisma = 50;
+  for (const id of livingRoster(state, state.playerFaction)) {
+    const charisma = GENERAL_BY_ID[id]?.stats.charisma ?? 0;
+    if (charisma > bestCharisma) bestCharisma = charisma;
+  }
+  const loyalty = state.generals[generalId]?.loyalty ?? 60;
+  const renownBonus = Math.min(12, Math.round((state.factions[state.playerFaction]?.renown ?? 0) / 15));
+  return clamp(Math.round(42 + (bestCharisma - loyalty) * 0.65 + renownBonus), 15, 90);
+}
+function patrolCity(state: GameState, cityId: string, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能在己方城池巡查。';
+  if (city.order >= 100 && city.morale >= 100) return '该城民心与士气均已满值。';
+  if (!canAfford(actor, PATROL_COST.gold)) return `金钱不足，巡查安民需 ${PATROL_COST.gold} 金。`;
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= PATROL_COST.gold;
+  let charisma = city.governorId ? (GENERAL_BY_ID[city.governorId]?.stats.charisma ?? 0) : 0;
+  if (!charisma) {
+    charisma = 50;
+    for (const id of livingRoster(state, factionId)) {
+      const value = GENERAL_BY_ID[id]?.stats.charisma ?? 0;
+      if (value > charisma) charisma = value;
+    }
+  }
+  const orderGain = clamp(Math.round(8 + charisma / 14 + actor.technology.administration * 2), 8, 16);
+  const moraleGain = clamp(Math.round(4 + charisma / 24), 4, 8);
+  city.order = clamp(city.order + orderGain);
+  city.morale = clamp(city.morale + moraleGain);
+  addLog(state, `${CITY_BY_ID[cityId].name}巡查安民，民心升至 ${Math.round(city.order)}，士气升至 ${Math.round(city.morale)}。`, 'economy');
+  return undefined;
+}
+function executeStratagem(
+  state: GameState,
+  fromId: string,
+  targetId: string,
+  kind: StratagemKind,
+  commanderId: string,
+  factionId: FactionId,
+) {
+  if (kind !== 'rumor' && kind !== 'fire' && kind !== 'raid') return '请选择有效的计略。';
+  if (typeof fromId !== 'string' || typeof targetId !== 'string'
+    || !Object.hasOwn(state.cities, fromId) || !Object.hasOwn(state.cities, targetId)) return '找不到目标城池。';
+  const from = state.cities[fromId];
+  const target = state.cities[targetId];
+  const actor = state.factions[factionId];
+  if (!from || from.owner !== factionId) return '只能从己方城池派出计略。';
+  if (!CITY_BY_ID[fromId].neighbors.includes(targetId)) return '只能对相邻城池施展计略。';
+  if (!target || target.owner === factionId) return '不能对己方城池施展敌对计略。';
+  if (target.owner && hasPact(state, factionId, target.owner)) return '目标势力受盟约或停战保护，不可施计。';
+  const eligible = livingRoster(state, factionId);
+  if (!eligible.length) return '当前没有可用武将执行计略。';
+  if (!commanderId || !eligible.includes(commanderId) || !GENERAL_BY_ID[commanderId]) return '所选武将当前不可出谋。';
+  const cost = STRATAGEM_COSTS[kind];
+  if (!canAfford(actor, cost.gold)) return `金钱不足，${cost.name}需 ${cost.gold} 金。`;
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= cost.gold;
+  const commanderName = GENERAL_BY_ID[commanderId].name;
+  const targetName = CITY_BY_ID[targetId].name;
+  if (target.owner) {
+    const other = state.factions[target.owner];
+    actor.relations[target.owner] = clamp((actor.relations[target.owner] ?? 0) - 6, -100, 100);
+    other.relations[factionId] = clamp((other.relations[factionId] ?? 0) - 6, -100, 100);
+  }
+  const chance = estimateStratagemSuccess(state, fromId, targetId, kind, commanderId);
+  if (nextRandom(state) * 100 >= chance) {
+    addLog(state, `${commanderName}对${targetName}施展${cost.name}未果。`, 'battle');
+    return undefined;
+  }
+  if (kind === 'rumor') {
+    const orderDrop = 14 + Math.round(nextRandom(state) * 8);
+    const moraleDrop = 10 + Math.round(nextRandom(state) * 6);
+    target.order = clamp(target.order - orderDrop);
+    target.morale = clamp(target.morale - moraleDrop);
+    if (target.governorId && state.generals[target.governorId]) {
+      const loyaltyDrop = 8 + Math.round(nextRandom(state) * 7);
+      state.generals[target.governorId].loyalty = clamp(state.generals[target.governorId].loyalty - loyaltyDrop, 10, 100);
+    }
+    addLog(state, `${commanderName}对${targetName}施展流言计，敌城民心与士气大降。`, 'battle');
+  } else if (kind === 'fire') {
+    const rate = 0.1 + nextRandom(state) * 0.08;
+    const maxBurn = Math.max(0, target.troops - 50);
+    const burned = Math.min(maxBurn, Math.max(Math.min(100, maxBurn), Math.round(target.troops * rate)));
+    target.troops -= burned;
+    target.siege = Math.min(MAX_SIEGE_PRESSURE, target.siege + 1) as CityState['siege'];
+    addLog(state, `${commanderName}火攻${targetName}，焚毁敌军 ${burned.toLocaleString()} 人。`, 'battle');
+  } else {
+    target.morale = clamp(target.morale - 12);
+    target.siege = Math.min(MAX_SIEGE_PRESSURE, target.siege + 1) as CityState['siege'];
+    let foodLost = 0;
+    if (target.owner && state.factions[target.owner]) {
+      foodLost = Math.min(state.factions[target.owner].food, 120 + Math.round(nextRandom(state) * 120));
+      state.factions[target.owner].food -= foodLost;
+    }
+    addLog(state, `${commanderName}夜袭${targetName}，敌军士气受挫${foodLost > 0 ? `且损粮 ${foodLost}` : ''}。`, 'battle');
+  }
+  return undefined;
+}
+function rewardGeneral(state: GameState, generalId: string, factionId: FactionId) {
+  if (typeof generalId !== 'string' || !Object.hasOwn(state.generals, generalId) || !Object.hasOwn(GENERAL_BY_ID, generalId)) return '找不到该武将。';
+  const person = state.generals[generalId];
+  const actor = state.factions[factionId];
+  if (!person.alive || person.faction !== factionId || person.capturedBy || !actor.roster.includes(generalId)) return '只能褒奖我方在阵武将。';
+  if (person.loyalty >= 100 && person.injury <= 0) return '该武将忠诚已满且无伤势。';
+  if (!canAfford(actor, REWARD_GENERAL_COST)) return `金钱不足，褒奖武将需 ${REWARD_GENERAL_COST} 金。`;
+  actor.gold -= REWARD_GENERAL_COST;
+  person.loyalty = clamp(person.loyalty + 12);
+  person.injury = clamp(person.injury - 12);
+  addLog(state, `褒奖${GENERAL_BY_ID[generalId].name}，忠诚升至 ${person.loyalty}${person.injury === 0 ? '，伤势已愈' : ''}。`, 'economy');
+  return undefined;
+}
+function persuadePrisoner(state: GameState, generalId: string, factionId: FactionId) {
+  if (typeof generalId !== 'string' || !Object.hasOwn(state.generals, generalId) || !Object.hasOwn(GENERAL_BY_ID, generalId)) return '该武将并非我方俘虏。';
+  const prisoner = state.generals[generalId];
+  const definition = GENERAL_BY_ID[generalId];
+  const actor = state.factions[factionId];
+  if (!prisoner.alive || prisoner.capturedBy !== factionId) return '该武将并非我方俘虏。';
+  if (actor.roster.some((id) => GENERAL_BY_ID[id]?.name === definition.name)) return '同名武将已经在我方名册中。';
+  if (!canAfford(actor, PERSUADE_PRISONER_COST)) return `金钱不足，劝降需 ${PERSUADE_PRISONER_COST} 金。`;
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= PERSUADE_PRISONER_COST;
+  const chance = estimatePersuadeSuccess(state, generalId);
+  if (nextRandom(state) * 100 < chance) {
+    clearGovernorship(state, generalId);
+    if (prisoner.faction && prisoner.faction !== factionId) {
+      state.factions[prisoner.faction].roster = state.factions[prisoner.faction].roster.filter((id) => id !== generalId);
+    }
+    actor.roster.push(generalId);
+    prisoner.faction = factionId;
+    prisoner.capturedBy = null;
+    prisoner.loyalty = clamp(prisoner.loyalty + 10, 62, 85);
+    addLog(state, `${definition.name}感念礼遇，诚心归降我方。`, 'event');
+  } else {
+    prisoner.loyalty = clamp(prisoner.loyalty - 8, 15, 100);
+    addLog(state, `劝降${definition.name}未果，其忠于旧主之心已有动摇。`, 'diplomacy');
+  }
+  return undefined;
+}
+function releasePrisoner(state: GameState, generalId: string, factionId: FactionId) {
+  if (typeof generalId !== 'string' || !Object.hasOwn(state.generals, generalId) || !Object.hasOwn(GENERAL_BY_ID, generalId)) return '该武将并非我方俘虏。';
+  const prisoner = state.generals[generalId];
+  const definition = GENERAL_BY_ID[generalId];
+  if (!prisoner || !definition || !prisoner.alive || prisoner.capturedBy !== factionId) return '该武将并非我方俘虏。';
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  clearGovernorship(state, generalId);
+  const formerFaction = prisoner.faction;
+  if (formerFaction) state.factions[formerFaction].roster = state.factions[formerFaction].roster.filter((id) => id !== generalId);
+  prisoner.faction = null;
+  prisoner.capturedBy = null;
+  prisoner.loyalty = 42;
+  addLog(state, `我方释放了${definition.name}。`, 'diplomacy');
+  return undefined;
+}
+function moveTroops(state: GameState, fromId: string, toId: string, amount: number, factionId: FactionId) {
+  if (typeof fromId !== 'string' || typeof toId !== 'string') return '调兵路线两端都必须是己方城池。';
+  const from = state.cities[fromId];
+  const to = state.cities[toId];
+  if (!from || !to || from.owner !== factionId || to.owner !== factionId) return '调兵路线两端都必须是己方城池。';
+  if (!CITY_BY_ID[fromId].neighbors.includes(toId)) return '两座城池并不相邻。';
+  if (!Number.isInteger(amount) || amount < 100 || amount > from.troops - 100) return '至少留下 100 名守军，并选择有效的调兵数量。';
+  const destinationCapacity = MAX_SAFE_GAME_VALUE - to.troops;
+  if (destinationCapacity < 100) return '目标城池可接收的兵力不足 100 人。';
+  if (amount > destinationCapacity) return '目标城池无法容纳这支调动部队。';
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  from.troops -= amount;
+  to.troops = safeIncrease(to.troops, amount);
+  to.morale = clamp(to.morale + 2);
+  addLog(state, `${amount.toLocaleString()} 名士卒由${CITY_BY_ID[fromId].name}调往${CITY_BY_ID[toId].name}。`, 'system');
+  return undefined;
+}
+function doDiplomacy(state: GameState, target: FactionId, offer: 'improve' | 'alliance' | 'ceasefire' | 'break') {
+  if (typeof target !== 'string' || !FACTION_IDS.includes(target)) return '无法与该势力交涉。';
+  if (!['improve', 'alliance', 'ceasefire', 'break'].includes(offer)) return '无法识别该外交提议。';
+  if (!spendAction(state, state.playerFaction)) return '本回合行动点不足。';
+  const error = resolveOffer(state, state.playerFaction, target, offer);
+  if (error) state.factions[state.playerFaction].actionPoints += 1;
+  return error;
+}
+
+export function getScenarioObjectiveProgress(state: GameState) {
+  const scenario = SCENARIO_BY_ID.get(state.scenarioId);
+  const requiredCityIds = scenario?.requiredVictoryCities ?? [];
+  const controlledCityIds = requiredCityIds.filter((cityId) => state.cities[cityId]?.owner === state.playerFaction);
+  return {
+    requiredCityIds,
+    controlledCityIds,
+    complete: requiredCityIds.length > 0 && controlledCityIds.length === requiredCityIds.length,
+  };
+}
+
+function checkOutcome(state: GameState) {
+  if (state.outcome) return;
+  const count = cityCount(state, state.playerFaction);
+  if (count === 0) {
+    state.outcome = 'defeat';
+    state.phase = 'ended';
+    addLog(state, '势力失去最后一座城池，本局战役告终。', 'event');
+  } else if (count === CITIES.length || getScenarioObjectiveProgress(state).complete) {
+    state.outcome = 'victory';
+    state.phase = 'ended';
+    addLog(state, count === CITIES.length ? '天下归一，群雄逐鹿终见归宿。' : `掌控了剧本要求的关键城池，${state.scenarioName}目标达成。`, 'event');
+  }
+  if (state.outcome && state.pendingEvent) resolveHistoricalEventByDefault(state);
+}
+function settleEconomy(state: GameState, factionId: FactionId) {
+  const faction = state.factions[factionId];
+  if (!faction.active) return;
+  const cities = ownedCities(state, factionId);
+  if (!cities.length) return;
+  const economy = calculateFactionEconomy(state, factionId, cities);
+  for (const city of cities) {
+    const governor = city.governorId ? GENERAL_BY_ID[city.governorId] : undefined;
+    const governorEffects = getGeneralTraitEffectsById(governor?.id);
+    const governance = governor ? getEffectiveGovernance(state, governor, governorEffects) : 40;
+    const campaignOrderRecovery = (state.campaignEffects ?? []).reduce((sum, effect) =>
+      effect.kind === 'order-recovery' && effect.factionId === factionId && effect.cityIds.includes(city.id)
+        ? sum + effect.amount
+        : sum, 0);
+    city.order = clamp(city.order + (governor ? 1.5 + governance / 90 + governorEffects.orderRecovery : 0.7) + city.buildings.academy + campaignOrderRecovery);
+    city.morale = clamp(city.morale + (governor ? 1.1 + governorEffects.cityMoraleRecovery : 0.55));
+    if (governor && state.generals[governor.id]) state.generals[governor.id].loyalty = clamp(state.generals[governor.id].loyalty + 1);
+    city.prosperity = clamp(city.prosperity + 0.25 + city.order / 250, 10, 100);
+  }
+  faction.gold = economy.projectedGold;
+  faction.food = economy.projectedFood;
+  if (economy.wouldStarve) {
+    for (const city of cities) { city.morale = clamp(city.morale - 12); city.order = clamp(city.order - 7); }
+    addLog(state, `${factionName(factionId)}军粮不足，军心与治安下滑。`, 'event');
+  }
+}
+function isProtected(state: GameState, attacker: FactionId, defender: FactionId) {
+  return hasPact(state, attacker, defender, 'alliance') || hasPact(state, attacker, defender, 'ceasefire');
+}
+function autoResolveForAI(state: GameState, sourceId: string, targetId: string, amount: number, commanderId: string, faction: FactionId) {
+  const battle = prepareBattle(state, sourceId, targetId, amount, commanderId, faction);
+  if (typeof battle === 'string') return false;
+  beginBattle(state, battle);
+  runAutoBattle(state, battle);
+  return true;
+}
+
+function chooseAIDiplomacyProposal(state: GameState, factionId: FactionId) {
+  const actor = state.factions[factionId];
+  const factionsWithCities = new Set<FactionId>();
+  for (const city of CITIES) {
+    const owner = state.cities[city.id]?.owner;
+    if (owner) factionsWithCities.add(owner);
+  }
+  const candidates = FACTION_IDS.filter((targetId) => targetId !== factionId
+    && state.factions[targetId]?.active
+    && factionsWithCities.has(targetId)
+    && !hasPact(state, factionId, targetId))
+    .map((targetId) => ({
+      targetId,
+      relation: actor.relations[targetId] ?? -20,
+      targetRelation: state.factions[targetId].relations[factionId] ?? -20,
+    }))
+    .sort((a, b) => (b.relation + b.targetRelation) - (a.relation + a.targetRelation));
+
+  if (actor.gold >= 260) {
+    const alliance = candidates.find(({ targetId, targetRelation }) => targetRelation >= 5
+      && getDiplomacyAcceptanceChance(state, factionId, targetId, 'alliance', targetRelation) >= AUTOMATED_ALLIANCE_ACCEPTANCE_THRESHOLD);
+    if (alliance) return { targetId: alliance.targetId, offer: 'alliance' as const };
+  }
+
+  if (actor.gold >= 120) {
+    const improve = candidates.find(({ relation, targetRelation }) =>
+      relation >= -45 && targetRelation >= -45 && (relation < 75 || targetRelation < 75));
+    if (improve) return { targetId: improve.targetId, offer: 'improve' as const };
+  }
+  return undefined;
+}
+
+export function getAIConstructionPlan(state: GameState, factionId: FactionId) {
+  return getAIConstructionPlanForOwnedCities(state, factionId, ownedCities(state, factionId));
+}
+
+function getAIConstructionPlanForOwnedCities(state: GameState, factionId: FactionId, owned: CityState[]) {
+  const faction = state.factions[factionId];
+  if (!faction || !owned.length) return undefined;
+
+  const totalTroops = safeTroopTotal(owned);
+  const seasonalUpkeep = Math.max(20, Math.ceil(totalTroops * (0.024 - faction.technology.logistics * 0.003)));
+  const foodReserveTarget = Math.max(500, seasonalUpkeep * 2);
+  const temperament = FACTION_BY_ID.get(factionId)?.temperament ?? 'cautious';
+  const isFrontier = (city: CityState) => CITY_BY_ID[city.id].neighbors.some((neighborId) => {
+    const neighbor = state.cities[neighborId];
+    return neighbor.owner && neighbor.owner !== factionId && state.factions[neighbor.owner]?.active
+      && !isProtected(state, factionId, neighbor.owner);
+  });
+  const leastBuiltCity = (candidates: CityState[], building: CityBuilding) => {
+    let best: CityState | undefined;
+    for (const city of candidates) {
+      if (!(city.buildings[building] < 3)) continue;
+      if (!best || city.buildings[building] < best.buildings[building]
+        || (city.buildings[building] === best.buildings[building] && city.prosperity < best.prosperity)) {
+        best = city;
+      }
+    }
+    return best;
+  };
+
+  if (faction.food < foodReserveTarget) {
+    const city = leastBuiltCity(owned, 'farm');
+    if (city) return { cityId: city.id, building: 'farm' as const };
+  }
+
+  if (temperament === 'cautious') {
+    let city: CityState | undefined;
+    for (const candidate of owned) {
+      if (!isFrontier(candidate) || candidate.fort >= 5 || candidate.buildings.wall >= 3) continue;
+      if (!city || candidate.fort < city.fort
+        || (candidate.fort === city.fort && candidate.troops < city.troops)) city = candidate;
+    }
+    if (city) return { cityId: city.id, building: 'wall' as const };
+  }
+
+  if (temperament === 'ambitious' || temperament === 'unyielding') {
+    let city: CityState | undefined;
+    for (const candidate of owned) {
+      if (!isFrontier(candidate) || !(candidate.buildings.barracks < 3)) continue;
+      if (!city || candidate.buildings.barracks < city.buildings.barracks
+        || (candidate.buildings.barracks === city.buildings.barracks && candidate.prosperity < city.prosperity)) {
+        city = candidate;
+      }
+    }
+    if (city) {
+      const foodCost = BUILDING_COSTS.barracks.food * (city.buildings.barracks + 1);
+      if (faction.food >= foodReserveTarget + foodCost) return { cityId: city.id, building: 'barracks' as const };
+    }
+  }
+
+  const marketCity = leastBuiltCity(owned, 'market');
+  if (marketCity) return { cityId: marketCity.id, building: 'market' as const };
+  const farmCity = leastBuiltCity(owned, 'farm');
+  return farmCity ? { cityId: farmCity.id, building: 'farm' as const } : undefined;
+}
+
+function aiTakeTurn(state: GameState, factionId: FactionId) {
+  const actor = state.factions[factionId];
+  if (!actor?.active) return;
+  // Domestic actions do not change ownership. Resolved battles refresh this list.
+  let owned = ownedCities(state, factionId);
+  if (!owned.length) return;
+  const temperament = FACTION_BY_ID.get(factionId)?.temperament ?? 'cautious';
+  const baseAttackThreshold = state.difficulty === 'story' ? 1.08 : state.difficulty === 'veteran' ? 0.67 : 0.82;
+  const attackThreshold = baseAttackThreshold + AI_ATTACK_THRESHOLD_ADJUSTMENT[temperament];
+  actor.actionPoints = ACTIONS_PER_TURN;
+  let diplomacyAttempted = false;
+  let guard = 0;
+  while (actor.actionPoints > 0 && guard < ACTIONS_PER_TURN && !state.outcome) {
+    guard += 1;
+    let best: { source: CityState; target: CityState; amount: number } | undefined;
+    let bestTargetStrength = Number.POSITIVE_INFINITY;
+    for (const source of owned) {
+      const amount = Math.min(source.troops - 200, Math.round(source.troops * 0.66 / 100) * 100);
+      if (amount < 650) continue;
+      for (const targetId of CITY_BY_ID[source.id].neighbors) {
+        const target = state.cities[targetId];
+        if (target.owner === factionId || (target.owner && isProtected(state, factionId, target.owner))) continue;
+        if (amount < target.troops * attackThreshold) continue;
+        const targetStrength = target.troops + target.fort * 90;
+        if (targetStrength < bestTargetStrength) {
+          best = { source, target, amount };
+          bestTargetStrength = targetStrength;
+        }
+      }
+    }
+    if (best) {
+      const commanderId = getCommander(state, factionId);
+      actor.actionPoints -= 1;
+      if (autoResolveForAI(state, best.source.id, best.target.id, best.amount, commanderId, factionId)) {
+        owned = ownedCities(state, factionId);
+        continue;
+      }
+      actor.actionPoints += 1;
+    }
+    let city = owned[0];
+    for (let index = 1; index < owned.length; index += 1) {
+      if (owned[index].troops < city.troops) city = owned[index];
+    }
+    const favorsCeasefire = temperament === 'cautious' || temperament === 'diplomatic';
+    if (favorsCeasefire && !diplomacyAttempted && actor.gold >= 330) {
+      let weakBorder: { source: CityState; target: CityState } | undefined;
+      let bestReception = Number.NEGATIVE_INFINITY;
+      let bestForceRatio = Number.NEGATIVE_INFINITY;
+      for (const source of owned) {
+        for (const targetId of CITY_BY_ID[source.id].neighbors) {
+          const target = state.cities[targetId];
+          const targetFaction = target.owner;
+          if (!targetFaction || targetFaction === factionId || !state.factions[targetFaction]?.active
+            || hasPact(state, factionId, targetFaction) || source.troops < 500) continue;
+          const reception = state.factions[targetFaction].relations[factionId] ?? -20;
+          if (reception < 5 || target.troops < Math.max(1200, source.troops * 1.5)) continue;
+          const forceRatio = target.troops / source.troops;
+          if (reception > bestReception || (reception === bestReception && forceRatio > bestForceRatio)) {
+            weakBorder = { source, target };
+            bestReception = reception;
+            bestForceRatio = forceRatio;
+          }
+        }
+      }
+      const targetFaction = weakBorder?.target.owner;
+      if (targetFaction) {
+        const reception = state.factions[targetFaction].relations[factionId] ?? -20;
+        const offer = 'ceasefire';
+        const acceptance = getDiplomacyAcceptanceChance(state, factionId, targetFaction, offer, reception);
+        if (acceptance >= 60) {
+          diplomacyAttempted = true;
+          if (spendAction(state, factionId)) {
+            const error = resolveOffer(state, factionId, targetFaction, offer);
+            if (error) actor.actionPoints += 1;
+            else continue;
+          }
+        }
+      }
+    }
+    if (temperament === 'diplomatic' && !diplomacyAttempted) {
+      const proposal = chooseAIDiplomacyProposal(state, factionId);
+      if (proposal) {
+        diplomacyAttempted = true;
+        if (spendAction(state, factionId)) {
+          const error = resolveOffer(state, factionId, proposal.targetId, proposal.offer);
+          if (error) actor.actionPoints += 1;
+          else continue;
+        }
+      }
+    }
+    const rosterTarget = Math.max(2, Math.ceil(owned.length / 2));
+    if (city && actor.roster.length < rosterTarget && actor.gold >= GENERAL_RECRUIT_COST.gold) {
+      const recruitableGeneral = getMostCharismaticAvailableGeneral(state);
+      if (recruitableGeneral && !recruitGeneral(state, city.id, recruitableGeneral.id, factionId)) continue;
+    }
+    let availableGovernor: string | undefined;
+    let bestGovernance = Number.NEGATIVE_INFINITY;
+    for (const generalId of livingRoster(state, factionId)) {
+      if (state.generals[generalId].governorCityId) continue;
+      const governance = getEffectiveGovernance(state, GENERAL_BY_ID[generalId]);
+      if (governance > bestGovernance) {
+        availableGovernor = generalId;
+        bestGovernance = governance;
+      }
+    }
+    if (availableGovernor) {
+      const vacantCity = getHighestGoldIncomeCity(state, owned.filter((ownedCity) => !ownedCity.governorId));
+      if (vacantCity && !appointGovernor(state, vacantCity.id, availableGovernor, factionId)) continue;
+    }
+
+    const construction = getAIConstructionPlanForOwnedCities(state, factionId, owned);
+    const buildingCity = construction ? state.cities[construction.cityId] : undefined;
+    const preferredBuilding = construction?.building;
+    const buildingCost = buildingCity && preferredBuilding
+      ? BUILDING_COSTS[preferredBuilding].gold * (buildingCity.buildings[preferredBuilding] + 1)
+      : 0;
+    const buildingFoodCost = buildingCity && preferredBuilding
+      ? BUILDING_COSTS[preferredBuilding].food * (buildingCity.buildings[preferredBuilding] + 1)
+      : 0;
+    const reserveGold = Math.min(180, Math.max(0, actor.gold - 1));
+    if (buildingCity && preferredBuilding && actor.gold - buildingCost >= reserveGold
+      && actor.food >= buildingFoodCost
+      && !doDevelop(state, buildingCity.id, preferredBuilding, factionId)) continue;
+
+    if (city) {
+      const availableCapacity = Math.min(
+        TROOP_RECRUIT_COST.amount,
+        MAX_CITY_RECRUITMENT_TROOPS - city.troops,
+        MAX_SAFE_GAME_VALUE - city.troops,
+      );
+      let amount = Math.floor(availableCapacity / 100) * 100;
+      let cost = { gold: 0, food: 0 };
+      while (amount >= 100) {
+        cost = getRecruitTroopCost(state, city.id, amount);
+        if (actor.gold >= cost.gold && actor.food >= cost.food) break;
+        amount -= 100;
+      }
+      if (amount >= 100) {
+        actor.gold -= cost.gold;
+        actor.food -= cost.food;
+        city.troops = safeIncrease(city.troops, amount);
+        actor.actionPoints -= 1;
+        continue;
+      }
+    }
+
+    if (city && actor.technology.warfare < 3) {
+      const researchCost = 480 + actor.technology.warfare * 360;
+      if (actor.gold >= researchCost && !doResearch(state, 'warfare', factionId)) continue;
+    }
+    actor.actionPoints = 0;
+  }
+  actor.actionPoints = 0;
+}
+function createHistoricalEvent(state: GameState, scenario: ScenarioDefinition, title: string): PendingHistoricalEvent {
+  const profile = HISTORICAL_EVENT_PROFILES_BY_TITLE[title] ?? DEFAULT_HISTORICAL_EVENT_PROFILE;
+  return {
+    id: `${scenario.id}:${state.year}:${state.eventIndex}`,
+    title,
+    description: profile.description || `${title}的局势传来新报。各方皆在调整国策，请选择${factionName(state.playerFaction)}的应对方略。`,
+    year: state.year,
+    choices: profile.choices.map((choice) => ({ ...choice })),
+    ...(profile.id === 'standard' ? {} : { outcomeProfile: profile.id }),
+  };
+}
+
+function resolveHistoricalEvent(state: GameState, eventId: string, choice: HistoricalEventChoice, cityId?: string) {
+  const event = state.pendingEvent;
+  if (!event || typeof event.id !== 'string' || !Array.isArray(event.choices)) return '当前没有待处理的史事抉择。';
+  if (event.id !== eventId) return '这项史事抉择已经过期。';
+  if (!event.choices.some((item) => item?.id === choice)) return '该史事没有这项应对方略。';
+  const faction = state.factions[state.playerFaction];
+  const effects = (event.outcomeProfile && HISTORICAL_EVENT_PROFILES_BY_ID[event.outcomeProfile]
+    ? HISTORICAL_EVENT_PROFILES_BY_ID[event.outcomeProfile]
+    : DEFAULT_HISTORICAL_EVENT_PROFILE).effects;
+  const profile = event.outcomeProfile ? HISTORICAL_EVENT_PROFILES_BY_ID[event.outcomeProfile] : undefined;
+  if (choice === 'relief') {
+    if (faction.gold < 180) return '金钱不足，赈济屯粮需要 180 金。';
+    faction.gold -= 180;
+    const effect = effects.relief;
+    const storedFood = Math.min(effect.food, MAX_SAFE_GAME_VALUE - faction.food);
+    faction.food = safeIncrease(faction.food, effect.food);
+    for (const city of ownedCities(state, state.playerFaction)) city.order = clamp(city.order + effect.order);
+    faction.renown = safeIncrease(faction.renown, effect.renown);
+    addLog(state, `针对「${event.title}」，${factionName(state.playerFaction)}采纳「${event.choices.find((item) => item.id === choice)?.label ?? '赈济屯粮'}」，增加 ${storedFood} 粮草并提升各城秩序。`, 'event');
+  } else if (choice === 'mobilize') {
+    if (cityId !== undefined && (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId))) return '整军备战需要选择一座己方城池。';
+    const city = state.cities[cityId ?? state.selectedCityId];
+    if (!city || city.owner !== state.playerFaction) return '整军备战需要选择一座己方城池。';
+    if (faction.food < 260) return '军粮不足，整军备战需要 260 粮草。';
+    faction.food -= 260;
+    const effect = effects.mobilize;
+    const reinforcement = Math.min(effect.troops, MAX_SAFE_GAME_VALUE - city.troops);
+    city.troops = safeIncrease(city.troops, reinforcement);
+    city.morale = clamp(city.morale + effect.morale);
+    city.fort = Math.min(7, city.fort + effect.fort);
+    const troopResult = reinforcement > 0 ? `增兵 ${reinforcement} 人` : '驻军已达数值上限，本次未增兵';
+    addLog(state, `针对「${event.title}」，${factionName(state.playerFaction)}采纳「${event.choices.find((item) => item.id === choice)?.label ?? '整军备战'}」，在${CITY_BY_ID[city.id].name}${troopResult}。`, 'event');
+  } else {
+    if (faction.gold < 240) return '金钱不足，修好诸侯需要 240 金。';
+    faction.gold -= 240;
+    for (const otherId of FACTION_IDS) {
+      if (otherId !== state.playerFaction && state.factions[otherId].active && cityCount(state, otherId) > 0) {
+        faction.relations[otherId] = clamp((faction.relations[otherId] ?? 0) + effects.diplomacy.relation, -100, 100);
+        const otherFaction = state.factions[otherId];
+        otherFaction.relations[state.playerFaction] = clamp(
+          (otherFaction.relations[state.playerFaction] ?? 0) + effects.diplomacy.relation,
+          -100,
+          100,
+        );
+      }
+    }
+    faction.renown = safeIncrease(faction.renown, effects.diplomacy.renown);
+    addLog(state, `针对「${event.title}」，${factionName(state.playerFaction)}采纳「${event.choices.find((item) => item.id === choice)?.label ?? '修好诸侯'}」，诸侯关系与声望改善。`, 'event');
+  }
+  const aftermath = profile?.aftermath?.[choice];
+  if (aftermath) {
+    let cityIds: string[] = [];
+    if (aftermath.target === 'selected-city') cityIds = [cityId ?? state.selectedCityId];
+    if (aftermath.target === 'all-owned-cities') cityIds = ownedCities(state, state.playerFaction).map((city) => city.id);
+    if (aftermath.target === 'owned-river-cities') {
+      cityIds = ownedCities(state, state.playerFaction)
+        .filter((city) => CITY_BY_ID[city.id].terrain === 'river')
+        .map((city) => city.id);
+      if (!cityIds.length) cityIds = [cityId ?? state.selectedCityId];
+    }
+    const modifier: CampaignEffect = {
+      id: `${event.id}:${choice}`,
+      sourceEventId: event.id,
+      title: aftermath.title,
+      description: aftermath.description,
+      factionId: state.playerFaction,
+      remainingSeasons: aftermath.durationSeasons,
+      kind: aftermath.kind,
+      amount: aftermath.amount,
+      cityIds,
+    };
+    state.campaignEffects = [...(state.campaignEffects ?? []), modifier];
+    addLog(state, `持续军务生效：${modifier.title}，维持 ${modifier.remainingSeasons} 季。`, 'event');
+  }
+  state.pendingEvent = null;
+  return undefined;
+}
+
+function resolveHistoricalEventByDefault(state: GameState) {
+  const event = state.pendingEvent;
+  if (!event) return;
+  const city = ownedCities(state, state.playerFaction).sort((a, b) => a.order - b.order)[0];
+  if (city) {
+    city.order = clamp(city.order + 3);
+    city.morale = clamp(city.morale + 2);
+  }
+  addLog(state, `「${event.title}」的抉择逾期未议，军府暂以安抚民心之策应对。`, 'event');
+  state.pendingEvent = null;
+}
+
+export function getEndTurnBlockReason(state: GameState) {
+  if (state.turn >= MAX_SAFE_GAME_VALUE - 1) return '回合数已达安全上限，无法继续推进。';
+  if (state.season === 3 && state.year >= MAX_SAFE_GAME_VALUE - 1) return '年份已达安全上限，无法继续推进。';
+  return undefined;
+}
+
+function advanceCalendar(state: GameState, scenario: ScenarioDefinition) {
+  const previousSeason = state.season;
+  state.season = ((state.season + 1) % 4) as GameState['season'];
+  if (previousSeason === 3) {
+    state.year += 1;
+    if (state.pendingEvent) resolveHistoricalEventByDefault(state);
+    for (const [id, person] of Object.entries(state.generals)) {
+      const definition = GENERAL_BY_ID[id];
+      if (!definition || !person.alive || definition.died > state.year) continue;
+      person.alive = false;
+      person.governorCityId = null;
+      if (person.faction) {
+        state.factions[person.faction].roster = state.factions[person.faction].roster.filter((generalId) => generalId !== id);
+        for (const city of Object.values(state.cities)) if (city.governorId === id) city.governorId = null;
+        addLog(state, `${definition.name}病逝，群雄名册少了一位旧将。`, 'event');
+      }
+    }
+  }
+  for (const person of Object.values(state.generals)) {
+    if (person.alive && person.injury > 0) {
+      person.injury = Math.max(0, person.injury - SEASONAL_INJURY_RECOVERY);
+    }
+  }
+  state.campaignEffects = (state.campaignEffects ?? [])
+    .map((effect) => ({ ...effect, remainingSeasons: effect.remainingSeasons - 1 }))
+    .filter((effect) => effect.remainingSeasons > 0);
+  state.turn += 1;
+  if (previousSeason === 3 && state.eventIndex < scenario.historicalEvents.length) {
+    const title = scenario.historicalEvents[state.eventIndex];
+    state.pendingEvent = createHistoricalEvent(state, scenario, title);
+    addLog(state, `史事：${title}。朝中可选择一项应对方略。`, 'event');
+    state.eventIndex += 1;
+  }
+  for (const factionId of state.factions[state.playerFaction] ? Object.keys(state.factions) as FactionId[] : []) {
+    const faction = state.factions[factionId];
+    faction.actionPoints = faction.active ? ACTIONS_PER_TURN : 0;
+  }
+  const month = ['春','夏','秋','冬'][state.season];
+  addLog(state, `进入 ${state.year} 年${month}，天下已历 ${state.turn} 个战略回合。`, 'system');
+}
+function endTurn(state: GameState) {
+  const blockReason = getEndTurnBlockReason(state);
+  if (blockReason) return blockReason;
+  const scenario = SCENARIO_BY_ID.get(state.scenarioId);
+  if (!scenario) return '剧本数据缺失，无法推进回合。';
+  for (const factionId of FACTION_IDS) settleEconomy(state, factionId);
+  for (const factionId of scenario.activeFactions) {
+    if (factionId !== state.playerFaction && state.factions[factionId].active) aiTakeTurn(state, factionId);
+  }
+  advanceCalendar(state, scenario);
+  checkOutcome(state);
+  if (!state.outcome) {
+    const firstOwned = CITIES.find((city) => state.cities[city.id].owner === state.playerFaction);
+    if (firstOwned && state.cities[state.selectedCityId]?.owner !== state.playerFaction) state.selectedCityId = firstOwned.id;
+  }
+  return undefined;
+}
+
+function handleBattleCommand(state: GameState, command: GameCommand): string | undefined {
+  const battle = state.battle;
+  if (!battle) return '当前没有进行中的战斗。';
+  switch (command.type) {
+    case 'BATTLE_ORDER':
+      if (!['charge', 'hold', 'flank', 'rally'].includes(command.order)) return '无法识别该军令。';
+      if (command.order === 'rally') {
+        if ((battle.attacker.rallyCooldown ?? 0) > 0) return `整军号令尚未恢复，还需 ${battle.attacker.rallyCooldown} 刻。`;
+        if (battle.attacker.morale >= 88) return '我军士气尚稳，当前无需整军。';
+        triggerRally(battle.attacker, 'charge', battle.logs);
+      } else {
+        battle.attacker.order = command.order;
+      }
+      return undefined;
+    case 'BATTLE_SKILL':
+      if (!battle.attacker.commanderId) return '副将无法发动主将技。';
+      if (battle.attacker.skillCooldown > 0) return '武将技能仍在冷却。';
+      activateSkill(state, battle, battle.attacker, battle.defender);
+      return undefined;
+    case 'BATTLE_DUEL': {
+      if (battle.outcome) return '战斗已分胜负。';
+      if (battle.duelUsed) return '本场战斗已经单挑过了。';
+      const attackerGeneral = GENERAL_BY_ID[battle.attacker.commanderId];
+      const defenderGeneral = GENERAL_BY_ID[battle.defender.commanderId];
+      if (!attackerGeneral || !defenderGeneral) return '双方均有主将坐镇时方可单挑。';
+      if (battle.attacker.troops <= 0 || battle.defender.troops <= 0) return '当前兵力不足，无法单挑。';
+      battle.duelUsed = true;
+      const attackerInjury = state.generals[attackerGeneral.id]?.injury ?? 0;
+      const defenderInjury = state.generals[defenderGeneral.id]?.injury ?? 0;
+      const attackerScore = attackerGeneral.stats.warfare - attackerInjury * 0.35 + (nextRandom(state) - 0.5) * 20;
+      const defenderScore = defenderGeneral.stats.warfare - defenderInjury * 0.35 + (nextRandom(state) - 0.5) * 20;
+      const attackerWon = attackerScore >= defenderScore;
+      const winnerSide = attackerWon ? battle.attacker : battle.defender;
+      const loserSide = attackerWon ? battle.defender : battle.attacker;
+      const winnerName = attackerWon ? attackerGeneral.name : defenderGeneral.name;
+      const loserName = attackerWon ? defenderGeneral.name : attackerGeneral.name;
+      winnerSide.morale = clamp(winnerSide.morale + 18);
+      loserSide.morale = clamp(loserSide.morale - 16, 10, 100);
+      const routRate = 0.08 + nextRandom(state) * 0.06;
+      const routLoss = Math.min(Math.max(0, loserSide.troops - 1), Math.max(1, Math.round(loserSide.troops * routRate)));
+      loserSide.troops -= routLoss;
+      if (state.generals[loserSide.commanderId]) {
+        state.generals[loserSide.commanderId].injury = clamp(state.generals[loserSide.commanderId].injury + 12);
+      }
+      battle.logs.unshift(`阵前单挑！${winnerName}击败${loserName}，敌军士气大挫、溃散 ${routLoss.toLocaleString()} 人。`);
+      battle.logs.length = Math.min(battle.logs.length, 8);
+      if (checkBattleRout(battle)) finishBattle(state, battle.outcome!);
+      return undefined;
+    }
+    case 'BATTLE_PAUSE':
+      battle.paused = !battle.paused;
+      return undefined;
+    case 'BATTLE_SPEED':
+      battle.speed = battle.speed === 1 ? 2 : 1;
+      return undefined;
+    case 'BATTLE_TICK':
+      if (battle.paused || battle.outcome) return undefined;
+      for (let index = 0; index < battle.speed && !battle.outcome; index += 1) resolveBattleTick(state, battle);
+      if (battle.outcome) finishBattle(state, battle.outcome);
+      return undefined;
+    case 'BATTLE_RETREAT':
+      finishBattle(state, 'defender', true);
+      return undefined;
+    case 'BATTLE_AUTO_RESOLVE':
+      runAutoBattle(state, battle);
+      return undefined;
+    default:
+      return '当前战斗中不能执行这项操作。';
+  }
+}
+
+type AttackCommand = Extract<GameCommand, { type: 'START_ATTACK' }>;
+type AttackApproval = (occupyingTroops: number | null) => boolean;
+
+function startPlayerAttack(state: GameState, command: AttackCommand, approve?: AttackApproval): { applied: boolean; error?: string } {
+  if (command.mode !== undefined && command.mode !== 'manual' && command.mode !== 'auto') {
+    return { applied: false, error: '请选择有效的战斗方式。' };
+  }
+  const faction = state.playerFaction;
+  const actor = state.factions[faction];
+  if (!actor || actor.actionPoints <= 0) return { applied: false, error: '本回合行动点不足。' };
+  const battle = prepareBattle(state, command.fromId, command.toId, command.amount, command.commanderId, faction);
+  if (typeof battle === 'string') return { applied: false, error: battle };
+
+  const outcome = command.mode === 'auto' ? resolveAutomaticCombat(state, battle) : null;
+  if (approve && !approve(getOccupyingTroops(battle, outcome))) return { applied: false };
+
+  actor.actionPoints -= 1;
+  beginBattle(state, battle);
+  if (outcome) finishBattle(state, outcome);
+  return { applied: true };
+}
+
+function handlePlanningCommand(state: GameState, command: GameCommand): string | undefined {
+  const faction = state.playerFaction;
+  switch (command.type) {
+    case 'CHEAT': return applyCheat(state, command);
+    case 'HISTORICAL_EVENT_CHOICE': return resolveHistoricalEvent(state, command.eventId, command.choice, command.cityId);
+    case 'SELECT_CITY':
+      if (typeof command.cityId !== 'string' || !Object.hasOwn(state.cities, command.cityId)) return '找不到该城池。';
+      state.selectedCityId = command.cityId;
+      return undefined;
+    case 'RAISE_TROOPS': return raiseTroops(state, faction, command.cityId, command.amount);
+    case 'TRAIN_TROOPS': return trainTroops(state, command.cityId, faction);
+    case 'TRADE_SUPPLIES': return tradeSupplies(state, command.action, command.amount, faction);
+    case 'DEVELOP_CITY': return doDevelop(state, command.cityId, command.building, faction);
+    case 'PATROL_CITY': return patrolCity(state, command.cityId, faction);
+    case 'STRATAGEM': return executeStratagem(state, command.fromId, command.targetId, command.kind, command.commanderId, faction);
+    case 'RECRUIT_GENERAL': return recruitGeneral(state, command.cityId, command.generalId, faction);
+    case 'REWARD_GENERAL': return rewardGeneral(state, command.generalId, faction);
+    case 'PERSUADE_PRISONER': return persuadePrisoner(state, command.generalId, faction);
+    case 'RELEASE_PRISONER': return releasePrisoner(state, command.generalId, faction);
+    case 'APPOINT_GOVERNOR': return appointGovernor(state, command.cityId, command.generalId, faction);
+    case 'MOVE_TROOPS': return moveTroops(state, command.fromId, command.toId, command.amount, faction);
+    case 'START_ATTACK': return startPlayerAttack(state, command).error;
+    case 'DIPLOMACY': return doDiplomacy(state, command.target, command.offer);
+    case 'RESEARCH_TECH': return doResearch(state, command.branch, faction);
+    case 'END_TURN': return endTurn(state);
+    default: return '当前阶段不能执行这项操作。';
+  }
+}
+
+function applyCommand(state: GameState, command: GameCommand): string | undefined {
+  if (command === null || typeof command !== 'object' || typeof command.type !== 'string') return '无法识别这项指令。';
+  if (state.phase === 'ended') return '本局战役已经结束。';
+  if (state.phase === 'battle') return handleBattleCommand(state, command);
+  if (state.phase === 'planning') return handlePlanningCommand(state, command);
+  return '当前阶段无法操作。';
+}
+
+/** Applies a command directly to a private simulation draft. */
+export function applyCommandToDraft(state: GameState, command: GameCommand): string | undefined {
+  return applyCommand(state, command);
+}
+
+/** Resolves combat in isolation, then applies the result to a private draft if approved. */
+export function applyAutoAttackToDraft(state: GameState, command: AttackCommand & { mode: 'auto' }, approve: AttackApproval) {
+  if (state.phase === 'ended') return { applied: false, error: '本局战役已经结束。' };
+  if (state.phase !== 'planning') return { applied: false, error: '当前阶段不能执行这项操作。' };
+  return startPlayerAttack(state, command, approve);
+}
+
+export function simulateCommands(current: GameState, commands: GameCommand[]): CommandResult {
+  if (!commands.length) return { state: current };
+  const state = clone(current);
+  for (const command of commands) {
+    const error = applyCommand(state, command);
+    if (error) return { state: current, error };
+  }
+  return { state };
+}
+
+const PLANNING_ORDERS_WITHOUT_OFFICER_WRITES = new Set<GameCommand['type']>([
+  'RAISE_TROOPS', 'TRAIN_TROOPS', 'TRADE_SUPPLIES', 'DEVELOP_CITY', 'PATROL_CITY', 'MOVE_TROOPS', 'RESEARCH_TECH', 'DIPLOMACY',
+]);
+
+/** Applies a command without mutating the input and shares unchanged officer data. */
+export function executeCommand(current: GameState, command: GameCommand): CommandResult {
+  if (current.phase === 'ended') return { state: current, error: '本局战役已经结束。' };
+  let state: GameState;
+  if (current.phase === 'planning' && PLANNING_ORDERS_WITHOUT_OFFICER_WRITES.has(command?.type)) {
+    state = clone({ ...current, generals: {} });
+    state.generals = current.generals;
+  } else {
+    state = clone(current);
+  }
+  const error = applyCommand(state, command);
+  return error ? { state: current, error } : { state, error: undefined };
+}
+
+export function getAvailableGenerals(state: GameState) {
+  return getAvailableGeneralCandidates(state).sort((a, b) => b.stats.charisma - a.stats.charisma);
+}
+
+export function getAvailableGeneralCount(state: GameState) {
+  return getAvailableGeneralCandidates(state).length;
+}
+
+export function getGeneralRecruitmentBlockReason(state: GameState, generalId: string, faction = state.playerFaction) {
+  if (!Object.hasOwn(GENERAL_BY_ID, generalId) || !Object.hasOwn(state.generals, generalId)) {
+    return '该武将已归属其他势力或暂不可招募。';
+  }
+  if (factionRoster(state, faction).includes(generalId)) return '该武将已经在我方名册中。';
+
+  const definition = GENERAL_BY_ID[generalId];
+  const person = state.generals[generalId];
+  if (!person?.alive || !definition || person.capturedBy && person.capturedBy !== faction
+    || person.faction && person.capturedBy !== faction) return '该武将已归属其他势力或暂不可招募。';
+
+  if (factionRoster(state, faction).some((id) => GENERAL_BY_ID[id]?.name === definition.name)) {
+    return '同名武将已经在我方名册中。';
+  }
+  if (!isGeneralAvailable(definition, state.year)) return '该武将已归属其他势力或暂不可招募。';
+  return undefined;
+}
+
+/** Eligible free officers in content order, before display sorting. */
+export function getAvailableGeneralCandidates(state: GameState) {
+  const { year } = state;
+  const assignedNames = new Set<string>();
+  const available: GeneralDefinition[] = [];
+  for (const definition of GENERALS) {
+    const instance = state.generals[definition.id];
+    if (instance?.faction) assignedNames.add(definition.name);
+    if (instance?.alive && !instance.faction && !instance.capturedBy
+      && isGeneralAvailable(definition, year)) available.push(definition);
+  }
+
+  return assignedNames.size ? available.filter((definition) => !assignedNames.has(definition.name)) : available;
+}
+
+function getMostCharismaticAvailableGeneral(state: GameState) {
+  let best: GeneralDefinition | undefined;
+  for (const general of getAvailableGeneralCandidates(state)) {
+    if (!best || general.stats.charisma > best.stats.charisma) best = general;
+  }
+  return best;
+}
+export function getRecruitablePrisoners(state: GameState, faction = state.playerFaction) {
+  const roster = factionRoster(state, faction);
+  const rosterIds = new Set(roster);
+  const rosterNames = new Set(roster.map((id) => GENERAL_BY_ID[id]?.name).filter((name): name is string => name !== undefined));
+  const recruitable: GeneralDefinition[] = [];
+  for (const person of Object.values(state.generals)) {
+    if (person.capturedBy !== faction || !person.alive || rosterIds.has(person.id)) continue;
+    const general = GENERAL_BY_ID[person.id];
+    if (!general || rosterNames.has(general.name) || !isGeneralAvailable(general, state.year)) continue;
+    recruitable.push(general);
+  }
+  return recruitable;
+}
+export function getCapturedPrisoners(state: GameState, faction = state.playerFaction) {
+  return Object.values(state.generals).filter((person) => person.capturedBy === faction && person.alive)
+    .map((person) => GENERAL_BY_ID[person.id]).filter(Boolean);
+}
+export function getGeneral(id: string): GeneralDefinition | undefined {
+  return Object.hasOwn(GENERAL_BY_ID, id) ? GENERAL_BY_ID[id] : undefined;
+}
+export function getFaction(id: FactionId) { return FACTION_BY_ID.get(id); }
+export function getScenarioDefinition(id: string) { return SCENARIO_BY_ID.get(id); }
+export function getCityDefinition(id: string) {
+  return Object.hasOwn(CITY_BY_ID, id) ? CITY_BY_ID[id] : undefined;
+}
+export function relationLabel(value: number) {
+  if (value >= 65) return '亲善';
+  if (value >= 25) return '友好';
+  if (value > -20) return '中立';
+  if (value > -60) return '紧张';
+  return '敌对';
+}
+export function isTreatyProtected(state: GameState, faction: FactionId, target: FactionId) { return isProtected(state, faction, target); }
+
+export function getAdjacentAttackTargets(state: GameState, cityId: string) {
+  const targets: CityState[] = [];
+  let hasProtectedNeighbors = false;
+  for (const neighborId of CITY_BY_ID[cityId]?.neighbors ?? []) {
+    const city = state.cities[neighborId];
+    if (!city || city.owner === state.playerFaction) continue;
+    if (city.owner && isProtected(state, state.playerFaction, city.owner)) {
+      hasProtectedNeighbors = true;
+      continue;
+    }
+    targets.push(city);
+  }
+  return { targets, hasProtectedNeighbors };
+}
+
+export function getOwnedCities(state: GameState, faction: FactionId = state.playerFaction) { return ownedCities(state, faction); }
+export function getTroopTotal(cities: CityState[]) { return safeTroopTotal(cities); }
+export function getFactionPower(state: GameState, faction: FactionId) { return getTroopTotal(ownedCities(state, faction)); }

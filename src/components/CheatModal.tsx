@@ -1,0 +1,309 @@
+import { memo, useEffect, useId, useMemo, useState } from 'react';
+import { CITIES, CITY_BY_ID, FACTION_IDS } from '../data/content';
+import { getAvailableGenerals, getFaction, getOwnedCities, isCityAtDevelopmentLimit } from '../engine/engine';
+import { ACTIONS_PER_TURN, CHEAT_INCREMENT_LIMIT, CHEAT_STOCK_LIMIT, type GameCommand, type GameState } from '../engine/types';
+import { Frame } from './ModalFrame';
+
+interface CheatModalProps {
+  state: GameState;
+  close: () => void;
+  dispatch: (command: GameCommand) => boolean;
+}
+
+function getAppliedAmount(current: number, requested: number) {
+  return Math.max(0, Math.min(requested, CHEAT_STOCK_LIMIT - current));
+}
+
+const CheatCityOptions = memo(function CheatCityOptions({ cities }: {
+  cities: ReturnType<typeof getOwnedCities>;
+}) {
+  return <>
+    {cities.map((city) => <option key={city.id} value={city.id}>
+      {CITY_BY_ID[city.id].name} · 驻军 {city.troops.toLocaleString()}
+    </option>)}
+  </>;
+});
+
+const CheatGeneralOptions = memo(function CheatGeneralOptions({ generals }: {
+  generals: ReturnType<typeof getAvailableGenerals>;
+}) {
+  return <>
+    {generals.map((general) => <option key={general.id} value={general.id}>
+      {general.name} · 魅 {general.stats.charisma}
+    </option>)}
+  </>;
+});
+
+const CHEAT_PRESETS = [
+  ['1000', '+1千'],
+  ['10000', '+1万'],
+  ['100000', '+10万'],
+  [String(CHEAT_INCREMENT_LIMIT), '上限'],
+] as const;
+
+export function CheatModal({ state, close, dispatch }: CheatModalProps) {
+  const ownedCities = useMemo(() => getOwnedCities(state), [state]);
+  const [cityId, setCityId] = useState(() => ownedCities.find((city) => city.id === state.selectedCityId)?.id ?? ownedCities[0]?.id ?? '');
+  const [amountInput, setAmountInput] = useState('10000');
+  const [feedback, setFeedback] = useState({ message: '', version: 0 });
+  const [generalId, setGeneralId] = useState('');
+  const [captureCityId, setCaptureCityId] = useState('');
+  const helpId = useId();
+  const recruitable = useMemo(() => getAvailableGenerals(state), [state]);
+  const general = recruitable.find((candidate) => candidate.id === generalId) ?? recruitable[0];
+  useEffect(() => {
+    const availableId = general?.id ?? '';
+    if (generalId !== availableId) setGeneralId(availableId);
+  }, [generalId, general?.id]);
+  const unownedCities = useMemo(
+    () => CITIES.filter((definition) => state.cities[definition.id]?.owner !== state.playerFaction),
+    [state],
+  );
+  const captureTarget = unownedCities.find((definition) => definition.id === captureCityId) ?? unownedCities[0];
+  const targetCity = ownedCities.find((city) => city.id === cityId);
+  const cityName = targetCity ? CITY_BY_ID[targetCity.id].name : '城池';
+  const amount = Number(amountInput);
+  const validAmount = Number.isSafeInteger(amount) && amount >= 1 && amount <= CHEAT_INCREMENT_LIMIT;
+  const goldAdded = validAmount ? getAppliedAmount(state.factions[state.playerFaction].gold, amount) : 0;
+  const foodAdded = validAmount ? getAppliedAmount(state.factions[state.playerFaction].food, amount) : 0;
+  const troopsAdded = validAmount && targetCity ? getAppliedAmount(targetCity.troops, amount) : 0;
+  const actionsAreFull = state.factions[state.playerFaction].actionPoints >= ACTIONS_PER_TURN;
+  const technologyIsFull = Object.values(state.factions[state.playerFaction].technology).every((level) => level >= 3);
+  const cityIsFullyDeveloped = targetCity ? isCityAtDevelopmentLimit(targetCity) : false;
+  const allCitiesFullyDeveloped = ownedCities.every(isCityAtDevelopmentLimit);
+  const rosterNeedsHeal = state.factions[state.playerFaction].roster.some((id) => {
+    const person = state.generals[id];
+    return person?.alive && !person.capturedBy && (person.loyalty < 100 || person.injury > 0);
+  });
+  const relationsAreMaxed = !FACTION_IDS.some((otherId) => {
+    if (otherId === state.playerFaction || !state.factions[otherId]?.active) return false;
+    return (state.factions[state.playerFaction].relations[otherId] ?? 0) < 100
+      || (state.factions[otherId].relations[state.playerFaction] ?? 0) < 100;
+  });
+  const captureCityState = captureTarget ? state.cities[captureTarget.id] : undefined;
+  const captureAlreadyWeak = !captureCityState
+    || (captureCityState.troops <= 100 && captureCityState.fort === 0 && captureCityState.morale <= 30 && captureCityState.siege === 3);
+  const amountHelpId = `${helpId}-amount`;
+  const amountErrorId = validAmount ? undefined : amountHelpId;
+  const cityHint = targetCity ? undefined : `${helpId}-city`;
+  const generalHint = general ? undefined : `${helpId}-general`;
+  const goldLimitHint = validAmount && goldAdded === 0 ? `${helpId}-gold` : undefined;
+  const foodLimitHint = validAmount && foodAdded === 0 ? `${helpId}-food` : undefined;
+  const troopLimitHint = validAmount && targetCity && troopsAdded === 0 ? `${helpId}-troops` : undefined;
+  const developmentLimitHint = cityIsFullyDeveloped ? `${helpId}-development` : undefined;
+  const actionsLimitHint = actionsAreFull ? `${helpId}-actions` : undefined;
+  const technologyLimitHint = technologyIsFull ? `${helpId}-technology` : undefined;
+  const allCitiesLimitHint = allCitiesFullyDeveloped ? `${helpId}-all-cities` : undefined;
+  const healLimitHint = !rosterNeedsHeal ? `${helpId}-heal` : undefined;
+  const relationLimitHint = relationsAreMaxed ? `${helpId}-relations` : undefined;
+  const captureHint = !captureTarget ? `${helpId}-capture` : undefined;
+  const goldHint = amountErrorId ?? goldLimitHint;
+  const foodHint = amountErrorId ?? foodLimitHint;
+  const troopsHint = cityHint ?? amountErrorId ?? troopLimitHint;
+
+  const apply = (command: GameCommand, result: string) => {
+    if (!dispatch(command)) return;
+    setFeedback((previous) => ({ message: result, version: previous.version + 1 }));
+  };
+
+  return <Frame title="秘籍工具" subtitle="改动将写入当前单机存档。" close={close} wide className="cheat-modal">
+    <div className="cheat-content">
+      <div className="cheat-intro" role="note">即时生效，无需行动点，操作会写入战报。</div>
+      <div className="cheat-fields">
+        <label className="form-field cheat-city-select">
+          <span>目标城池</span>
+          <select value={targetCity?.id ?? ''} disabled={!ownedCities.length} onChange={(event) => setCityId(event.target.value)}
+            aria-label="秘籍工具目标城池" aria-describedby={cityHint}>
+            {!targetCity && <option value="" disabled>选择己方城池</option>}
+            <CheatCityOptions cities={ownedCities}/>
+          </select>
+          {cityHint && <small id={cityHint} className="cheat-block-reason">{ownedCities.length ? '请重选一座己方城池。' : '当前没有己方城池。'}</small>}
+        </label>
+        <label className="form-field cheat-amount">
+          <span>增量</span>
+          <input
+            type="number"
+            min="1"
+            max={CHEAT_INCREMENT_LIMIT}
+            step="1"
+            value={amountInput}
+            onChange={(event) => setAmountInput(event.target.value)}
+            aria-label="秘籍增量"
+            aria-describedby={amountHelpId}
+            aria-invalid={!validAmount}
+          />
+          <small className={validAmount ? undefined : 'cheat-amount-error'} id={amountHelpId}>
+            {validAmount ? `资源或兵力，最多 ${CHEAT_INCREMENT_LIMIT.toLocaleString()}` : `请输入 1 至 ${CHEAT_INCREMENT_LIMIT.toLocaleString()} 的整数。`}
+          </small>
+          <div className="cheat-presets" role="group" aria-label="快捷设定增量">
+            {CHEAT_PRESETS.map(([presetValue, label]) => (
+              <button
+                key={presetValue}
+                type="button"
+                className={`button button-small button-ghost ${amountInput === presetValue ? 'preset-active' : ''}`}
+                onClick={() => setAmountInput(presetValue)}
+              >{label}</button>
+            ))}
+          </div>
+        </label>
+      </div>
+      <div className="cheat-tool-grid">
+        <section className="cheat-tool-card">
+          <h3>扩充国库</h3>
+          <p>按设定增量增加金钱或粮草。</p>
+          <div className="cheat-action-row">
+            <button
+              className="button button-ghost"
+              disabled={Boolean(goldHint)}
+              aria-describedby={goldHint}
+              onClick={() => apply(
+                { type: 'CHEAT', effect: 'supplies', resource: 'gold', amount },
+                `增加 ${goldAdded.toLocaleString()} 金。`,
+              )}
+            >增加金钱</button>
+            <button
+              className="button button-ghost"
+              disabled={Boolean(foodHint)}
+              aria-describedby={foodHint}
+              onClick={() => apply(
+                { type: 'CHEAT', effect: 'supplies', resource: 'food', amount },
+                `增加 ${foodAdded.toLocaleString()} 粮草。`,
+              )}
+            >增加粮草</button>
+          </div>
+          {goldLimitHint && <small id={goldLimitHint} className="cheat-block-reason">金钱已达秘籍上限。</small>}
+          {foodLimitHint && <small id={foodLimitHint} className="cheat-block-reason">粮草已达秘籍上限。</small>}
+        </section>
+        <section className="cheat-tool-card">
+          <h3>城池强化{targetCity ? ` · ${cityName}` : ''}</h3>
+          <p>增加驻军，或将设施、城防、民心、士气、繁荣度和发展值升至上限。</p>
+          <div className="cheat-action-row">
+            <button
+              className="button button-ghost"
+              disabled={Boolean(troopsHint)}
+              aria-describedby={troopsHint}
+              onClick={() => apply(
+                { type: 'CHEAT', effect: 'troops', cityId, amount },
+                `为${cityName}添加 ${troopsAdded.toLocaleString()} 名士卒。`,
+              )}
+            >添加兵力</button>
+            <button
+              className="button button-ghost"
+              disabled={!targetCity || cityIsFullyDeveloped}
+              aria-describedby={cityHint ?? developmentLimitHint}
+              onClick={() => apply(
+                { type: 'CHEAT', effect: 'develop-city', cityId },
+                `已将${cityName}的设施、城防、民心、士气、繁荣度和发展值升至上限。`,
+              )}
+            >强化此城</button>
+          </div>
+          {developmentLimitHint && <small id={developmentLimitHint} className="cheat-block-reason">此城各项已达秘籍上限。</small>}
+          {troopLimitHint && <small id={troopLimitHint} className="cheat-block-reason">{cityName}驻军已达秘籍上限。</small>}
+        </section>
+        <section className="cheat-tool-card">
+          <h3>招募武将</h3>
+          <p>可选一名已登场的在野武将。</p>
+          <label className="form-field">
+            <span>武将</span>
+            <select value={general?.id ?? ''} onChange={(event) => setGeneralId(event.target.value)} disabled={!general}
+              aria-label="秘籍招募武将" aria-describedby={generalHint}>
+              {!general && <option value="">选择武将</option>}
+              <CheatGeneralOptions generals={recruitable}/>
+            </select>
+            {generalHint && <small id={generalHint} className="cheat-block-reason">暂无可招募武将。</small>}
+          </label>
+          <button className="button button-ghost" disabled={!targetCity || !general} aria-describedby={cityHint ?? generalHint} onClick={() => {
+            if (!targetCity || !general) return;
+            apply({ type: 'CHEAT', effect: 'recruit-general', cityId: targetCity.id, generalId: general.id }, `${general.name}已加入麾下。`);
+          }}>立即招募</button>
+        </section>
+        <section className="cheat-tool-card">
+          <h3>即时战备</h3>
+          <p>恢复本回合行动点、升满全部科技或提升声望。</p>
+          <div className="cheat-action-row">
+            <button className="button button-ghost" disabled={actionsAreFull} aria-describedby={actionsLimitHint} onClick={() => apply({ type: 'CHEAT', effect: 'restore-actions' }, '本回合行动点已恢复。')}>恢复行动点</button>
+            <button className="button button-ghost" disabled={technologyIsFull} aria-describedby={technologyLimitHint} onClick={() => apply({ type: 'CHEAT', effect: 'technology' }, '全部科技已提升至最高等级。')}>全科技满级</button>
+            <button className="button button-ghost" onClick={() => apply({ type: 'CHEAT', effect: 'add-renown', amount: 100 }, '势力声望提升 100 点。')}>声望 +100</button>
+          </div>
+          {actionsLimitHint && <small id={actionsLimitHint} className="cheat-block-reason">本回合军令已满。</small>}
+          {technologyLimitHint && <small id={technologyLimitHint} className="cheat-block-reason">全部科技已达秘籍上限。</small>}
+        </section>
+        <section className="cheat-tool-card">
+          <h3>全境强化</h3>
+          <p>一键满级所有己方城池，或使全军武将忠诚满值并痊愈。</p>
+          <div className="cheat-action-row">
+            <button
+              className="button button-ghost"
+              disabled={allCitiesFullyDeveloped}
+              aria-describedby={allCitiesLimitHint}
+              onClick={() => apply({ type: 'CHEAT', effect: 'develop-all-cities' }, '已将全部己方城池升至上限。')}
+            >全部城池满级</button>
+            <button
+              className="button button-ghost"
+              disabled={!rosterNeedsHeal}
+              aria-describedby={healLimitHint}
+              onClick={() => apply({ type: 'CHEAT', effect: 'heal-roster' }, '全军武将已恢复满忠诚并痊愈。')}
+            >武将满忠痊愈</button>
+          </div>
+          {allCitiesLimitHint && <small id={allCitiesLimitHint} className="cheat-block-reason">己方城池均已达秘籍上限。</small>}
+          {healLimitHint && <small id={healLimitHint} className="cheat-block-reason">在阵武将均已满忠诚且无伤势。</small>}
+        </section>
+        <section className="cheat-tool-card">
+          <h3>外交与版图</h3>
+          <p>一键改善诸侯关系至亲善上限，或直接接管指定城池。</p>
+          <label className="form-field">
+            <span>目标城池</span>
+            <select
+              value={captureTarget?.id ?? ''}
+              disabled={!captureTarget}
+              aria-label="秘籍夺取目标城池"
+              aria-describedby={captureHint}
+              onChange={(event) => setCaptureCityId(event.target.value)}
+            >
+              {!captureTarget && <option value="">已统一全境</option>}
+              {unownedCities.map((definition) => {
+                const owner = state.cities[definition.id]?.owner;
+                const factionName = owner ? getFaction(owner)?.name : '中立';
+                return <option key={definition.id} value={definition.id}>{definition.name} · {factionName}</option>;
+              })}
+            </select>
+            {captureHint && <small id={captureHint} className="cheat-block-reason">已掌控全部城池。</small>}
+          </label>
+          <div className="cheat-action-row">
+            <button
+              className="button button-ghost"
+              disabled={relationsAreMaxed}
+              aria-describedby={relationLimitHint}
+              onClick={() => apply({ type: 'CHEAT', effect: 'max-relations' }, '诸侯关系已提升至亲善上限。')}
+            >诸侯好感拉满</button>
+            <button
+              className="button button-ghost"
+              disabled={!captureTarget || captureAlreadyWeak}
+              aria-describedby={captureHint}
+              onClick={() => {
+                if (!captureTarget) return;
+                apply({ type: 'CHEAT', effect: 'weaken-city', cityId: captureTarget.id }, `已削弱${captureTarget.name}守军与城防。`);
+              }}
+            >削弱此城</button>
+            <button
+              className="button button-ghost"
+              disabled={!captureTarget}
+              aria-describedby={captureHint}
+              onClick={() => {
+                if (!captureTarget) return;
+                apply({ type: 'CHEAT', effect: 'capture-city', cityId: captureTarget.id }, `已立即掌控${captureTarget.name}。`);
+              }}
+            >立即占领</button>
+          </div>
+          {relationLimitHint && <small id={relationLimitHint} className="cheat-block-reason">与在世诸侯关系已达上限。</small>}
+        </section>
+      </div>
+    </div>
+    <footer className="cheat-footer">
+      <p className="modal-note cheat-feedback" role="status" aria-live="polite" aria-atomic="true">
+        {feedback.message && <span key={feedback.version}>{feedback.message}</span>}
+      </p>
+      <button className="button button-ghost" onClick={close}>关闭秘籍工具</button>
+    </footer>
+  </Frame>;
+}

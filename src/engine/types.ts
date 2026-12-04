@@ -1,0 +1,199 @@
+import type { Archetype, FactionId, ScenarioDefinition } from '../data/content';
+import type { HistoricalEventChoiceId, HistoricalEventProfileId } from '../data/historical-events';
+
+export type GamePhase = 'planning' | 'battle' | 'ended';
+export type GameDifficulty = 'story' | 'standard' | 'veteran';
+export type GameOutcome = 'victory' | 'defeat' | null;
+export type Order = 'charge' | 'hold' | 'flank' | 'rally';
+export type CityBuilding = 'farm' | 'market' | 'barracks' | 'wall' | 'academy';
+export type SiegePressure = 0 | 1 | 2 | 3;
+export type Treaty = 'alliance' | 'ceasefire';
+export type StratagemKind = 'rumor' | 'fire' | 'raid';
+
+export interface CityState {
+  id: string;
+  owner: FactionId | null;
+  troops: number;
+  morale: number;
+  fort: number;
+  prosperity: number;
+  order: number;
+  development: number;
+  governorId: string | null;
+  buildings: Record<CityBuilding, number>;
+  siege: SiegePressure;
+}
+export interface GeneralState {
+  id: string;
+  faction: FactionId | null;
+  loyalty: number;
+  injury: number;
+  capturedBy: FactionId | null;
+  governorCityId: string | null;
+  usedThisBattle: boolean;
+  alive: boolean;
+}
+export interface FactionState {
+  id: FactionId;
+  gold: number;
+  food: number;
+  actionPoints: number;
+  roster: string[];
+  relations: Partial<Record<FactionId, number>>;
+  treaties: Partial<Record<FactionId, Treaty[]>>;
+  technology: { logistics: number; warfare: number; administration: number };
+  renown: number;
+  active: boolean;
+}
+export interface BattleSide {
+  faction: FactionId | null;
+  troops: number;
+  morale: number;
+  commanderId: string;
+  order: Order;
+  skillCooldown: number;
+  skillBoost: number;
+  /** Optional for battle saves created before rally recovery was added. */
+  rallyCooldown?: number;
+}
+export interface BattleState {
+  id: string;
+  sourceCityId: string;
+  targetCityId: string;
+  attacker: BattleSide & { faction: FactionId };
+  defender: BattleSide;
+  originalAttacker: number;
+  originalDefender: number;
+  elapsedTicks: number;
+  isSiege: boolean;
+  paused: boolean;
+  speed: 1 | 2;
+  outcome: 'attacker' | 'defender' | null;
+  logs: string[];
+  /** Optional for battle saves created before commander duels were added. */
+  duelUsed?: boolean;
+}
+export interface GameLogEntry {
+  id: string;
+  turn: number;
+  kind: 'system' | 'economy' | 'diplomacy' | 'battle' | 'event';
+  text: string;
+}
+export interface CampaignEffect {
+  id: string;
+  sourceEventId: string;
+  title: string;
+  description: string;
+  factionId: FactionId;
+  remainingSeasons: number;
+  kind: 'food-income' | 'defense-power' | 'order-recovery';
+  amount: number;
+  cityIds: string[];
+}
+export type HistoricalEventChoice = HistoricalEventChoiceId;
+export interface PendingHistoricalEvent {
+  id: string;
+  title: string;
+  description: string;
+  year: number;
+  choices: Array<{ id: HistoricalEventChoice; label: string; description: string }>;
+  /** Optional so pending events in earlier V1 saves keep their original effects. */
+  outcomeProfile?: HistoricalEventProfileId;
+}
+export interface GameState {
+  schemaVersion: 1;
+  scenarioId: string;
+  scenarioName: string;
+  playerFaction: FactionId;
+  difficulty: GameDifficulty;
+  turn: number;
+  year: number;
+  season: 0 | 1 | 2 | 3;
+  phase: GamePhase;
+  outcome: GameOutcome;
+  cities: Record<string, CityState>;
+  factions: Record<FactionId, FactionState>;
+  generals: Record<string, GeneralState>;
+  battle: BattleState | null;
+  selectedCityId: string;
+  log: GameLogEntry[];
+  eventIndex: number;
+  rngSeed: number;
+  /** Optional so schema-version-1 saves made before historical choices remain loadable. */
+  pendingEvent?: PendingHistoricalEvent | null;
+  /** Optional so existing schema-version-1 saves migrate to an empty modifier list. */
+  campaignEffects?: CampaignEffect[];
+}
+export type GameCommand =
+  | { type: 'HISTORICAL_EVENT_CHOICE'; eventId: string; choice: HistoricalEventChoice; cityId?: string }
+  | { type: 'CHEAT'; effect: 'supplies'; resource: 'gold' | 'food'; amount: number }
+  | { type: 'CHEAT'; effect: 'troops'; cityId: string; amount: number }
+  | { type: 'CHEAT'; effect: 'restore-actions' }
+  | { type: 'CHEAT'; effect: 'develop-city'; cityId: string }
+  | { type: 'CHEAT'; effect: 'recruit-general'; cityId: string; generalId: string }
+  | { type: 'CHEAT'; effect: 'technology' }
+  | { type: 'CHEAT'; effect: 'develop-all-cities' }
+  | { type: 'CHEAT'; effect: 'heal-roster' }
+  | { type: 'CHEAT'; effect: 'max-relations' }
+  | { type: 'CHEAT'; effect: 'capture-city'; cityId: string }
+  | { type: 'CHEAT'; effect: 'weaken-city'; cityId: string }
+  | { type: 'CHEAT'; effect: 'add-renown'; amount: number }
+  | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
+  | { type: 'TRAIN_TROOPS'; cityId: string }
+  | { type: 'TRADE_SUPPLIES'; action: 'buy-food' | 'sell-food'; amount: number }
+  | { type: 'DEVELOP_CITY'; cityId: string; building: CityBuilding }
+  | { type: 'PATROL_CITY'; cityId: string }
+  | { type: 'STRATAGEM'; fromId: string; targetId: string; kind: StratagemKind; commanderId: string }
+  | { type: 'RECRUIT_GENERAL'; generalId: string; cityId: string }
+  | { type: 'REWARD_GENERAL'; generalId: string }
+  | { type: 'PERSUADE_PRISONER'; generalId: string }
+  | { type: 'RELEASE_PRISONER'; generalId: string }
+  | { type: 'MOVE_TROOPS'; fromId: string; toId: string; amount: number }
+  | { type: 'START_ATTACK'; fromId: string; toId: string; amount: number; commanderId: string; mode?: 'manual' | 'auto' }
+  | { type: 'APPOINT_GOVERNOR'; cityId: string; generalId: string | null }
+  | { type: 'DIPLOMACY'; target: FactionId; offer: 'improve' | 'alliance' | 'ceasefire' | 'break' }
+  | { type: 'RESEARCH_TECH'; branch: 'logistics' | 'warfare' | 'administration' }
+  | { type: 'BATTLE_ORDER'; order: Order }
+  | { type: 'BATTLE_SKILL' }
+  | { type: 'BATTLE_DUEL' }
+  | { type: 'BATTLE_PAUSE' }
+  | { type: 'BATTLE_SPEED' }
+  | { type: 'BATTLE_TICK' }
+  | { type: 'BATTLE_RETREAT' }
+  | { type: 'BATTLE_AUTO_RESOLVE' }
+  | { type: 'END_TURN' }
+  | { type: 'SELECT_CITY'; cityId: string };
+export interface CommandResult {
+  state: GameState;
+  error?: string;
+}
+export interface ScenarioSeed {
+  scenario: ScenarioDefinition;
+  playerFaction: FactionId;
+  seed?: number;
+}
+export const BUILDING_COSTS: Record<CityBuilding, { gold: number; food: number; name: string; description: string }> = {
+  farm: { gold: 170, food: 0, name: '屯田设施', description: '增加季节粮草产出。' },
+  market: { gold: 230, food: 0, name: '商贸街市', description: '提升金钱收入与城池繁荣。' },
+  barracks: { gold: 250, food: 80, name: '征募营地', description: '降低本城募兵花费，便于补充驻军。' },
+  wall: { gold: 300, food: 0, name: '加固城防', description: '提升守城优势与耐久。' },
+  academy: { gold: 280, food: 0, name: '讲武学舍', description: '每季额外恢复秩序，逐步带动城池繁荣。' },
+};
+export const SEASONS = ['春', '夏', '秋', '冬'] as const;
+export const ACTIONS_PER_TURN = 2;
+export const CHEAT_INCREMENT_LIMIT = 5_000_000;
+export const CHEAT_STOCK_LIMIT = 9_999_999;
+export const TROOP_RECRUIT_COST = { gold: 120, food: 160, amount: 500 };
+export const MAX_CITY_RECRUITMENT_TROOPS = 120_000;
+export const GENERAL_RECRUIT_COST = { gold: 360, action: 1 };
+export const PATROL_COST = { gold: 100 };
+export const TRAIN_TROOPS_COST = { gold: 60 };
+export const TRADE_AMOUNT_LIMIT = 50_000;
+export const REWARD_GENERAL_COST = 150;
+export const PERSUADE_PRISONER_COST = 180;
+export const STRATAGEM_COSTS: Record<StratagemKind, { gold: number; name: string; description: string }> = {
+  rumor: { gold: 160, name: '流言离间', description: '动摇敌城民心、士气与守将忠诚。' },
+  fire: { gold: 220, name: '火计焚营', description: '焚毁敌军 10%–18% 兵力并加剧围城。' },
+  raid: { gold: 180, name: '夜袭扰粮', description: '挫伤敌军士气、消耗敌方粮草并加剧围城。' },
+};
+export const GENERAL_ARCHETYPES: Archetype[] = ['warlord', 'warrior', 'strategist', 'governor', 'cavalry', 'naval'];

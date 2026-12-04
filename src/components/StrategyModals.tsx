@@ -1,0 +1,664 @@
+import type { CSSProperties } from 'react';
+import { useId, useMemo, useState } from 'react';
+import { CITIES, CITY_BY_ID, FACTIONS, GENERAL_TRAIT_DESCRIPTIONS, type FactionId } from '../data/content';
+import {
+  estimatePersuadeSuccess, estimateStratagemSuccess, getAdjacentAttackTargets, getAvailableCommanders, getAvailableGenerals,
+  getCapturedPrisoners, getDiplomacyRelationCapReason, getFaction, getGeneral, getGeneralRecruitmentBlockReason, relationLabel,
+} from '../engine/engine';
+import {
+  BUILDING_COSTS, GENERAL_RECRUIT_COST, PERSUADE_PRISONER_COST, REWARD_GENERAL_COST, STRATAGEM_COSTS,
+  type CityBuilding, type GameCommand, type GameState, type StratagemKind,
+} from '../engine/types';
+import { Frame } from './ModalFrame';
+import { AttackPreviewPanel } from './AttackPreviewPanel';
+
+export type ModalKind = 'cities' | 'attack' | 'move' | 'stratagem' | 'recruit' | 'build' | 'diplomacy' | 'technology' | 'generals' | 'saves' | 'settings' | null;
+type Dispatch = (command: GameCommand) => boolean;
+interface BaseModalProps { state: GameState; close: () => void; dispatch: Dispatch }
+const BUILDING_GLYPHS: Record<CityBuilding, string> = {
+  farm: '田',
+  market: '市',
+  barracks: '营',
+  wall: '城',
+  academy: '学',
+};
+
+function GeneralTraits({ traits, skill }: { traits: string[]; skill: string }) {
+  return <p className="general-traits">{traits.map((trait, index) => <span key={trait} title={GENERAL_TRAIT_DESCRIPTIONS[trait] ?? '将领特性'} aria-label={`${trait}，${GENERAL_TRAIT_DESCRIPTIONS[trait] ?? ''}`}>
+    {index > 0 ? ' · ' : ''}{trait}
+  </span>)} · {skill}</p>;
+}
+export function AttackModal({ state, close, dispatch, initialTargetId }: BaseModalProps & { initialTargetId?: string }) {
+  const source = state.cities[state.selectedCityId];
+  const { targets, hasProtectedNeighbors } = useMemo(
+    () => getAdjacentAttackTargets(state, state.selectedCityId), [state],
+  );
+  const [targetId, setTargetId] = useState(() => targets.find((city) => city.id === initialTargetId)?.id ?? targets[0]?.id ?? '');
+  const maxTroops = Math.max(0, Math.floor(source?.troops ?? 0) - 200);
+  const [amount, setAmount] = useState(Math.min(1500, Math.max(300, Math.floor(maxTroops * .65))));
+  const selectedAmount = maxTroops >= 300 ? Math.max(300, Math.min(Math.floor(amount), maxTroops)) : 0;
+  const roster = getAvailableCommanders(state);
+  const [commanderId, setCommanderId] = useState(roster[0]?.id ?? '');
+  const [mode, setMode] = useState<'manual' | 'auto'>('manual');
+  const target = targets.find((city) => city.id === targetId);
+  const insufficientAttackForce = maxTroops < 300;
+  const attackForceBlockReason = '当前驻军不足 500 人，无法出征。';
+  let attackUnavailableReason: string | undefined;
+  if (!target) attackUnavailableReason = '请选择攻击目标。';
+  else if (source?.owner !== state.playerFaction) attackUnavailableReason = '出征城池已不归我方。';
+  else if (insufficientAttackForce) attackUnavailableReason = attackForceBlockReason;
+  else if (state.phase === 'battle') attackUnavailableReason = '战斗进行中，暂不可出征。';
+  else if (state.phase === 'ended') attackUnavailableReason = '本局战役已结束，无法出征。';
+  else if (state.phase !== 'planning') attackUnavailableReason = '当前阶段无法出征。';
+  else if (state.factions[state.playerFaction].actionPoints < 1) attackUnavailableReason = '本回合军令已用完。';
+  const attackUnavailable = Boolean(attackUnavailableReason);
+  const attackReasonId = attackUnavailableReason === attackForceBlockReason
+    ? 'attack-force-note' : 'attack-unavailable-note';
+
+  return <Frame title="出征 · 选择目标" subtitle={`自 ${CITIES.find((city) => city.id === source?.id)?.name ?? '城池'} 发兵，至少留 200 人守城。`} close={close}>
+    {targets.length ? (
+      <>
+        <div className="target-list">
+          {targets.map((city) => {
+            const definition = CITIES.find((item) => item.id === city.id)!;
+            const owner = city.owner ? getFaction(city.owner)?.name : '中立守军';
+            return <button
+              key={city.id}
+              className={`target-option ${targetId === city.id ? 'chosen' : ''}`}
+              aria-pressed={targetId === city.id}
+              onClick={() => setTargetId(city.id)}
+            >
+              <span><b>{definition.name}</b><small>{owner} · 城防 {city.fort}</small></span>
+              <strong>{city.troops.toLocaleString()}<small> 守军</small></strong>
+            </button>;
+          })}
+        </div>
+        <label className="form-field">
+          <span>主将</span>
+          <select value={commanderId} onChange={(event) => setCommanderId(event.target.value)}>
+            {roster.length === 0 && <option value="">偏将代行</option>}
+            {roster.map((general) => {
+              const injury = state.generals[general.id]?.injury ?? 0;
+              return <option key={general.id} value={general.id}>
+                {general.name} · 武 {general.stats.warfare} / 智 {general.stats.strategy}
+                {' / 忠 '}{state.generals[general.id]?.loyalty ?? 68}
+                {injury > 0 ? ` / 伤 ${injury}%（战力 −${Math.round(injury * 0.3)}%）` : ''}
+              </option>;
+            })}
+          </select>
+        </label>
+        <label className="range-field">
+          <span>出征兵力 <b>{selectedAmount.toLocaleString()}</b></span>
+          <input
+            type="range"
+            aria-label="出征兵力"
+            aria-describedby="attack-force-note"
+            min={maxTroops >= 300 ? 300 : 0}
+            max={maxTroops}
+            step="1"
+            value={selectedAmount}
+            disabled={insufficientAttackForce}
+            onChange={(event) => setAmount(Number(event.target.value))}
+          />
+          <small id="attack-force-note">
+            {maxTroops >= 300
+              ? `留守 ${Math.max(0, (source?.troops ?? 0) - selectedAmount).toLocaleString()} 人`
+              : attackForceBlockReason}
+          </small>
+        </label>
+        <div className="attack-force-presets" role="group" aria-label="可用出征兵力快捷配置">
+          {([[30, '三成可用'], [50, '半数可用'], [70, '七成可用'], [100, '全部可用']] as const).map(([percent, label]) => {
+            const force = Math.max(300, Math.floor(maxTroops * percent / 100));
+            return <button
+              type="button"
+              key={percent}
+              disabled={insufficientAttackForce}
+              aria-describedby={insufficientAttackForce ? 'attack-force-note' : undefined}
+              aria-pressed={selectedAmount === force}
+              onClick={() => setAmount(force)}
+            >{label}</button>;
+          })}
+        </div>
+        <fieldset className="battle-mode-choices">
+          <legend>战斗方式</legend>
+          <button type="button" aria-pressed={mode === 'manual'} className={mode === 'manual' ? 'mode-selected' : ''} onClick={() => setMode('manual')}>
+            手动指挥
+          </button>
+          <button type="button" aria-pressed={mode === 'auto'} className={mode === 'auto' ? 'mode-selected' : ''} onClick={() => setMode('auto')}>
+            军师速决
+          </button>
+        </fieldset>
+        <AttackPreviewPanel
+          state={state}
+          fromId={source.id}
+          toId={targetId}
+          amount={selectedAmount}
+          commanderId={commanderId}
+          disabled={attackUnavailable}
+        />
+        <div className="modal-note">
+          主将、兵力与城防影响胜负。手动战斗中可发布阵令或随时结算。
+          {roster.length === 0 && '当前没有可用武将，由偏将代行，无法发动主将技。'}
+        </div>
+        {attackUnavailableReason && attackUnavailableReason !== attackForceBlockReason &&
+          <p className="modal-note" id="attack-unavailable-note">{attackUnavailableReason}</p>}
+        <div className="modal-actions">
+          <button className="button button-ghost" onClick={close}>取消</button>
+          <button
+            className="button button-danger"
+            disabled={attackUnavailable}
+            aria-describedby={attackUnavailable ? attackReasonId : undefined}
+            onClick={() => {
+              const accepted = dispatch({
+                type: 'START_ATTACK', fromId: source.id, toId: targetId,
+                amount: selectedAmount, commanderId, mode,
+              });
+              if (accepted) close();
+            }}
+          >{mode === 'manual' ? '出征迎敌' : '出征 · 自动结算'}</button>
+        </div>
+      </>
+    ) : (
+      <div className="empty-state">
+        <span>◎</span>
+        <b>没有可进攻的相邻城池</b>
+        {hasProtectedNeighbors && <p>相邻势力受盟约或停战保护。</p>}
+        <button className="button button-ghost" onClick={close}>返回地图</button>
+      </div>
+    )}
+  </Frame>;
+}
+
+export function MoveModal({ state, close, dispatch, initialTargetId }: BaseModalProps & { initialTargetId?: string }) {
+  const source = state.cities[state.selectedCityId];
+  const targets = (CITIES.find((city) => city.id === source?.id)?.neighbors ?? []).map((id) => state.cities[id]).filter((city) => city?.owner === state.playerFaction);
+  const [targetId, setTargetId] = useState(() => targets.find((city) => city.id === initialTargetId)?.id ?? targets[0]?.id ?? '');
+  const target = targets.find((city) => city.id === targetId);
+  const destinationCapacity = target ? Number.MAX_SAFE_INTEGER - target.troops : 0;
+  const maxTroops = Math.max(0, Math.min(Math.floor(source?.troops ?? 0) - 100, destinationCapacity));
+  const [amount, setAmount] = useState(Math.min(900, maxTroops));
+  const selectedAmount = maxTroops >= 100 ? Math.max(100, Math.min(Math.floor(amount), maxTroops)) : 0;
+  let transferUnavailableReason: string | undefined;
+  if (!target) transferUnavailableReason = '请选择目标城池。';
+  else if (source?.owner !== state.playerFaction) transferUnavailableReason = '出发城池已不归我方。';
+  else if (destinationCapacity < 100) transferUnavailableReason = '目标城池可接收的兵力不足 100 人。';
+  else if (maxTroops < 100) transferUnavailableReason = '当前驻军不足 200 人，无法调兵。';
+  else if (state.phase === 'battle') transferUnavailableReason = '战斗进行中，暂不可调兵。';
+  else if (state.phase === 'ended') transferUnavailableReason = '本局战役已结束，无法调兵。';
+  else if (state.phase !== 'planning') transferUnavailableReason = '当前阶段无法调兵。';
+  else if (state.factions[state.playerFaction].actionPoints < 1) transferUnavailableReason = '本回合军令已用完。';
+  const transferUnavailable = Boolean(transferUnavailableReason);
+  const transferNote = transferUnavailableReason
+    ?? `留守 ${Math.max(0, (source?.troops ?? 0) - selectedAmount).toLocaleString()} 人，至少保留 100 人。`;
+  return <Frame title="调度 · 移动军队" subtitle={`从 ${CITIES.find((city) => city.id === source?.id)?.name ?? '城池'} 调兵至相邻据点。`} close={close}>
+    {targets.length ? (
+      <>
+        <div className="target-list">
+          {targets.map((city) => {
+            const definition = CITIES.find((item) => item.id === city.id);
+            return <button
+              key={city.id}
+              className={`target-option ${city.id === targetId ? 'chosen' : ''}`}
+              aria-pressed={city.id === targetId}
+              onClick={() => {
+                setTargetId(city.id);
+                setAmount(Math.min(
+                  900,
+                  Math.max(0, (source?.troops ?? 0) - 100),
+                  Number.MAX_SAFE_INTEGER - city.troops,
+                ));
+              }}
+            >
+              <span><b>{definition?.name ?? city.id}</b><small>当前驻军</small></span>
+              <strong>{city.troops.toLocaleString()}<small> 人</small></strong>
+            </button>;
+          })}
+        </div>
+        <label className="range-field">
+          <span>调动兵力 <b>{selectedAmount.toLocaleString()}</b></span>
+          <input
+            type="range"
+            aria-label="调动兵力"
+            aria-describedby="move-troops-note"
+            min={maxTroops >= 100 ? 100 : 0}
+            max={maxTroops}
+            step="1"
+            value={selectedAmount}
+            disabled={maxTroops < 100}
+            onChange={(event) => setAmount(Number(event.target.value))}
+          />
+          <small id="move-troops-note">{transferNote}</small>
+        </label>
+        <div className="modal-actions">
+          <button className="button button-ghost" onClick={close}>取消</button>
+          <button
+            className="button button-gold"
+            disabled={transferUnavailable}
+            aria-describedby={transferUnavailable ? 'move-troops-note' : undefined}
+            onClick={() => {
+              if (dispatch({ type: 'MOVE_TROOPS', fromId: source.id, toId: targetId, amount: selectedAmount })) close();
+            }}
+          >下达调令</button>
+        </div>
+      </>
+    ) : (
+      <div className="empty-state">
+        <span>⇢</span>
+        <b>没有可调兵的相邻己方城池</b>
+        <button className="button button-ghost" onClick={close}>返回</button>
+      </div>
+    )}
+  </Frame>;
+}
+
+export function RecruitModal({ state, close, dispatch }: BaseModalProps) {
+  const available = getAvailableGenerals(state).slice(0, 9);
+  const prisoners = getCapturedPrisoners(state);
+  const city = state.selectedCityId;
+  const faction = state.factions[state.playerFaction];
+  const goldCost = GENERAL_RECRUIT_COST.gold;
+  const options = [...available, ...prisoners.filter((person) => !available.some((general) => general.id === person.id))];
+  return <Frame title="招贤 · 延揽英才" subtitle={`在 ${CITIES.find((item) => item.id === city)?.name ?? '己方城池'} 访求良将，招募需要 ${goldCost} 金与 ${GENERAL_RECRUIT_COST.action} 点行动。`} close={close} wide>
+    {options.length ? <div className="general-pool">{options.map((general) => {
+      const person = state.generals[general.id];
+      const captured = person.capturedBy === state.playerFaction;
+      const recruitmentBlockReason = getGeneralRecruitmentBlockReason(state, general.id)
+        ?? (faction.gold < goldCost ? `金钱不足，需要 ${goldCost} 金。` : undefined)
+        ?? (faction.actionPoints < GENERAL_RECRUIT_COST.action ? '本回合军令已用完。' : undefined);
+      const recruitBlockReasonId = `recruit-block-${general.id}`;
+      const recruitDisabled = Boolean(recruitmentBlockReason);
+      const releaseBlockReason = faction.actionPoints < GENERAL_RECRUIT_COST.action
+        ? '本回合军令已用完。' : undefined;
+      const releaseBlockReasonId = releaseBlockReason === recruitmentBlockReason
+        ? recruitBlockReasonId : `release-block-${general.id}`;
+
+      return <article className="general-card" key={general.id}>
+        <div className={`general-seal archetype-${general.archetype}`}>
+          <span>{general.name.slice(-1)}</span>
+        </div>
+        <div className="general-copy">
+          <div className="general-name">
+            <b>{general.name}</b>
+            <span>{captured ? '俘虏' : general.archetype}</span>
+          </div>
+          <GeneralTraits traits={general.traits} skill={general.skill}/>
+          <div className="stat-pips">
+            <span>武 {general.stats.warfare}</span>
+            <span>智 {general.stats.strategy}</span>
+            <span>政 {general.stats.governance}</span>
+            <span>魅 {general.stats.charisma}</span>
+          </div>
+        </div>
+        {captured ? (
+          <div className="prisoner-actions">
+            <button
+              className="button button-small button-gold"
+              disabled={recruitDisabled}
+              aria-describedby={recruitmentBlockReason ? recruitBlockReasonId : undefined}
+              title={recruitmentBlockReason}
+              onClick={() => {
+                if (dispatch({ type: 'RECRUIT_GENERAL', generalId: general.id, cityId: city })) close();
+              }}
+            >招降 · {goldCost}金</button>
+            <button
+              className="button button-small button-ghost"
+              disabled={Boolean(releaseBlockReason)}
+              aria-describedby={releaseBlockReason ? releaseBlockReasonId : undefined}
+              title={releaseBlockReason}
+              onClick={() => {
+                if (dispatch({ type: 'RELEASE_PRISONER', generalId: general.id })) close();
+              }}
+            >释放</button>
+            {recruitmentBlockReason &&
+              <small className="recruit-block-reason" id={recruitBlockReasonId}>{recruitmentBlockReason}</small>}
+            {releaseBlockReason && releaseBlockReason !== recruitmentBlockReason &&
+              <small className="recruit-block-reason" id={releaseBlockReasonId}>{releaseBlockReason}</small>}
+          </div>
+        ) : (
+          <div className="recruit-actions">
+            <button
+              className="button button-small button-gold"
+              disabled={recruitDisabled}
+              aria-describedby={recruitmentBlockReason ? recruitBlockReasonId : undefined}
+              title={recruitmentBlockReason}
+              onClick={() => {
+                if (dispatch({ type: 'RECRUIT_GENERAL', generalId: general.id, cityId: city })) close();
+              }}
+            >招募</button>
+            {recruitmentBlockReason &&
+              <small className="recruit-block-reason" id={recruitBlockReasonId}>{recruitmentBlockReason}</small>}
+          </div>
+        )}
+      </article>;
+    })}</div> : <div className="empty-state"><span>人</span><b>暂未发现可招募武将</b><p>名将按时代陆续登场；俘虏可在此释放。</p><button className="button button-ghost" onClick={close}>知道了</button></div>}
+  </Frame>;
+}
+
+export function BuildModal({ state, close, dispatch }: BaseModalProps) {
+  const reasonIdPrefix = useId();
+  const city = state.cities[state.selectedCityId];
+  const buildings = Object.entries(BUILDING_COSTS) as [CityBuilding, (typeof BUILDING_COSTS)[CityBuilding]][];
+  const faction = state.factions[state.playerFaction];
+
+  return <Frame title="城建 · 兴业固本" subtitle={`${CITIES.find((item) => item.id === city.id)?.name} · 建设消耗行动点，设施最多三级。`} close={close}>
+    <div className="building-list">
+      {buildings.map(([id, building]) => {
+        const level = city.buildings[id];
+        const gold = building.gold * (level + 1);
+        const food = building.food * (level + 1);
+        let disabledReason: string | undefined;
+        if (level >= 3) disabledReason = '设施已达最高等级。';
+        else if (faction.actionPoints < 1) disabledReason = '本回合军令已用完。';
+        else if (faction.gold < gold) disabledReason = `金钱不足，需 ${gold} 金。`;
+        else if (faction.food < food) disabledReason = `粮草不足，需 ${food} 粮。`;
+        const disabledReasonId = `${reasonIdPrefix}-building-${id}`;
+
+        return <article className="building-card" key={id}>
+          <div className="building-symbol">{BUILDING_GLYPHS[id]}</div>
+          <div className="building-copy">
+            <div><b>{building.name}</b><span>Lv.{level}/3</span></div>
+            <p>{building.description}</p>
+            <small>花费 {gold} 金{food ? ` · ${food} 粮` : ''}</small>
+            {disabledReason && <small className="building-block-reason" id={disabledReasonId}>{disabledReason}</small>}
+          </div>
+          <button
+            className="button button-small button-ghost"
+            disabled={Boolean(disabledReason)}
+            aria-describedby={disabledReason ? disabledReasonId : undefined}
+            title={disabledReason}
+            onClick={() => {
+              if (dispatch({ type: 'DEVELOP_CITY', cityId: city.id, building: id })) close();
+            }}
+          >{level >= 3 ? '已满级' : '建设'}</button>
+        </article>;
+      })}
+    </div>
+  </Frame>;
+}
+
+export function DiplomacyModal({ state, close, dispatch }: BaseModalProps) {
+  const capReasonIdPrefix = useId();
+  const cityCounts = useMemo(() => {
+    const counts = Object.fromEntries(FACTIONS.map((faction) => [faction.id, 0])) as Record<FactionId, number>;
+    for (const city of Object.values(state.cities)) {
+      if (city.owner) counts[city.owner] += 1;
+    }
+    return counts;
+  }, [state.cities]);
+  const otherFactions = FACTIONS.filter((faction) => faction.id !== state.playerFaction
+    && state.factions[faction.id].active && cityCounts[faction.id] > 0);
+  return <Frame title="外交 · 合纵连横" subtitle="提案门槛看对方态度，成功率还受双方实力与使者魅力影响。外交会消耗行动点。" close={close} wide>
+    <div className="diplomacy-list">
+      {otherFactions.map((faction) => {
+        const playerState = state.factions[state.playerFaction];
+        const otherState = state.factions[faction.id];
+        const playerRelation = playerState.relations[faction.id] ?? 0;
+        const reception = otherState.relations[state.playerFaction] ?? -20;
+        const relationName = relationLabel(playerRelation);
+        const treaties = playerState.treaties[faction.id] ?? [];
+        const otherCityCount = cityCounts[faction.id];
+        const actionPointShortage = playerState.actionPoints < 1 ? '本回合军令已用完。' : undefined;
+        const capReason = getDiplomacyRelationCapReason(playerState, otherState);
+        const capReasonId = `${capReasonIdPrefix}-${faction.id}`;
+        const improveDisabledReason = actionPointShortage ?? capReason ?? (playerState.gold < 120 ? '改善关系需 120 金。' : undefined);
+        const allianceDisabledReason = actionPointShortage
+          ?? (treaties.includes('alliance') ? '当前已有盟约。' : undefined)
+          ?? (reception < 5 ? `对方态度为 ${reception}，提议结盟需达到 5。` : undefined)
+          ?? (playerState.gold < 260 ? '提议结盟需 260 金。' : undefined);
+        const ceasefireDisabledReason = actionPointShortage
+          ?? (treaties.includes('ceasefire') ? '当前已有停战约定。' : undefined)
+          ?? (reception < -35 ? `对方态度为 ${reception}，请求停战需达到 −35。` : undefined)
+          ?? (playerState.gold < 150 ? '请求停战需 150 金。' : undefined);
+        const breakTreatyDisabledReason = actionPointShortage;
+        return <article className="diplomacy-card" key={faction.id}>
+          <div className="faction-emblem" style={{ '--faction-color': faction.color } as CSSProperties}>{faction.name.slice(0,1)}</div>
+          <div className="diplomacy-main">
+            <div className="diplomacy-title">
+              <b>{faction.name}</b>
+              <span className={`relation-tag relation-${relationName}`}>我方{relationName} · {playerRelation}</span>
+            </div>
+            <small>对方态度 {reception} · {treaties.length ? treaties.map((treaty) => treaty === 'alliance' ? '盟约' : '停战').join(' / ') : `控制 ${otherCityCount} 城`}</small>
+            {capReason && <small className="diplomacy-cap-reason" id={capReasonId}>{capReason}</small>}
+          </div>
+          <div className="diplomacy-actions">
+            <button
+              disabled={Boolean(improveDisabledReason)}
+              title={improveDisabledReason}
+              aria-label={improveDisabledReason && improveDisabledReason !== capReason ? `改善关系，${improveDisabledReason}` : undefined}
+              aria-describedby={capReason ? capReasonId : undefined}
+              onClick={() => dispatch({ type: 'DIPLOMACY', target: faction.id, offer: 'improve' })}
+            >改善关系</button>
+            <button disabled={Boolean(allianceDisabledReason)} title={allianceDisabledReason} aria-label={allianceDisabledReason ? `提议结盟，${allianceDisabledReason}` : undefined} onClick={() => dispatch({ type: 'DIPLOMACY', target: faction.id, offer: 'alliance' })}>提议结盟</button>
+            <button disabled={Boolean(ceasefireDisabledReason)} title={ceasefireDisabledReason} aria-label={ceasefireDisabledReason ? `请求停战，${ceasefireDisabledReason}` : undefined} onClick={() => dispatch({ type: 'DIPLOMACY', target: faction.id, offer: 'ceasefire' })}>请求停战</button>
+            {treaties.length > 0 && <button className="diplomacy-break" disabled={Boolean(breakTreatyDisabledReason)} title={breakTreatyDisabledReason} aria-label={breakTreatyDisabledReason ? `毁约，${breakTreatyDisabledReason}` : undefined} onClick={() => dispatch({ type: 'DIPLOMACY', target: faction.id, offer: 'break' })}>毁约</button>}
+          </div>
+        </article>;
+      })}
+    </div>
+  </Frame>;
+}
+
+export function TechnologyModal({ state, close, dispatch }: BaseModalProps) {
+  const reasonIdPrefix = useId();
+  const faction = state.factions[state.playerFaction];
+  const tracks: { id: 'logistics' | 'warfare' | 'administration'; title: string; icon: string; desc: string[] }[] = [
+    { id: 'logistics', title: '军需调度', icon: '粮', desc: ['单季军粮消耗率 −0.3 个百分点', '消耗率再降 0.3 个百分点', '消耗率再降 0.3 个百分点'] },
+    { id: 'warfare', title: '阵法演练', icon: '阵', desc: ['交战双方的战力系数 +0.055', '战力系数再增 0.055', '战力系数再增 0.055'] },
+    { id: 'administration', title: '政务制度', icon: '政', desc: ['城池金钱收入 +8%', '金钱收入再增 8%', '金钱收入再增 8%'] },
+  ];
+  return <Frame title="研习 · 经略天下" subtitle="每项科技最多三级；投入金钱与 1 点行动，逐步强化势力底蕴。" close={close}>
+    <div className="tech-list">{tracks.map((track) => {
+      const level = faction.technology[track.id];
+      const cost = 480 + level * 360;
+      let disabledReason: string | undefined;
+      if (level >= 3) disabledReason = '科技已达最高等级。';
+      else if (faction.actionPoints < 1) disabledReason = '本回合军令已用完。';
+      else if (faction.gold < cost) disabledReason = `金钱不足，需 ${cost} 金。`;
+      const disabledReasonId = `${reasonIdPrefix}-technology-${track.id}`;
+      return <article className="tech-card" key={track.id}>
+        <div className="tech-medallion">{track.icon}</div>
+        <div className="tech-copy">
+          <div><b>{track.title}</b><span>Lv.{level}/3</span></div>
+          <p>{track.desc[level] ?? '已完成全部研习'}</p>
+          <div className="tech-track">{[0,1,2].map((step) => <i className={step < level ? 'filled' : ''} key={step}/>)}</div>
+          {disabledReason && <small className="tech-block-reason" id={disabledReasonId}>{disabledReason}</small>}
+        </div>
+        <button
+          className="button button-small button-gold"
+          disabled={Boolean(disabledReason)}
+          aria-describedby={disabledReason ? disabledReasonId : undefined}
+          title={disabledReason}
+          onClick={() => dispatch({ type: 'RESEARCH_TECH', branch: track.id })}
+        >{level >= 3 ? '已完成' : `研习 · ${cost}金`}</button>
+      </article>;
+    })}</div>
+  </Frame>;
+}
+
+export function StratagemModal({ state, close, dispatch, initialTargetId }: BaseModalProps & { initialTargetId?: string }) {
+  const source = state.cities[state.selectedCityId];
+  const { targets, hasProtectedNeighbors } = useMemo(
+    () => getAdjacentAttackTargets(state, state.selectedCityId),
+    [state],
+  );
+  const [targetId, setTargetId] = useState(() => targets.find((city) => city.id === initialTargetId)?.id ?? targets[0]?.id ?? '');
+  const [kind, setKind] = useState<StratagemKind>('rumor');
+  const roster = useMemo(
+    () => [...getAvailableCommanders(state)].sort((a, b) => b.stats.strategy - a.stats.strategy),
+    [state],
+  );
+  const [commanderId, setCommanderId] = useState(roster[0]?.id ?? '');
+  const target = targets.find((city) => city.id === targetId);
+  const faction = state.factions[state.playerFaction];
+  const cost = STRATAGEM_COSTS[kind].gold;
+  const activeCommanderId = roster.some((general) => general.id === commanderId) ? commanderId : roster[0]?.id ?? '';
+  const successRate = target && activeCommanderId
+    ? estimateStratagemSuccess(state, source.id, target.id, kind, activeCommanderId)
+    : 0;
+
+  let unavailableReason: string | undefined;
+  if (!target) unavailableReason = '请选择计略目标。';
+  else if (source?.owner !== state.playerFaction) unavailableReason = '出谋城池已不归我方。';
+  else if (!activeCommanderId) unavailableReason = '当前没有可用武将执行计略。';
+  else if (state.phase !== 'planning') unavailableReason = '当前阶段不可施计。';
+  else if (faction.actionPoints < 1) unavailableReason = '本回合军令已用完。';
+  else if (faction.gold < cost) unavailableReason = `金钱不足，${STRATAGEM_COSTS[kind].name}需 ${cost} 金。`;
+
+  return <Frame title="计略 · 谋攻制敌" subtitle={`自 ${CITY_BY_ID[source?.id ?? '']?.name ?? '己方城池'} 派出谋士扰乱敌城，消耗 1 点军令。`} close={close}>
+    {targets.length ? <>
+      <div className="target-list">
+        {targets.map((city) => {
+          const definition = CITY_BY_ID[city.id];
+          const owner = city.owner ? getFaction(city.owner)?.name : '中立守军';
+          return <button
+            key={city.id}
+            className={`target-option ${targetId === city.id ? 'chosen' : ''}`}
+            aria-pressed={targetId === city.id}
+            onClick={() => setTargetId(city.id)}
+          >
+            <span><b>{definition.name}</b><small>{owner} · 民心 {Math.round(city.order)} · 城防 {city.fort}</small></span>
+            <strong>{city.troops.toLocaleString()}<small> 守军</small></strong>
+          </button>;
+        })}
+      </div>
+      <label className="form-field">
+        <span>执行武将</span>
+        <select value={activeCommanderId} disabled={!roster.length} onChange={(event) => setCommanderId(event.target.value)} aria-label="执行计略武将">
+          {!roster.length && <option value="">暂无可用武将</option>}
+          {roster.map((general) => (
+            <option key={general.id} value={general.id}>
+              {general.name} · 智 {general.stats.strategy} / 政 {general.stats.governance}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="stratagem-list" role="radiogroup" aria-label="选择计略">
+        {(Object.entries(STRATAGEM_COSTS) as [StratagemKind, (typeof STRATAGEM_COSTS)[StratagemKind]][]).map(([stratagemId, info]) => {
+          const rate = target && activeCommanderId
+            ? estimateStratagemSuccess(state, source.id, target.id, stratagemId, activeCommanderId)
+            : 0;
+          return <button
+            key={stratagemId}
+            type="button"
+            className={`stratagem-card ${kind === stratagemId ? 'chosen' : ''}`}
+            aria-pressed={kind === stratagemId}
+            onClick={() => setKind(stratagemId)}
+          >
+            <div><b>{info.name}</b><span>{info.gold} 金</span></div>
+            <p>{info.description}</p>
+            <small>预计成功率 {rate}%</small>
+          </button>;
+        })}
+      </div>
+      <div className="modal-note">
+        当前选中「{STRATAGEM_COSTS[kind].name}」，预计成功率 <b>{successRate}%</b>。{(state.season === 2 || state.season === 3) && kind === 'fire' ? '秋冬风干物燥，火计成功率提升。' : ''}
+      </div>
+      {unavailableReason && <p className="modal-note" id="stratagem-unavailable-note">{unavailableReason}</p>}
+      <div className="modal-actions">
+        <button className="button button-ghost" onClick={close}>取消</button>
+        <button
+          className="button button-gold"
+          disabled={Boolean(unavailableReason)}
+          aria-describedby={unavailableReason ? 'stratagem-unavailable-note' : undefined}
+          onClick={() => {
+            if (!target || !activeCommanderId) return;
+            if (dispatch({ type: 'STRATAGEM', fromId: source.id, targetId: target.id, kind, commanderId: activeCommanderId })) close();
+          }}
+        >施展计略 · {cost}金</button>
+      </div>
+    </> : <div className="empty-state">
+      <span>计</span>
+      <b>没有可施计的相邻城池</b>
+      {hasProtectedNeighbors && <p>相邻势力受盟约或停战保护。</p>}
+      <button className="button button-ghost" onClick={close}>返回地图</button>
+    </div>}
+  </Frame>;
+}
+
+export function GeneralRosterModal({ state, close, dispatch }: Pick<BaseModalProps, 'state' | 'close'> & { dispatch?: Dispatch }) {
+  const [query, setQuery] = useState('');
+  const faction = state.factions[state.playerFaction];
+  const rosterIds = faction.roster;
+  const roster = useMemo(
+    () => rosterIds.map((id) => getGeneral(id)).filter((item) => item && item.name.includes(query)).sort((a, b) => b!.stats.warfare - a!.stats.warfare),
+    [rosterIds, query],
+  );
+  const prisoners = useMemo(
+    () => getCapturedPrisoners(state),
+    [state.generals, state.playerFaction],
+  );
+  const visiblePrisoners = useMemo(
+    () => prisoners.filter((general) => general.name.includes(query)),
+    [prisoners, query],
+  );
+  const noMatches = roster.length === 0 && visiblePrisoners.length === 0;
+  const isPlanning = state.phase === 'planning';
+  return <Frame title="武将 · 名将录" subtitle={`${FACTIONS.find((item) => item.id === state.playerFaction)?.name}麾下 ${rosterIds.length} 位将领 · 特性影响治政与领军，褒奖可升忠诚并疗伤。`} close={close} wide>
+    <label className="search-field"><span aria-hidden="true">⌕</span><input aria-label="搜索武将姓名" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索武将姓名" /></label>
+    {noMatches && <p className="roster-empty-state" role="status">{query ? '没有找到符合条件的武将。' : '当前没有可查看的武将。'}</p>}
+    {visiblePrisoners.length > 0 && <><h3 className="roster-group-heading">战俘</h3><div className="general-roster-list">{visiblePrisoners.map((general) => {
+      const person = state.generals[general.id];
+      const duplicateName = rosterIds.some((id) => getGeneral(id)?.name === general.name);
+      const persuadeChance = estimatePersuadeSuccess(state, general.id);
+      const persuadeDisabled = !dispatch || !isPlanning || faction.actionPoints < 1 || faction.gold < PERSUADE_PRISONER_COST || duplicateName;
+      const releaseDisabled = !dispatch || !isPlanning || faction.actionPoints < 1;
+      return <article className="roster-row prisoner-row" key={general.id}>
+        <div className={`general-seal archetype-${general.archetype}`}><span>{general.name.slice(-1)}</span></div>
+        <div className="general-copy">
+          <div className="general-name"><b>{general.name}</b><span>俘虏 · 忠 {person?.loyalty ?? 0}</span></div>
+          <GeneralTraits traits={general.traits} skill={general.skill}/>
+        </div>
+        {dispatch ? <div className="prisoner-actions">
+          <button
+            type="button"
+            className="button button-small button-gold"
+            disabled={persuadeDisabled}
+            title={duplicateName ? '同名武将已在我方名册中' : `花费 ${PERSUADE_PRISONER_COST} 金与 1 点军令，预计成功率 ${persuadeChance}%`}
+            onClick={() => dispatch({ type: 'PERSUADE_PRISONER', generalId: general.id })}
+          >劝降 · {persuadeChance}%</button>
+          <button
+            type="button"
+            className="button button-small button-ghost"
+            disabled={releaseDisabled}
+            onClick={() => dispatch({ type: 'RELEASE_PRISONER', generalId: general.id })}
+          >释放</button>
+        </div> : <span className="roster-status">在己方城池招贤面板处置</span>}
+      </article>;
+    })}</div></>}
+    {roster.length > 0 && <div className="general-roster-list">{roster.map((general) => {
+      const person = state.generals[general!.id];
+      const injury = person?.injury ?? 0;
+      const loyalty = person?.loyalty ?? 0;
+      const needsReward = Boolean(person?.alive && !person.capturedBy && (loyalty < 100 || injury > 0));
+      const rewardDisabled = !dispatch || !isPlanning || !needsReward || faction.gold < REWARD_GENERAL_COST;
+      return <article className="roster-row" key={general!.id}>
+        <div className={`general-seal archetype-${general!.archetype}`}><span>{general!.name.slice(-1)}</span></div>
+        <div className="general-copy">
+          <div className="general-name"><b>{general!.name}</b><span>{general!.archetype}</span></div>
+          <GeneralTraits traits={general!.traits} skill={general!.skill}/>
+        </div>
+        <div className="roster-stats">
+          <b>武 {general!.stats.warfare}</b><span>智 {general!.stats.strategy}</span>
+          <span>政 {general!.stats.governance}</span><span>忠 {loyalty}</span>
+        </div>
+        <small
+          className="roster-status"
+          title={injury > 0 ? '伤势每点降低 0.3% 战力，每季恢复 8 点' : undefined}
+          aria-label={injury > 0 ? `${general!.name}，伤势 ${injury}%，战力降低约 ${Math.round(injury * 0.3)}%，每季恢复 8 点` : undefined}
+        >
+          {person?.capturedBy ? '被俘' : injury > 0 ? `伤 ${injury}% · 战力 −${Math.round(injury * 0.3)}%` : person?.governorCityId ? `太守 · ${CITY_BY_ID[person.governorCityId]?.name}` : '待命'}
+        </small>
+        {dispatch && needsReward && (
+          <button
+            type="button"
+            className="button button-small button-ghost roster-reward-btn"
+            disabled={rewardDisabled}
+            title={`花费 ${REWARD_GENERAL_COST} 金，忠诚 +12、伤势 -12（不耗军令）`}
+            onClick={() => dispatch({ type: 'REWARD_GENERAL', generalId: general!.id })}
+          >褒奖 · {REWARD_GENERAL_COST}金</button>
+        )}
+      </article>;
+    })}</div>}
+  </Frame>;
+}
+

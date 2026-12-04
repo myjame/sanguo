@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "群雄志 · 三国策略战役",
+  "short_name": "群雄志",
+  "description": "经营城池、招揽名将、外交征战，写下你的三国史诗。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#171a19",
+  "theme_color": "#171a19",
+  "categories": ["games", "strategy", "entertainment"],
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

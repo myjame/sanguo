@@ -1,0 +1,9 @@
+node_modules/
+.pnpm-store/
+dist/
+.qa-balance-*/
+.vite/
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
