@@ -1666,5 +1666,18 @@ html.large-text :is(.diplomacy-subnote, .debate-card-field, .debate-card-field s
 .high-contrast .battle-cheat-bar { border-color: rgba(255,248,232,.6); background: rgba(255,248,232,.08); }
 .high-contrast :is(.battle-cheat-toggle, .battle-cheat-bar button) { border-color: rgba(255,248,232,.65); color: #fff5dc; }
 html.large-text .battle-cheat-bar button { font-size: max(12px, 1em); }
+
+/* v1.1.0: Legendary treasures, sworn brotherhood badges & imperial dignity rank */
+.promote-rank-btn { margin-left: 8px; min-height: 36px; white-space: nowrap; }
+.treasure-panel { display: grid; gap: 12px; margin-top: 10px; }
+.treasure-search-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; border: 1px solid var(--line); padding: 10px; background: rgba(255,255,255,.025); }
+.treasure-search-btn { min-height: 44px; white-space: nowrap; }
+.treasure-vault-list { display: grid; gap: 8px; }
+.treasure-in-vault { color: #d6bc7f; font-size: 11px; white-space: nowrap; }
+.officer-treasure-pill, .officer-sworn-pill { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 3px; font-style: normal; font-size: 10px; }
+.officer-treasure-pill { border: 1px solid rgba(198,167,109,.55); color: #f0d797; background: rgba(197,164,98,.14); }
+.officer-sworn-pill { border: 1px solid rgba(168,59,40,.6); color: #f4c6b8; background: rgba(168,59,40,.22); }
+.high-contrast :is(.officer-treasure-pill, .officer-sworn-pill, .treasure-in-vault) { color: #fff5dc; }
+html.large-text :is(.treasure-in-vault, .officer-treasure-pill, .officer-sworn-pill) { font-size: max(12px, 1em); }
 .specialty-ring, .metropolis-ring { pointer-events: none; }
 .high-contrast .specialty-ring { stroke: #f2d58f; stroke-width: .52; }

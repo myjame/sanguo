@@ -788,4 +788,30 @@ describe('versioned local saves', () => {
     (badBonus.generals[officerId] as unknown as Record<string, unknown>).statBonuses = { warfare: 999 };
     expect(validateSave(badBonus)).toBe(false);
   });
+
+  it('validates v1.1.0 treasures, sworn brotherhood reciprocity, imperial rank AP caps, and cheatUsed flag', () => {
+    const valid = makeSave();
+    const roster = valid.factions[valid.playerFaction].roster;
+    valid.factions[valid.playerFaction].imperialRank = 'duke';
+    valid.factions[valid.playerFaction].actionPoints = 3;
+    valid.factions[valid.playerFaction].treasury = ['fangtian', 'yuxi'];
+    valid.generals[roster[0]].treasureId = 'chitu';
+    valid.generals[roster[0]].swornId = roster[1];
+    valid.generals[roster[1]].swornId = roster[0];
+    valid.cheatUsed = false;
+    expect(validateSave(valid)).toBe(true);
+    expect(parseImportedSave(exportSave(valid))).toEqual(valid);
+
+    const dupTreasure = structuredClone(valid);
+    dupTreasure.factions[dupTreasure.playerFaction].treasury!.push('chitu');
+    expect(validateSave(dupTreasure)).toBe(false);
+
+    const asymmetricSworn = structuredClone(valid);
+    delete asymmetricSworn.generals[roster[1]].swornId;
+    expect(validateSave(asymmetricSworn)).toBe(false);
+
+    const badRankAp = makeSave();
+    badRankAp.factions[badRankAp.playerFaction].actionPoints = 3;
+    expect(validateSave(badRankAp)).toBe(false);
+  });
 });

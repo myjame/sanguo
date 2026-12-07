@@ -1,14 +1,14 @@
 import type { CSSProperties } from 'react';
 import { useId, useMemo, useState } from 'react';
-import { CITIES, CITY_BY_ID, FACTIONS, GENERAL_TRAIT_DESCRIPTIONS, PUK_SECRET_TRAITS, type FactionId } from '../data/content';
+import { CITIES, CITY_BY_ID, FACTIONS, GENERAL_TRAIT_DESCRIPTIONS, PUK_SECRET_TRAITS, TREASURE_BY_ID, type FactionId } from '../data/content';
 import {
   estimatePersuadeSuccess, estimateStratagemSuccess, getAdjacentAttackTargets, getAvailableCommanders, getAvailableGenerals,
   getCapturedPrisoners, getDefenderFormation, getDiplomacyRelationCapReason, getEffectiveGeneralStats, getEffectiveGeneralTraits,
-  getFaction, getFormationModifiers, getFormationOutfittingCost, getGeneral, getGeneralRecruitmentBlockReason, relationLabel,
+  getFaction, getFormationModifiers, getFormationOutfittingCost, getGeneral, getGeneralRecruitmentBlockReason, getOwnedCities, relationLabel,
 } from '../engine/engine';
 import {
   BUILDING_COSTS, CITY_SPECIALTIES, DEBATE_CARDS, DIPLOMACY_EXCHANGE_COSTS, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
-  PERSUADE_PRISONER_COST, REWARD_GENERAL_COST, STRATAGEM_COSTS, TRAIN_GENERAL_COST, UNIT_FORMATIONS,
+  PERSUADE_PRISONER_COST, REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRAIN_GENERAL_COST, UNIT_FORMATIONS,
   type CityBuilding, type CitySpecialty, type DebateCard, type GameCommand, type GameState, type GeneralStatKey, type StratagemKind, type UnitFormation,
 } from '../engine/types';
 import { Frame } from './ModalFrame';
@@ -657,19 +657,30 @@ export function DiplomacyModal({ state, close, dispatch }: BaseModalProps) {
 
 export function TechnologyModal({ state, close, dispatch }: BaseModalProps) {
   const reasonIdPrefix = useId();
-  const [tab, setTab] = useState<'tech' | 'traits'>('tech');
+  const [tab, setTab] = useState<'tech' | 'traits' | 'treasures'>('tech');
   const faction = state.factions[state.playerFaction];
   const unlockedTraits = faction.unlockedTraits ?? [];
+  const treasury = faction.treasury ?? [];
+  const ownedCities = useMemo(() => getOwnedCities(state), [state]);
+  const commanders = useMemo(() => getAvailableCommanders(state), [state]);
+  const [searchCityId, setSearchCityId] = useState(() => ownedCities.find((city) => city.id === state.selectedCityId)?.id ?? ownedCities[0]?.id ?? '');
+  const [searcherId, setSearcherId] = useState(() => commanders[0]?.id ?? '');
+  const activeSearchCity = ownedCities.find((city) => city.id === searchCityId) ?? ownedCities[0];
+  const activeSearcher = commanders.find((officer) => officer.id === searcherId) ?? commanders[0];
+  const searchChance = activeSearchCity && activeSearcher
+    ? Math.max(35, Math.min(95, Math.round(45 + getEffectiveGeneralStats(state, activeSearcher).charisma * 0.4 + activeSearchCity.prosperity * 0.15)))
+    : 0;
   const maxTech = Math.max(faction.technology.logistics, faction.technology.warfare, faction.technology.administration);
   const tracks: { id: 'logistics' | 'warfare' | 'administration'; title: string; icon: string; desc: string[] }[] = [
     { id: 'logistics', title: '军需调度', icon: '粮', desc: ['单季军粮消耗率 −0.3 个百分点', '消耗率再降 0.3 个百分点', '消耗率再降 0.3 个百分点'] },
     { id: 'warfare', title: '阵法演练', icon: '阵', desc: ['交战双方的战力系数 +0.055', '战力系数再增 0.055', '战力系数再增 0.055'] },
     { id: 'administration', title: '政务制度', icon: '政', desc: ['城池金钱收入 +8%', '金钱收入再增 8%', '金钱收入再增 8%'] },
   ];
-  return <Frame title="研习 · 经略天下" subtitle="军国科技与威力加强版秘传特技研究；研习后可在名将录为武将授印秘传。" close={close} wide>
+  return <Frame title="研习 · 经略天下" subtitle="军国科技、秘传特技与名宝寻访国库管理；寻得名宝可在名将录赏赐武将。" close={close} wide>
     <div className="overview-tabs" role="tablist" aria-label="研习分页">
       <button type="button" role="tab" aria-selected={tab === 'tech'} className={tab === 'tech' ? 'tab-active' : ''} onClick={() => setTab('tech')}>军国科技</button>
       <button type="button" role="tab" aria-selected={tab === 'traits'} className={tab === 'traits' ? 'tab-active' : ''} onClick={() => setTab('traits')}>秘传特技研究</button>
+      <button type="button" role="tab" aria-selected={tab === 'treasures'} className={tab === 'treasures' ? 'tab-active' : ''} onClick={() => setTab('treasures')}>名宝寻访与国库 ({treasury.length})</button>
     </div>
     {tab === 'tech' ? <div className="tech-list">{tracks.map((track) => {
       const level = faction.technology[track.id];
@@ -695,7 +706,7 @@ export function TechnologyModal({ state, close, dispatch }: BaseModalProps) {
           onClick={() => dispatch({ type: 'RESEARCH_TECH', branch: track.id })}
         >{level >= 3 ? '已完成' : `研习 · ${cost}金`}</button>
       </article>;
-    })}</div> : <div className="puk-trait-list">
+    })}</div> : tab === 'traits' ? <div className="puk-trait-list">
       {PUK_SECRET_TRAITS.map((item) => {
         const unlocked = unlockedTraits.includes(item.id);
         let disabledReason: string | undefined;
@@ -719,6 +730,35 @@ export function TechnologyModal({ state, close, dispatch }: BaseModalProps) {
           >{unlocked ? '已掌握' : `研习 · ${item.goldCost}金`}</button>
         </article>;
       })}
+    </div> : <div className="treasure-panel">
+      <div className="treasure-search-bar">
+        <label className="form-field"><span>寻访城池</span><select aria-label="寻访城池" value={activeSearchCity?.id ?? ''} onChange={(event) => setSearchCityId(event.target.value)}>
+          {ownedCities.map((c) => <option key={c.id} value={c.id}>{CITY_BY_ID[c.id].name} · 繁荣 {Math.round(c.prosperity)}%</option>)}
+        </select></label>
+        <label className="form-field"><span>寻访武将</span><select aria-label="寻访武将" value={activeSearcher?.id ?? ''} onChange={(event) => setSearcherId(event.target.value)}>
+          {commanders.map((g) => <option key={g.id} value={g.id}>{g.name} · 魅 {getEffectiveGeneralStats(state, g).charisma}</option>)}
+        </select></label>
+        <button
+          type="button"
+          className="button button-small button-gold treasure-search-btn"
+          disabled={!activeSearchCity || !activeSearcher || faction.actionPoints < 1 || faction.gold < SEARCH_TREASURE_COST}
+          onClick={() => activeSearchCity && activeSearcher && dispatch({ type: 'SEARCH_TREASURE', cityId: activeSearchCity.id, searcherId: activeSearcher.id })}
+        >派遣寻访 · {SEARCH_TREASURE_COST}金（约 {searchChance}%）</button>
+      </div>
+      <div className="treasure-vault-list">
+        {treasury.length ? treasury.map((tid) => {
+          const item = TREASURE_BY_ID[tid];
+          if (!item) return null;
+          return <article className="puk-trait-card trait-unlocked" key={tid}>
+            <div className="tech-medallion">{item.glyph}</div>
+            <div className="tech-copy">
+              <div><b>{item.name}</b><span>{item.category}</span></div>
+              <p>{item.summary}</p>
+            </div>
+            <small className="treasure-in-vault">库存待赏赐</small>
+          </article>;
+        }) : <p className="modal-note">国库暂无未分配名宝，可派高魅力将领前往名城寻访。</p>}
+      </div>
     </div>}
   </Frame>;
 }
@@ -827,9 +867,12 @@ export function GeneralRosterModal({ state, close, dispatch }: Pick<BaseModalPro
   const [query, setQuery] = useState('');
   const [statSelection, setStatSelection] = useState<Partial<Record<string, GeneralStatKey>>>({});
   const [traitSelection, setTraitSelection] = useState<Partial<Record<string, string>>>({});
+  const [treasureSelection, setTreasureSelection] = useState<Partial<Record<string, string>>>({});
+  const [swornSelection, setSwornSelection] = useState<Partial<Record<string, string>>>({});
   const faction = state.factions[state.playerFaction];
   const rosterIds = faction.roster;
   const unlockedTraits = faction.unlockedTraits ?? [];
+  const treasury = faction.treasury ?? [];
   const roster = useMemo(
     () => rosterIds.map((id) => getGeneral(id)).filter((item) => item && item.name.includes(query)).sort((a, b) => b!.stats.warfare - a!.stats.warfare),
     [rosterIds, query],
@@ -891,10 +934,31 @@ export function GeneralRosterModal({ state, close, dispatch }: Pick<BaseModalPro
         ? traitSelection[general!.id]!
         : grantableTraits[0] ?? '';
       const grantDisabled = !dispatch || !isPlanning || !selectedTrait || faction.gold < GRANT_TRAIT_COST;
+      const equippedTreasure = person?.treasureId ? TREASURE_BY_ID[person.treasureId] : undefined;
+      const selectedTreasure = treasureSelection[general!.id] && treasury.includes(treasureSelection[general!.id]!)
+        ? treasureSelection[general!.id]!
+        : treasury[0] ?? '';
+      const swornPartnerName = person?.swornId ? getGeneral(person.swornId)?.name : undefined;
+      const swornCandidates = !person?.swornId
+        ? rosterIds.filter((id) => {
+          if (id === general!.id) return false;
+          const candidate = state.generals[id];
+          return Boolean(candidate?.alive && !candidate.capturedBy && !candidate.swornId);
+        })
+        : [];
+      const selectedPartner = swornSelection[general!.id] && swornCandidates.includes(swornSelection[general!.id]!)
+        ? swornSelection[general!.id]!
+        : swornCandidates[0] ?? '';
+      const swornDisabled = !dispatch || !isPlanning || !selectedPartner || faction.actionPoints < 1 || faction.gold < SWORN_OATH_COST;
       return <article className="roster-row" key={general!.id}>
         <div className={`general-seal archetype-${general!.archetype}`}><span>{general!.name.slice(-1)}</span></div>
         <div className="general-copy">
-          <div className="general-name"><b>{general!.name}</b><span>{person?.customTrait ? `秘传·${person.customTrait}` : general!.archetype}</span></div>
+          <div className="general-name">
+            <b>{general!.name}</b>
+            <span>{person?.customTrait ? `秘传·${person.customTrait}` : general!.archetype}</span>
+            {equippedTreasure && <em className="officer-treasure-pill" title={equippedTreasure.summary}>宝·{equippedTreasure.name}</em>}
+            {swornPartnerName && <em className="officer-sworn-pill">义·{swornPartnerName}</em>}
+          </div>
           <GeneralTraits traits={effectiveTraits} skill={general!.skill}/>
           {dispatch && isPlanning && person?.alive && !person.capturedBy && (
             <div className="roster-puk-actions">
@@ -931,6 +995,44 @@ export function GeneralRosterModal({ state, close, dispatch }: Pick<BaseModalPro
                   title={`花费 ${GRANT_TRAIT_COST} 金（免军令），授予秘传特技并升忠 5 点`}
                   onClick={() => dispatch({ type: 'GRANT_GENERAL_TRAIT', generalId: general!.id, trait: selectedTrait })}
                 >授印 · {GRANT_TRAIT_COST}金</button>
+              </div>}
+              {treasury.length > 0 && <div className="roster-puk-control">
+                <select
+                  aria-label={`${general!.name}赏赐名宝`}
+                  value={selectedTreasure}
+                  onChange={(event) => setTreasureSelection((prev) => ({ ...prev, [general!.id]: event.target.value }))}
+                >
+                  {treasury.map((tid) => <option key={tid} value={tid}>{TREASURE_BY_ID[tid]?.name ?? tid}</option>)}
+                </select>
+                <button
+                  type="button"
+                  className="button button-small button-ghost roster-bestow-btn"
+                  disabled={!selectedTreasure}
+                  onClick={() => dispatch({ type: 'BESTOW_TREASURE', generalId: general!.id, treasureId: selectedTreasure })}
+                >赐宝</button>
+              </div>}
+              {equippedTreasure && (
+                <button
+                  type="button"
+                  className="button button-small button-ghost roster-unequip-btn"
+                  onClick={() => dispatch({ type: 'BESTOW_TREASURE', generalId: general!.id, treasureId: null })}
+                >收回{equippedTreasure.name}</button>
+              )}
+              {swornCandidates.length > 0 && <div className="roster-puk-control">
+                <select
+                  aria-label={`${general!.name}结义对象`}
+                  value={selectedPartner}
+                  onChange={(event) => setSwornSelection((prev) => ({ ...prev, [general!.id]: event.target.value }))}
+                >
+                  {swornCandidates.map((id) => <option key={id} value={id}>{getGeneral(id)?.name ?? id}</option>)}
+                </select>
+                <button
+                  type="button"
+                  className="button button-small button-ghost roster-sworn-btn"
+                  disabled={swornDisabled}
+                  title={`花费 ${SWORN_OATH_COST} 金与 1 点军令，结为异姓兄弟（战力/内政 +8%，防流言）`}
+                  onClick={() => dispatch({ type: 'SWORN_BROTHERHOOD', generalId: general!.id, partnerId: selectedPartner })}
+                >结义 · {SWORN_OATH_COST}金</button>
               </div>}
             </div>
           )}

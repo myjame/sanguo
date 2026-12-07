@@ -1,5 +1,5 @@
 import {
-  CITIES, CITY_BY_ID, FACTIONS, FACTION_IDS, GENERALS, GENERAL_BY_ID, PUK_SECRET_TRAITS, SCENARIOS,
+  CITIES, CITY_BY_ID, FACTIONS, FACTION_IDS, GENERALS, GENERAL_BY_ID, PUK_SECRET_TRAITS, SCENARIOS, TREASURES, TREASURE_BY_ID,
   getGeneralRoster, getGeneralTraitEffects, isGeneralAvailable,
   type FactionId,
   type FactionTemperament,
@@ -14,11 +14,12 @@ import {
 import {
   ACTIONS_PER_TURN, BUILDING_COSTS, CHEAT_INCREMENT_LIMIT, CHEAT_STOCK_LIMIT, CITY_SPECIALTIES, DEBATE_CARDS,
   DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
-  MAX_CITY_RECRUITMENT_TROOPS, PATROL_COST, PERSUADE_PRISONER_COST, REWARD_GENERAL_COST, STRATAGEM_COSTS,
-  TRADE_AMOUNT_LIMIT, TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, TROOP_RECRUIT_COST, UNIT_FORMATIONS,
+  IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, PATROL_COST, PERSUADE_PRISONER_COST,
+  REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
+  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, TROOP_RECRUIT_COST, UNIT_FORMATIONS,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
   type CommandResult, type DebateCard, type DuelStance, type FactionState, type GameCommand, type GameDifficulty,
-  type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type Order,
+  type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type ImperialRank, type Order,
   type PendingHistoricalEvent, type StratagemKind, type UnitFormation,
 } from './types';
 
@@ -55,7 +56,7 @@ function getGeneralTraitEffectsById(generalId: string | undefined) {
   if (!generalId) return EMPTY_GENERAL_TRAIT_EFFECTS;
   return GENERAL_TRAIT_EFFECTS_BY_ID.get(generalId) ?? EMPTY_GENERAL_TRAIT_EFFECTS;
 }
-export function getEffectiveGeneralStats(state: Readonly<GameState>, general: GeneralDefinition): GeneralDefinition['stats'] {
+function getTrainedGeneralStats(state: Readonly<GameState>, general: GeneralDefinition): GeneralDefinition['stats'] {
   const bonuses = state.generals[general.id]?.statBonuses;
   if (!bonuses) return general.stats;
   return {
@@ -64,6 +65,49 @@ export function getEffectiveGeneralStats(state: Readonly<GameState>, general: Ge
     governance: Math.min(100, general.stats.governance + (bonuses.governance ?? 0)),
     charisma: Math.min(100, general.stats.charisma + (bonuses.charisma ?? 0)),
   };
+}
+export function getEffectiveGeneralStats(state: Readonly<GameState>, general: GeneralDefinition): GeneralDefinition['stats'] {
+  const trained = getTrainedGeneralStats(state, general);
+  const treasureId = state.generals[general.id]?.treasureId;
+  const treasure = treasureId ? TREASURE_BY_ID[treasureId] : undefined;
+  if (!treasure) return trained;
+  return {
+    warfare: Math.min(108, trained.warfare + (treasure.stats.warfare ?? 0)),
+    strategy: Math.min(108, trained.strategy + (treasure.stats.strategy ?? 0)),
+    governance: Math.min(108, trained.governance + (treasure.stats.governance ?? 0)),
+    charisma: Math.min(108, trained.charisma + (treasure.stats.charisma ?? 0)),
+  };
+}
+export function getFactionMaxActions(faction?: Readonly<FactionState>): number {
+  return faction?.imperialRank ? IMPERIAL_RANKS[faction.imperialRank].maxActions : ACTIONS_PER_TURN;
+}
+export function getNextImperialRank(state: Readonly<GameState>, factionId = state.playerFaction, ownedCityCount?: number): ImperialRank | undefined {
+  const faction = state.factions[factionId];
+  if (!faction?.active) return undefined;
+  const currentRank = faction.imperialRank ?? 'prefect';
+  const currentIndex = IMPERIAL_RANK_ORDER.indexOf(currentRank);
+  const owned = ownedCityCount ?? Object.values(state.cities).filter((city) => city.owner === factionId).length;
+  let eligible: ImperialRank | undefined;
+  for (let index = currentIndex + 1; index < IMPERIAL_RANK_ORDER.length; index += 1) {
+    const candidate = IMPERIAL_RANK_ORDER[index];
+    const req = IMPERIAL_RANKS[candidate];
+    if (owned >= req.minCities && faction.renown >= req.minRenown) eligible = candidate;
+  }
+  return eligible;
+}
+function hasActiveSwornSibling(state: Readonly<GameState>, generalId: string | undefined): boolean {
+  if (!generalId) return false;
+  const officer = state.generals[generalId];
+  if (!officer?.alive || officer.capturedBy || !officer.faction || !officer.swornId) return false;
+  const partner = state.generals[officer.swornId];
+  return Boolean(partner?.alive && !partner.capturedBy && partner.faction === officer.faction
+    && state.factions[officer.faction]?.roster.includes(officer.swornId));
+}
+function getGeneralTreasure(state: Readonly<GameState>, generalId: string | undefined) {
+  if (!generalId) return undefined;
+  const officer = state.generals[generalId];
+  if (!officer?.alive || officer.capturedBy || !officer.treasureId) return undefined;
+  return TREASURE_BY_ID[officer.treasureId];
 }
 export function getEffectiveGeneralTraits(state: Readonly<GameState>, general: GeneralDefinition): string[] {
   const custom = state.generals[general.id]?.customTrait;
@@ -460,6 +504,10 @@ function sidePower(state: Readonly<GameState>, battle: BattleState, side: Battle
   const citadelDefense = isDefender && state.cities[battle.targetCityId].specialty === 'citadel' ? 1.22 : 1;
   const effects = getOfficerTraitEffects(state, general?.id);
   const traitPower = 1 + effects.battlePowerBonus + (side.order === 'flank' ? effects.flankPowerBonus : 0);
+  const swornBonus = hasActiveSwornSibling(state, general?.id) ? 1.08 : 1;
+  const treasure = getGeneralTreasure(state, general?.id);
+  const treasureBattleBonus = (treasure?.id === 'fangtian' && side.order === 'charge' ? 1.1 : 1)
+    * (treasure?.id === 'zhangba' && side.formation === 'spear' ? 1.08 : 1);
   const loyalty = general ? generalLoyaltyFactor(state, general.id) : 1;
   const injury = general ? clamp(state.generals[general.id]?.injury ?? 0) : 0;
   const injuryFactor = 1 - injury * INJURY_BATTLE_PENALTY_PER_POINT;
@@ -472,7 +520,7 @@ function sidePower(state: Readonly<GameState>, battle: BattleState, side: Battle
         ? sum + effect.amount
         : sum, 0))
     : 0;
-  return Math.max(0.2, (0.44 + warfare / 150 + strategy / 500 + factionTech * 0.055) * (side.morale / 100) * orderFactor(side.order, targetTerrain, isDefender, battle.isSiege) * terrainBoost * citadelDefense * formationPower * (1 + side.skillBoost) * traitPower * loyalty * injuryFactor * siegePressureBonus * (1 + campaignDefenseBonus));
+  return Math.max(0.2, (0.44 + warfare / 150 + strategy / 500 + factionTech * 0.055) * (side.morale / 100) * orderFactor(side.order, targetTerrain, isDefender, battle.isSiege) * terrainBoost * citadelDefense * formationPower * (1 + side.skillBoost) * traitPower * swornBonus * treasureBattleBonus * loyalty * injuryFactor * siegePressureBonus * (1 + campaignDefenseBonus));
 }
 type BattlePowerCalculator = (side: BattleSide) => number;
 function createBattlePowerCalculator(state: Readonly<GameState>, battle: BattleState, side: BattleSide, isDefender: boolean): BattlePowerCalculator {
@@ -486,6 +534,10 @@ function createBattlePowerCalculator(state: Readonly<GameState>, battle: BattleS
     : terrain === 'mountain' || terrain === 'pass' ? 0.93 : 1;
   const citadelDefense = isDefender && state.cities[battle.targetCityId].specialty === 'citadel' ? 1.22 : 1;
   const effects = getOfficerTraitEffects(state, general?.id);
+  const swornBonus = hasActiveSwornSibling(state, general?.id) ? 1.08 : 1;
+  const treasure = getGeneralTreasure(state, general?.id);
+  const zhangbaBonus = treasure?.id === 'zhangba' && side.formation === 'spear' ? 1.08 : 1;
+  const fangtianChargeBonus = treasure?.id === 'fangtian' ? 1.1 : 1;
   const stats = general ? getEffectiveGeneralStats(state, general) : undefined;
   const loyalty = general ? generalLoyaltyFactor(state, general.id) : 1;
   const injury = general ? clamp(state.generals[general.id]?.injury ?? 0) : 0;
@@ -502,12 +554,14 @@ function createBattlePowerCalculator(state: Readonly<GameState>, battle: BattleS
     * terrainBoost
     * citadelDefense
     * formationPower
+    * swornBonus
+    * zhangbaBonus
     * loyalty
     * (1 - injury * INJURY_BATTLE_PENALTY_PER_POINT)
     * siegePressureBonus
     * (1 + campaignDefenseBonus);
   const orderPower: Record<Order, number> = {
-    charge: basePower * (1 + effects.battlePowerBonus) * orderFactor('charge', terrain, isDefender, battle.isSiege),
+    charge: basePower * (1 + effects.battlePowerBonus) * fangtianChargeBonus * orderFactor('charge', terrain, isDefender, battle.isSiege),
     hold: basePower * (1 + effects.battlePowerBonus) * orderFactor('hold', terrain, isDefender, battle.isSiege),
     flank: basePower * (1 + effects.battlePowerBonus + effects.flankPowerBonus) * orderFactor('flank', terrain, isDefender, battle.isSiege),
     rally: basePower * (1 + effects.battlePowerBonus) * orderFactor('rally', terrain, isDefender, battle.isSiege),
@@ -533,7 +587,9 @@ function casualties(
 }
 function injureRoutedCommander(state: GameState, side: BattleSide) {
   const officer = state.generals[side.commanderId];
-  if (officer) officer.injury = clamp(officer.injury + 22, 0, 100);
+  if (!officer) return;
+  const penalty = officer.treasureId === 'chitu' ? 11 : 22;
+  officer.injury = clamp(officer.injury + penalty, 0, 100);
 }
 function getOccupyingTroops(battle: BattleState, outcome: BattleState['outcome']): number | null {
   return outcome === 'attacker' && battle.attacker.troops > 0 ? Math.round(battle.attacker.troops) : null;
@@ -566,7 +622,10 @@ function finishBattle(state: GameState, outcome: 'attacker' | 'defender', retrea
       state.factions[previousOwner].active = false;
       addLog(state, `${factionName(previousOwner)}已失去全部城池，退出群雄之争。`, 'event');
     }
-    if (defenderFaction && battle.defender.commanderId && nextRandom(state) < 0.12) {
+    if (defenderFaction && battle.defender.commanderId
+      && state.generals[battle.defender.commanderId]?.treasureId !== 'chitu'
+      && state.generals[battle.defender.commanderId]?.treasureId !== 'dilu'
+      && nextRandom(state) < 0.12) {
       const prisoner = state.generals[battle.defender.commanderId];
       if (prisoner && prisoner.alive) {
         clearGovernorship(state, prisoner.id);
@@ -585,7 +644,7 @@ function finishBattle(state: GameState, outcome: 'attacker' | 'defender', retrea
       if (battle.attacker.commanderId && state.generals[battle.attacker.commanderId]) {
         injureRoutedCommander(state, battle.attacker);
         const officer = state.generals[battle.attacker.commanderId];
-        if (defenderFaction && nextRandom(state) < 0.08) {
+        if (defenderFaction && officer.treasureId !== 'chitu' && officer.treasureId !== 'dilu' && nextRandom(state) < 0.08) {
           clearGovernorship(state, officer.id);
           officer.capturedBy = defenderFaction;
         }
@@ -703,7 +762,8 @@ function activateSkill(state: Readonly<GameState>, battle: BattleState, side: Ba
   } else {
     side.skillBoost = terrain === 'river' || terrain === 'coast' ? 0.72 : 0.35;
   }
-  side.skillCooldown = Math.max(1, 38 - getOfficerTraitEffects(state, general.id).skillCooldownReduction);
+  const sunziBonus = getGeneralTreasure(state, general.id)?.id === 'sunzi' ? 6 : 0;
+  side.skillCooldown = Math.max(1, 38 - getOfficerTraitEffects(state, general.id).skillCooldownReduction - sunziBonus);
   battle.logs.unshift(`${general.name}发动「${general.skill}」，士气与攻势为之一振。`);
   battle.logs.length = Math.min(battle.logs.length, 8);
 }
@@ -768,6 +828,10 @@ function calculateCityIncome(state: GameState, cityId: string, governorId: strin
     * orderEfficiency;
   gold *= 1 + governorEffects.goldIncomeBonus;
   food *= 1 + governorEffects.foodIncomeBonus;
+  if (hasActiveSwornSibling(state, governor?.id)) {
+    gold *= 1.08;
+    food *= 1.08;
+  }
   if (city.specialty === 'mint') gold *= 1.32;
   if (city.specialty === 'granary') food *= 1.32;
   return { gold: gold * (1 + faction.technology.administration * 0.08), food };
@@ -824,6 +888,7 @@ function calculateFactionEconomy(state: GameState, factionId: FactionId, cities:
       cityGoldIncome += income.gold;
       cityFoodIncome += income.food;
     }
+    if (faction.imperialRank) cityGoldIncome += IMPERIAL_RANKS[faction.imperialRank].goldBonus;
     eventFoodIncome = (state.campaignEffects ?? []).reduce((total, effect) =>
       effect.kind === 'food-income' && effect.factionId === factionId && effect.remainingSeasons > 0
         ? safeIncrease(total, effect.amount) : total, 0);
@@ -946,7 +1011,7 @@ function recruitGeneral(state: GameState, cityId: string, generalId: string, fac
   addLog(state, `${GENERAL_BY_ID[generalId].name}接受招揽，加入${factionName(factionId)}。`, 'event');
   return undefined;
 }
-function applyCheat(state: GameState, command: Extract<GameCommand, { type: 'CHEAT' }>) {
+function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type: 'CHEAT' }>) {
   const factionId = state.playerFaction;
   const faction = state.factions[factionId];
   if (state.phase !== 'planning') return '秘籍工具只能在战略阶段使用。';
@@ -972,11 +1037,13 @@ function applyCheat(state: GameState, command: Extract<GameCommand, { type: 'CHE
       addLog(state, `秘籍工具为${CITY_BY_ID[city.id].name}添加 ${added.toLocaleString()} 名士卒。`, 'system');
       return undefined;
     }
-    case 'restore-actions':
-      if (faction.actionPoints >= ACTIONS_PER_TURN) return '本回合军令已满。';
-      faction.actionPoints = ACTIONS_PER_TURN;
+    case 'restore-actions': {
+      const maxActions = getFactionMaxActions(faction);
+      if (faction.actionPoints >= maxActions) return '本回合军令已满。';
+      faction.actionPoints = maxActions;
       addLog(state, '秘籍工具已恢复本回合全部军令。', 'system');
       return undefined;
+    }
     case 'develop-city': {
       if (typeof command.cityId !== 'string' || !Object.hasOwn(state.cities, command.cityId)) return '找不到该城池。';
       const city = state.cities[command.cityId];
@@ -1196,9 +1263,38 @@ function applyCheat(state: GameState, command: Extract<GameCommand, { type: 'CHE
       checkOutcome(state);
       return undefined;
     }
+    case 'grant-all-treasures': {
+      const allIds = TREASURES.map((item) => item.id);
+      const ownedTreasureSet = new Set<string>(faction.treasury ?? []);
+      for (const officerId of faction.roster) {
+        const equipped = state.generals[officerId]?.treasureId;
+        if (equipped) ownedTreasureSet.add(equipped);
+      }
+      const alreadyHasAll = ownedTreasureSet.size === allIds.length && faction.imperialRank === 'emperor';
+      if (alreadyHasAll) return '名宝与九五至尊尊位均已全开。';
+      for (const otherId of FACTION_IDS) {
+        if (otherId === factionId) continue;
+        const other = state.factions[otherId];
+        if (other.treasury) other.treasury = [];
+      }
+      for (const person of Object.values(state.generals)) {
+        if (person.faction !== factionId && person.treasureId) delete person.treasureId;
+      }
+      const equippedByPlayer = new Set(faction.roster.map((id) => state.generals[id]?.treasureId).filter(Boolean) as string[]);
+      faction.treasury = allIds.filter((id) => !equippedByPlayer.has(id));
+      faction.imperialRank = 'emperor';
+      faction.actionPoints = getFactionMaxActions(faction);
+      addLog(state, '秘籍工具显化：传世十二名宝尽入国库，受禅登临九五至尊！', 'system');
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
+}
+function applyCheat(state: GameState, command: Extract<GameCommand, { type: 'CHEAT' }>) {
+  const error = applyCheatEffect(state, command);
+  if (!error) state.cheatUsed = true;
+  return error;
 }
 const SEASONAL_GRAIN_PRICES = [1.0, 1.15, 0.85, 1.1] as const;
 export function getSeasonalGrainPrice(season: GameState['season']): number {
@@ -1277,18 +1373,21 @@ export function estimateStratagemSuccess(
   const base = kind === 'rumor' ? 56 : kind === 'fire' ? 52 : 58;
   const seasonBonus = kind === 'fire' && (state.season === 2 || state.season === 3) ? 8 : 0;
   const citadelPenalty = target?.specialty === 'citadel' ? 18 : 0;
-  return clamp(Math.round(base + (cmdStrategy - defStrategy) * 0.45 + adminTech * 6 - fort * 4 + seasonBonus - citadelPenalty), 15, 92);
+  const taipingBonus = getGeneralTreasure(state, commanderId)?.id === 'taiping' ? 10 : 0;
+  return clamp(Math.round(base + (cmdStrategy - defStrategy) * 0.45 + adminTech * 6 - fort * 4 + seasonBonus - citadelPenalty + taipingBonus), 15, 95);
 }
 export function estimatePersuadeSuccess(state: Readonly<GameState>, generalId: string) {
   let bestCharisma = 50;
+  let hasYuxi = false;
   for (const id of livingRoster(state, state.playerFaction)) {
     const def = GENERAL_BY_ID[id];
     const charisma = def ? getEffectiveGeneralStats(state, def).charisma : 0;
     if (charisma > bestCharisma) bestCharisma = charisma;
+    if (state.generals[id]?.treasureId === 'yuxi') hasYuxi = true;
   }
   const loyalty = state.generals[generalId]?.loyalty ?? 60;
   const renownBonus = Math.min(12, Math.round((state.factions[state.playerFaction]?.renown ?? 0) / 15));
-  return clamp(Math.round(42 + (bestCharisma - loyalty) * 0.65 + renownBonus), 15, 90);
+  return clamp(Math.round(42 + (bestCharisma - loyalty) * 0.65 + renownBonus + (hasYuxi ? 15 : 0)), 15, hasYuxi ? 95 : 90);
 }
 function patrolCity(state: GameState, cityId: string, factionId: FactionId) {
   if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
@@ -1358,7 +1457,7 @@ function executeStratagem(
     const moraleDrop = 10 + Math.round(nextRandom(state) * 6);
     target.order = clamp(target.order - orderDrop);
     target.morale = clamp(target.morale - moraleDrop);
-    if (target.governorId && state.generals[target.governorId]) {
+    if (target.governorId && state.generals[target.governorId] && !hasActiveSwornSibling(state, target.governorId)) {
       const loyaltyDrop = 8 + Math.round(nextRandom(state) * 7);
       state.generals[target.governorId].loyalty = clamp(state.generals[target.governorId].loyalty - loyaltyDrop, 10, 100);
     }
@@ -1443,7 +1542,7 @@ function trainGeneral(state: GameState, generalId: string, stat: GeneralStatKey,
   const def = GENERAL_BY_ID[generalId];
   const actor = state.factions[factionId];
   if (!person.alive || person.faction !== factionId || person.capturedBy || !actor.roster.includes(generalId)) return '只能历练我方在阵武将。';
-  const effective = getEffectiveGeneralStats(state, def);
+  const effective = getTrainedGeneralStats(state, def);
   if (effective[stat] >= 100) return `${def.name}的${GENERAL_STAT_LABELS[stat]}已达百点极境。`;
   if (!canAfford(actor, TRAIN_GENERAL_COST)) return `金钱不足，武将历练需 ${TRAIN_GENERAL_COST} 金。`;
   if (!spendAction(state, factionId)) return '本回合行动点不足。';
@@ -1500,6 +1599,10 @@ function releasePrisoner(state: GameState, generalId: string, factionId: Faction
   const definition = GENERAL_BY_ID[generalId];
   if (!prisoner || !definition || !prisoner.alive || prisoner.capturedBy !== factionId) return '该武将并非我方俘虏。';
   if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  if (prisoner.treasureId) {
+    state.factions[factionId].treasury = [...new Set([...(state.factions[factionId].treasury ?? []), prisoner.treasureId])];
+    delete prisoner.treasureId;
+  }
   clearGovernorship(state, generalId);
   const formerFaction = prisoner.faction;
   if (formerFaction) state.factions[formerFaction].roster = state.factions[formerFaction].roster.filter((id) => id !== generalId);
@@ -1726,11 +1829,14 @@ function settleEconomy(state: GameState, factionId: FactionId) {
     const academyOrderBonus = city.specialty === 'academy_hall' ? 2.5 : 0;
     const academyMoraleBonus = city.specialty === 'academy_hall' ? 1.5 : 0;
     const mintProsperityBonus = city.specialty === 'mint' ? 1.2 : 0;
+    const shanhaiBonus = getGeneralTreasure(state, governor?.id)?.id === 'shanhai' ? 1.0 : 0;
     city.order = clamp(city.order + (governor ? 1.5 + governance / 90 + governorEffects.orderRecovery : 0.7) + city.buildings.academy + campaignOrderRecovery + academyOrderBonus);
     city.morale = clamp(city.morale + (governor ? 1.1 + governorEffects.cityMoraleRecovery : 0.55) + academyMoraleBonus);
     if (governor && state.generals[governor.id]) state.generals[governor.id].loyalty = clamp(state.generals[governor.id].loyalty + 1);
-    city.prosperity = clamp(city.prosperity + 0.25 + city.order / 250 + mintProsperityBonus, 10, 100);
+    city.prosperity = clamp(city.prosperity + 0.25 + city.order / 250 + mintProsperityBonus + shanhaiBonus, 10, 100);
   }
+  const hasYuxi = faction.treasury?.includes('yuxi') || faction.roster.some((id) => state.generals[id]?.treasureId === 'yuxi');
+  if (hasYuxi) faction.renown = safeIncrease(faction.renown, 18);
   faction.gold = economy.projectedGold;
   faction.food = economy.projectedFood;
   if (economy.wouldStarve) {
@@ -2012,6 +2118,97 @@ function createHistoricalEvent(state: GameState, scenario: ScenarioDefinition, t
   };
 }
 
+function searchTreasure(state: GameState, cityId: string, searcherId: string, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  if (typeof searcherId !== 'string' || !Object.hasOwn(state.generals, searcherId) || !Object.hasOwn(GENERAL_BY_ID, searcherId)) return '请选择寻访武将。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  const searcher = state.generals[searcherId];
+  if (!city || city.owner !== factionId) return '只能在己方城池寻访名宝。';
+  if (!searcher.alive || searcher.faction !== factionId || searcher.capturedBy || !actor.roster.includes(searcherId)) return '所选武将当前不可外出寻访。';
+  if (!canAfford(actor, SEARCH_TREASURE_COST)) return `金钱不足，寻访名宝需 ${SEARCH_TREASURE_COST} 金。`;
+  const claimed = new Set<string>();
+  for (const fac of Object.values(state.factions)) {
+    for (const tid of fac.treasury ?? []) claimed.add(tid);
+  }
+  for (const g of Object.values(state.generals)) {
+    if (g.treasureId) claimed.add(g.treasureId);
+  }
+  const available = TREASURES.filter((item) => !claimed.has(item.id));
+  if (!available.length) return '天下十二传世名宝均已现世归主。';
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= SEARCH_TREASURE_COST;
+  const searcherDef = GENERAL_BY_ID[searcherId];
+  const chance = clamp(Math.round(45 + getEffectiveGeneralStats(state, searcherDef).charisma * 0.4 + city.prosperity * 0.15), 35, 95);
+  if (nextRandom(state) * 100 >= chance) {
+    addLog(state, `${searcherDef.name}在${CITY_BY_ID[cityId].name}四方寻访，暂未觅得神兵重宝。`, 'economy');
+    return undefined;
+  }
+  const found = available[Math.min(available.length - 1, Math.floor(nextRandom(state) * available.length))];
+  actor.treasury = [...(actor.treasury ?? []), found.id];
+  addLog(state, `${searcherDef.name}在${CITY_BY_ID[cityId].name}访得传世名宝「${found.name}」，已收入国库！`, 'event');
+  return undefined;
+}
+function bestowTreasure(state: GameState, generalId: string, treasureId: string | null, factionId: FactionId) {
+  if (typeof generalId !== 'string' || !Object.hasOwn(state.generals, generalId) || !Object.hasOwn(GENERAL_BY_ID, generalId)) return '找不到该武将。';
+  const person = state.generals[generalId];
+  const actor = state.factions[factionId];
+  const def = GENERAL_BY_ID[generalId];
+  if (!person.alive || person.faction !== factionId || person.capturedBy || !actor.roster.includes(generalId)) return '只能向我方在阵武将赏赐或收回名宝。';
+  if (treasureId === null) {
+    if (!person.treasureId) return `${def.name}当前未佩带名宝。`;
+    const previous = person.treasureId;
+    actor.treasury = [...new Set([...(actor.treasury ?? []), previous])];
+    delete person.treasureId;
+    addLog(state, `自${def.name}收回名宝「${TREASURE_BY_ID[previous]?.name ?? previous}」入库。`, 'economy');
+    return undefined;
+  }
+  if (typeof treasureId !== 'string' || !Object.hasOwn(TREASURE_BY_ID, treasureId)) return '请选择有效的传世名宝。';
+  if (!(actor.treasury ?? []).includes(treasureId)) return '国库中没有该件名宝。';
+  actor.treasury = (actor.treasury ?? []).filter((id) => id !== treasureId);
+  if (person.treasureId) actor.treasury = [...actor.treasury, person.treasureId];
+  person.treasureId = treasureId;
+  person.loyalty = clamp(person.loyalty + 8);
+  addLog(state, `赏赐「${TREASURE_BY_ID[treasureId].name}」予${def.name}，忠诚提升至 ${person.loyalty}。`, 'economy');
+  return undefined;
+}
+function formSwornBrotherhood(state: GameState, generalId: string, partnerId: string, factionId: FactionId) {
+  if (typeof generalId !== 'string' || typeof partnerId !== 'string'
+    || !Object.hasOwn(state.generals, generalId) || !Object.hasOwn(state.generals, partnerId)
+    || !Object.hasOwn(GENERAL_BY_ID, generalId) || !Object.hasOwn(GENERAL_BY_ID, partnerId)) return '找不到指定的结义武将。';
+  if (generalId === partnerId) return '不能与同一位武将结义。';
+  const first = state.generals[generalId];
+  const second = state.generals[partnerId];
+  const actor = state.factions[factionId];
+  if (!first.alive || first.faction !== factionId || first.capturedBy || !actor.roster.includes(generalId)
+    || !second.alive || second.faction !== factionId || second.capturedBy || !actor.roster.includes(partnerId)) {
+    return '结义双方均须为我方在阵武将。';
+  }
+  if (first.swornId || second.swornId) return '其中已有武将立下金兰之誓，不可重复结义。';
+  if (!canAfford(actor, SWORN_OATH_COST)) return `金钱不足，桃园结义大典需 ${SWORN_OATH_COST} 金。`;
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= SWORN_OATH_COST;
+  first.swornId = partnerId;
+  second.swornId = generalId;
+  first.loyalty = 100;
+  second.loyalty = 100;
+  actor.renown = safeIncrease(actor.renown, 16);
+  addLog(state, `${GENERAL_BY_ID[generalId].name}与${GENERAL_BY_ID[partnerId].name}焚香结为异姓兄弟，忠义一心！`, 'event');
+  return undefined;
+}
+function promoteImperialRank(state: GameState, factionId: FactionId) {
+  const actor = state.factions[factionId];
+  const nextRank = getNextImperialRank(state, factionId);
+  if (!nextRank) return '当前城池数或声望尚不足以晋封新爵位。';
+  const prevMaxActions = getFactionMaxActions(actor);
+  actor.imperialRank = nextRank;
+  const info = IMPERIAL_RANKS[nextRank];
+  const bonusActions = Math.max(0, info.maxActions - prevMaxActions);
+  if (bonusActions > 0) actor.actionPoints += bonusActions;
+  actor.renown = safeIncrease(actor.renown, 30);
+  addLog(state, `${factionName(factionId)}功业彪炳，受封「${info.name}」（每季军令上限 ${info.maxActions} 点，岁俸 +${info.goldBonus} 金）。`, 'event');
+  return undefined;
+}
 function resolveHistoricalEvent(state: GameState, eventId: string, choice: HistoricalEventChoice, cityId?: string) {
   const event = state.pendingEvent;
   if (!event || typeof event.id !== 'string' || !Array.isArray(event.choices)) return '当前没有待处理的史事抉择。';
@@ -2125,6 +2322,10 @@ function advanceCalendar(state: GameState, scenario: ScenarioDefinition) {
       person.alive = false;
       person.governorCityId = null;
       if (person.faction) {
+        if (person.treasureId) {
+          state.factions[person.faction].treasury = [...new Set([...(state.factions[person.faction].treasury ?? []), person.treasureId])];
+          delete person.treasureId;
+        }
         state.factions[person.faction].roster = state.factions[person.faction].roster.filter((generalId) => generalId !== id);
         for (const city of Object.values(state.cities)) if (city.governorId === id) city.governorId = null;
         addLog(state, `${definition.name}病逝，群雄名册少了一位旧将。`, 'event');
@@ -2133,7 +2334,8 @@ function advanceCalendar(state: GameState, scenario: ScenarioDefinition) {
   }
   for (const person of Object.values(state.generals)) {
     if (person.alive && person.injury > 0) {
-      person.injury = Math.max(0, person.injury - SEASONAL_INJURY_RECOVERY);
+      const recovery = SEASONAL_INJURY_RECOVERY + (person.treasureId === 'qingnang' ? 8 : 0);
+      person.injury = Math.max(0, person.injury - recovery);
     }
   }
   state.campaignEffects = (state.campaignEffects ?? [])
@@ -2148,7 +2350,7 @@ function advanceCalendar(state: GameState, scenario: ScenarioDefinition) {
   }
   for (const factionId of state.factions[state.playerFaction] ? Object.keys(state.factions) as FactionId[] : []) {
     const faction = state.factions[factionId];
-    faction.actionPoints = faction.active ? ACTIONS_PER_TURN : 0;
+    faction.actionPoints = faction.active ? getFactionMaxActions(faction) : 0;
   }
   const month = ['春','夏','秋','冬'][state.season];
   addLog(state, `进入 ${state.year} 年${month}，天下已历 ${state.turn} 个战略回合。`, 'system');
@@ -2219,8 +2421,8 @@ function handleBattleCommand(state: GameState, command: GameCommand): string | u
           stanceNote = `双方皆使「${DUEL_STANCES[command.stance].name}」拆招，`;
         }
       }
-      const attackerScore = getEffectiveGeneralStats(state, attackerGeneral).warfare - attackerInjury * 0.35 + stanceBonus + (nextRandom(state) - 0.5) * 20;
-      const defenderScore = getEffectiveGeneralStats(state, defenderGeneral).warfare - defenderInjury * 0.35 + (nextRandom(state) - 0.5) * 20;
+      const attackerScore = getEffectiveGeneralStats(state, attackerGeneral).warfare - attackerInjury * 0.35 + stanceBonus + (attackerGeneral.id && getGeneralTreasure(state, attackerGeneral.id)?.id === 'qinglong' ? 8 : 0) + (nextRandom(state) - 0.5) * 20;
+      const defenderScore = getEffectiveGeneralStats(state, defenderGeneral).warfare - defenderInjury * 0.35 + (defenderGeneral.id && getGeneralTreasure(state, defenderGeneral.id)?.id === 'qinglong' ? 8 : 0) + (nextRandom(state) - 0.5) * 20;
       const attackerWon = attackerScore >= defenderScore;
       const winnerSide = attackerWon ? battle.attacker : battle.defender;
       const loserSide = attackerWon ? battle.defender : battle.attacker;
@@ -2252,7 +2454,8 @@ function handleBattleCommand(state: GameState, command: GameCommand): string | u
       const attackerStrategy = getEffectiveGeneralStats(state, attackerGeneral).strategy;
       const defenderStrategy = defenderGeneral ? getEffectiveGeneralStats(state, defenderGeneral).strategy : 42;
       const strategyDiff = attackerStrategy - defenderStrategy;
-      const damageRate = clamp(0.09 + strategyDiff * 0.0014 + nextRandom(state) * 0.04, 0.05, 0.16);
+      const dunjiaMultiplier = getGeneralTreasure(state, attackerGeneral.id)?.id === 'dunjia' ? 1.15 : 1;
+      const damageRate = clamp((0.09 + strategyDiff * 0.0014 + nextRandom(state) * 0.04) * dunjiaMultiplier, 0.05, 0.2);
       const loss = Math.min(battle.defender.troops, Math.max(1, Math.round(battle.defender.troops * damageRate)));
       const moraleDrop = clamp(Math.round(10 + strategyDiff * 0.12 + nextRandom(state) * 4), 6, 18);
       battle.defender.troops = Math.max(0, battle.defender.troops - loss);
@@ -2282,6 +2485,7 @@ function handleBattleCommand(state: GameState, command: GameCommand): string | u
     case 'BATTLE_CHEAT': {
       if (battle.outcome) return '战斗已分胜负。';
       if (command.effect === 'morale-max') {
+        state.cheatUsed = true;
         battle.attacker.morale = 100;
         battle.attacker.skillCooldown = 0;
         battle.attacker.rallyCooldown = 0;
@@ -2292,6 +2496,7 @@ function handleBattleCommand(state: GameState, command: GameCommand): string | u
       if (command.effect === 'reinforce') {
         const added = Math.min(5000, CHEAT_STOCK_LIMIT - battle.attacker.troops);
         if (added <= 0) return '战场兵力已达上限。';
+        state.cheatUsed = true;
         battle.attacker.troops += added;
         battle.originalAttacker = Math.max(battle.originalAttacker, battle.attacker.troops);
         battle.logs.unshift(`神策秘籍发动：${added.toLocaleString()} 名神兵驰援战场！`);
@@ -2299,6 +2504,7 @@ function handleBattleCommand(state: GameState, command: GameCommand): string | u
         return undefined;
       }
       if (command.effect === 'instant-win') {
+        state.cheatUsed = true;
         battle.defender.troops = 0;
         battle.defender.morale = 0;
         battle.logs.unshift('神策秘籍发动：雷霆破城，敌军顷刻溃散！');
@@ -2365,6 +2571,10 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'DIPLOMACY_DEBATE': return doDiplomacyDebate(state, command.target, command.envoyId, command.goal, command.cards);
     case 'RESEARCH_TECH': return doResearch(state, command.branch, faction);
     case 'RESEARCH_PUK_TRAIT': return researchPukTrait(state, command.trait, faction);
+    case 'SEARCH_TREASURE': return searchTreasure(state, command.cityId, command.searcherId, faction);
+    case 'BESTOW_TREASURE': return bestowTreasure(state, command.generalId, command.treasureId, faction);
+    case 'SWORN_BROTHERHOOD': return formSwornBrotherhood(state, command.generalId, command.partnerId, faction);
+    case 'PROMOTE_RANK': return promoteImperialRank(state, faction);
     case 'END_TURN': return endTurn(state);
     default: return '当前阶段不能执行这项操作。';
   }

@@ -10,6 +10,7 @@ export type DuelStance = 'power' | 'swift' | 'feint';
 export type DebateCard = 'logic' | 'passion' | 'interest';
 export type CityBuilding = 'farm' | 'market' | 'barracks' | 'wall' | 'academy';
 export type CitySpecialty = 'granary' | 'mint' | 'armory' | 'citadel' | 'academy_hall';
+export type ImperialRank = 'prefect' | 'governor' | 'general' | 'duke' | 'prince' | 'emperor';
 export type GeneralStatKey = 'warfare' | 'strategy' | 'governance' | 'charisma';
 export type SiegePressure = 0 | 1 | 2 | 3;
 export type Treaty = 'alliance' | 'ceasefire';
@@ -43,6 +44,10 @@ export interface GeneralState {
   customTrait?: string;
   /** Optional SAN11 PUK stat training bonuses. */
   statBonuses?: Partial<Record<GeneralStatKey, number>>;
+  /** Optional equipped legendary treasure ID. */
+  treasureId?: string;
+  /** Optional sworn sibling officer ID (reciprocal oath). */
+  swornId?: string;
 }
 export interface FactionState {
   id: FactionId;
@@ -57,6 +62,10 @@ export interface FactionState {
   active: boolean;
   /** Optional SAN11 PUK secret traits unlocked for officer granting. */
   unlockedTraits?: string[];
+  /** Optional unequipped legendary treasure IDs in faction vault. */
+  treasury?: string[];
+  /** Optional court/imperial dignity rank unlocked by territory & renown. */
+  imperialRank?: ImperialRank;
 }
 export interface BattleSide {
   faction: FactionId | null;
@@ -140,6 +149,8 @@ export interface GameState {
   pendingEvent?: PendingHistoricalEvent | null;
   /** Optional so existing schema-version-1 saves migrate to an empty modifier list. */
   campaignEffects?: CampaignEffect[];
+  /** Records whether cheat commands intervened in this campaign. */
+  cheatUsed?: boolean;
 }
 export type GameCommand =
   | { type: 'HISTORICAL_EVENT_CHOICE'; eventId: string; choice: HistoricalEventChoice; cityId?: string }
@@ -159,6 +170,7 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'unlock-all-puk' }
   | { type: 'CHEAT'; effect: 'pacify-all' }
   | { type: 'CHEAT'; effect: 'instant-victory' }
+  | { type: 'CHEAT'; effect: 'grant-all-treasures' }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
   | { type: 'TRAIN_TROOPS'; cityId: string }
   | { type: 'TRADE_SUPPLIES'; action: 'buy-food' | 'sell-food'; amount: number }
@@ -180,6 +192,10 @@ export type GameCommand =
   | { type: 'DIPLOMACY_DEBATE'; target: FactionId; envoyId: string; goal: 'alliance' | 'ceasefire'; cards: [DebateCard, DebateCard, DebateCard] }
   | { type: 'RESEARCH_TECH'; branch: 'logistics' | 'warfare' | 'administration' }
   | { type: 'RESEARCH_PUK_TRAIT'; trait: string }
+  | { type: 'SEARCH_TREASURE'; cityId: string; searcherId: string }
+  | { type: 'BESTOW_TREASURE'; generalId: string; treasureId: string | null }
+  | { type: 'SWORN_BROTHERHOOD'; generalId: string; partnerId: string }
+  | { type: 'PROMOTE_RANK' }
   | { type: 'BATTLE_ORDER'; order: Order }
   | { type: 'BATTLE_SKILL' }
   | { type: 'BATTLE_DUEL'; stance?: DuelStance }
@@ -266,3 +282,14 @@ export const DIPLOMACY_EXCHANGE_COSTS = {
   ransomGold: 320,
   debateGold: 100,
 } as const;
+export const SEARCH_TREASURE_COST = 240;
+export const SWORN_OATH_COST = 300;
+export const IMPERIAL_RANK_ORDER: readonly ImperialRank[] = ['prefect', 'governor', 'general', 'duke', 'prince', 'emperor'];
+export const IMPERIAL_RANKS: Record<ImperialRank, { name: string; minCities: number; minRenown: number; maxActions: number; goldBonus: number }> = {
+  prefect: { name: '校尉', minCities: 0, minRenown: 0, maxActions: 2, goldBonus: 0 },
+  governor: { name: '州牧', minCities: 3, minRenown: 180, maxActions: 2, goldBonus: 60 },
+  general: { name: '大将军', minCities: 6, minRenown: 380, maxActions: 2, goldBonus: 120 },
+  duke: { name: '国公', minCities: 10, minRenown: 650, maxActions: 3, goldBonus: 180 },
+  prince: { name: '诸侯王', minCities: 16, minRenown: 1000, maxActions: 3, goldBonus: 260 },
+  emperor: { name: '九五至尊', minCities: 24, minRenown: 1500, maxActions: 3, goldBonus: 360 },
+};

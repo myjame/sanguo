@@ -871,4 +871,32 @@ describe('general roster search accessibility', () => {
       type: 'DIPLOMACY_DEBATE', target: 'cao-wei', goal: 'ceasefire',
     }));
   });
+
+  it('supports v1.1.0 treasure searching, bestowing, and sworn brotherhood interactions', async () => {
+    const state = createGameState('three-kingdoms-214', 'shu-han', 1105);
+    state.factions['shu-han'].gold = 2000;
+    state.factions['shu-han'].treasury = ['qinglong'];
+    const dispatch = vi.fn((_command: GameCommand) => true);
+
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+    await act(async () => root!.render(createElement(TechnologyModal, { state, close: vi.fn(), dispatch })));
+
+    const treasureTab = [...host.querySelectorAll<HTMLButtonElement>('.overview-tabs button')]
+      .find((btn) => btn.textContent?.includes('名宝寻访与国库'))!;
+    await act(async () => treasureTab.click());
+    expect(host.textContent).toContain('青龙偃月刀');
+
+    await act(async () => host!.querySelector<HTMLButtonElement>('.treasure-search-btn')!.click());
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'SEARCH_TREASURE' }));
+
+    dispatch.mockClear();
+    await act(async () => root!.render(createElement(GeneralRosterModal, { state, close: vi.fn(), dispatch })));
+    await act(async () => host!.querySelector<HTMLButtonElement>('.roster-bestow-btn')!.click());
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'BESTOW_TREASURE', treasureId: 'qinglong' }));
+
+    await act(async () => host!.querySelector<HTMLButtonElement>('.roster-sworn-btn')!.click());
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'SWORN_BROTHERHOOD' }));
+  });
 });

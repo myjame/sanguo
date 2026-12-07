@@ -1,6 +1,6 @@
-import { CITIES, FACTION_IDS, GENERALS, GENERAL_BY_ID, PUK_SECRET_TRAITS, SCENARIOS, type FactionId } from '../data/content';
+import { CITIES, FACTION_IDS, GENERALS, GENERAL_BY_ID, PUK_SECRET_TRAITS, SCENARIOS, TREASURES, type FactionId } from '../data/content';
 import { HISTORICAL_EVENT_PROFILES_BY_TITLE, isHistoricalEventProfileId } from '../data/historical-events';
-import { ACTIONS_PER_TURN, type GameState, type HistoricalEventChoice } from './types';
+import { ACTIONS_PER_TURN, IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, type GameState, type HistoricalEventChoice, type ImperialRank } from './types';
 
 const DB_NAME = 'qunxiong-zhi-saves';
 const DB_VERSION = 1;
@@ -14,6 +14,7 @@ const FORMATIONS = ['standard', 'spear', 'halberd', 'cavalry', 'crossbow', 'sieg
 const SPECIALTIES = ['granary', 'mint', 'armory', 'citadel', 'academy_hall'] as const;
 const GENERAL_STAT_KEYS = ['warfare', 'strategy', 'governance', 'charisma'] as const;
 const PUK_TRAIT_IDS: readonly string[] = PUK_SECRET_TRAITS.map((trait) => trait.id);
+const TREASURE_IDS: readonly string[] = TREASURES.map((treasure) => treasure.id);
 const HISTORICAL_EVENT_CHOICES = ['relief', 'mobilize', 'diplomacy'] as const;
 const TECHNOLOGY_BRANCHES = ['logistics', 'warfare', 'administration'] as const;
 const MAX_SAVE_IDENTIFIER_LENGTH = 128;
@@ -21,11 +22,11 @@ const MAX_SAVE_TEXT_LENGTH = 1024;
 const MAX_CAMPAIGN_EFFECTS = 64;
 const SAVE_STATE_KEYS = [
   'schemaVersion', 'scenarioId', 'scenarioName', 'playerFaction', 'difficulty', 'turn', 'year', 'season', 'phase', 'outcome',
-  'cities', 'factions', 'generals', 'battle', 'selectedCityId', 'log', 'eventIndex', 'rngSeed', 'pendingEvent', 'campaignEffects',
+  'cities', 'factions', 'generals', 'battle', 'selectedCityId', 'log', 'eventIndex', 'rngSeed', 'pendingEvent', 'campaignEffects', 'cheatUsed',
 ];
 const CITY_STATE_KEYS = ['id', 'owner', 'troops', 'morale', 'fort', 'prosperity', 'order', 'development', 'governorId', 'buildings', 'siege', 'specialty'];
-const FACTION_STATE_KEYS = ['id', 'gold', 'food', 'actionPoints', 'roster', 'relations', 'treaties', 'technology', 'renown', 'active', 'unlockedTraits'];
-const GENERAL_STATE_KEYS = ['id', 'faction', 'loyalty', 'injury', 'capturedBy', 'governorCityId', 'usedThisBattle', 'alive', 'customTrait', 'statBonuses'];
+const FACTION_STATE_KEYS = ['id', 'gold', 'food', 'actionPoints', 'roster', 'relations', 'treaties', 'technology', 'renown', 'active', 'unlockedTraits', 'treasury', 'imperialRank'];
+const GENERAL_STATE_KEYS = ['id', 'faction', 'loyalty', 'injury', 'capturedBy', 'governorCityId', 'usedThisBattle', 'alive', 'customTrait', 'statBonuses', 'treasureId', 'swornId'];
 const BATTLE_STATE_KEYS = [
   'id', 'sourceCityId', 'targetCityId', 'attacker', 'defender', 'originalAttacker', 'originalDefender', 'elapsedTicks',
   'isSiege', 'paused', 'speed', 'outcome', 'logs', 'duelUsed', 'tacticUsed',
@@ -133,6 +134,7 @@ export function validateSave(value: unknown): value is GameState {
     || state.eventIndex < 0 || state.eventIndex > scenario.historicalEvents.length) return false;
   if (state.log.length > 90) return false;
   if (!['planning', 'battle', 'ended'].includes(state.phase ?? '') || !(state.outcome === null || state.outcome === 'victory' || state.outcome === 'defeat')) return false;
+  if (state.cheatUsed !== undefined && typeof state.cheatUsed !== 'boolean') return false;
   if (state.pendingEvent !== undefined && state.pendingEvent !== null && !isValidPendingEvent(state.pendingEvent, state.year ?? 0)) return false;
   if (!isValidCampaignEffects(state.campaignEffects)) return false;
   if (typeof state.selectedCityId !== 'string' || !CITY_IDS.has(state.selectedCityId)) return false;
@@ -166,11 +168,19 @@ export function validateSave(value: unknown): value is GameState {
       || faction.id !== id || !Array.isArray(faction.roster) || faction.roster.length > GENERALS.length
       || !isSafeInteger(faction.gold) || faction.gold < 0
       || !isSafeInteger(faction.food) || faction.food < 0) return true;
-    if (!Number.isInteger(faction.actionPoints) || Number(faction.actionPoints) < 0 || Number(faction.actionPoints) > ACTIONS_PER_TURN) return true;
+    if (faction.imperialRank !== undefined && (typeof faction.imperialRank !== 'string'
+      || !(IMPERIAL_RANK_ORDER as readonly string[]).includes(faction.imperialRank))) return true;
+    const maxActions = faction.imperialRank
+      ? IMPERIAL_RANKS[faction.imperialRank as ImperialRank].maxActions
+      : ACTIONS_PER_TURN;
+    if (!Number.isInteger(faction.actionPoints) || Number(faction.actionPoints) < 0 || Number(faction.actionPoints) > maxActions) return true;
     if (!isSafeInteger(faction.renown) || faction.renown < 0 || typeof faction.active !== 'boolean') return true;
     if (faction.unlockedTraits !== undefined && (!Array.isArray(faction.unlockedTraits)
       || faction.unlockedTraits.some((trait) => typeof trait !== 'string' || !PUK_TRAIT_IDS.includes(trait))
       || new Set(faction.unlockedTraits).size !== faction.unlockedTraits.length)) return true;
+    if (faction.treasury !== undefined && (!Array.isArray(faction.treasury)
+      || faction.treasury.some((treasureId) => typeof treasureId !== 'string' || !TREASURE_IDS.includes(treasureId))
+      || new Set(faction.treasury).size !== faction.treasury.length)) return true;
     const technology = faction.technology;
     if (!isRecord(technology) || !hasOnlyKeys(technology, TECHNOLOGY_BRANCHES)
       || !TECHNOLOGY_BRANCHES.every((key) => Number.isInteger(technology[key]) && Number(technology[key]) >= 0 && Number(technology[key]) <= 3)) return true;
@@ -198,8 +208,24 @@ export function validateSave(value: unknown): value is GameState {
       || (person.customTrait !== undefined && (typeof person.customTrait !== 'string' || !PUK_TRAIT_IDS.includes(person.customTrait)))
       || (person.statBonuses !== undefined && (!isRecord(person.statBonuses) || !hasOnlyKeys(person.statBonuses, GENERAL_STAT_KEYS)
         || Object.values(person.statBonuses).some((bonus) => !isSafeInteger(bonus) || bonus < 1 || bonus > 75)))
+      || (person.treasureId !== undefined && (typeof person.treasureId !== 'string' || !TREASURE_IDS.includes(person.treasureId)))
+      || (person.swornId !== undefined && (typeof person.swornId !== 'string' || !GENERAL_IDS.has(person.swornId)
+        || person.swornId === general.id || state.generals?.[person.swornId]?.swornId !== general.id))
       || person.alive && person.faction !== null && !state.factions?.[person.faction]?.roster?.includes(general.id);
   })) return false;
+  const seenTreasures = new Set<string>();
+  for (const factionId of FACTION_IDS) {
+    for (const treasureId of state.factions?.[factionId]?.treasury ?? []) {
+      if (seenTreasures.has(treasureId)) return false;
+      seenTreasures.add(treasureId);
+    }
+  }
+  for (const general of GENERALS) {
+    const equippedId = state.generals?.[general.id]?.treasureId;
+    if (!equippedId) continue;
+    if (seenTreasures.has(equippedId)) return false;
+    seenTreasures.add(equippedId);
+  }
   if (CITIES.some(({ id }) => {
     const city = state.cities![id];
     if (city.governorId === null) return false;

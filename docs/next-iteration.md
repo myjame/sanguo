@@ -2,6 +2,14 @@
 
 本文件记录已核实的问题和验证结果，持续优化目标仍在进行。
 
+## v1.1.0：三国十二名宝、桃园结义羁绊与官爵晋封体系
+
+2026-12-07 完成对齐《三国志 11 威力加强版》名宝与人际系统的深度迭代（`v1.1.0`）：
+
+- **十二传世名宝寻访与赏赐**：[content.ts](file:///C:/Users/13286/ai/sanguo/src/data/content.ts)、[engine.ts](file:///C:/Users/13286/ai/sanguo/src/engine/engine.ts) 与 [StrategyModals.tsx](file:///C:/Users/13286/ai/sanguo/src/components/StrategyModals.tsx) 新增「方天画戟、青龙偃月刀、丈八蛇矛、赤兔马、的卢马、孙子兵法、孟德新书、太平要术、遁甲天书、青囊书、山海经、传国玉玺」12 件唯一名宝。支持城池寻访、赏赐与收回，提供最高至 `108` 的突破四维加成与专属被动（突击加伤、免俘减伤、战法缩冷、计略提成、季末疗伤等）。
+- **桃园金兰结义系统**：[engine.ts](file:///C:/Users/13286/ai/sanguo/src/engine/engine.ts) 与 [GeneralRosterModal](file:///C:/Users/13286/ai/sanguo/src/components/StrategyModals.tsx) 支持我方两名在阵将领缔结唯一金兰之誓（双向校验防篡改），同阵营共生时获得战力 `+8%`、太守产出 `+8%` 与免疫流言降忠加成。
+- **官爵受封与军令突破**：[types.ts](file:///C:/Users/13286/ai/sanguo/src/engine/types.ts) 与 [GameScreen.tsx](file:///C:/Users/13286/ai/sanguo/src/components/GameScreen.tsx) 新增「校尉 → 州牧 → 大将军 → 国公 → 诸侯王 → 九五至尊」六阶爵位晋封（`PROMOTE_RANK` 免军令），受封「国公」及以上时每季军令上限增至 `3` 点并获每季岁俸；同步新增 `cheatUsed` 沙盘标记、[CheatModal.tsx](file:///C:/Users/13286/ai/sanguo/src/components/CheatModal.tsx) 的「名宝帝爵全开」与控制台 `treasures()` / `promote()`。
+
 ## v1.0.0：三层立体秘籍体系、威力加强自动方略与 1.0 正式发布
 
 2026-12-07 完成里程碑收官版本发布（`v1.0.0`）：

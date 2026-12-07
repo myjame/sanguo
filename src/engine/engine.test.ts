@@ -2849,8 +2849,64 @@ describe('strategy engine', () => {
 
     const victorious = executeCommand(won.state, { type: 'CHEAT', effect: 'instant-victory' });
     expect(victorious.error).toBeUndefined();
+    expect(victorious.state.cheatUsed).toBe(true);
     expect(victorious.state.phase).toBe('ended');
     expect(victorious.state.outcome).toBe('victory');
     expect(() => parseImportedSave(exportSave(victorious.state))).not.toThrow();
+  });
+
+  it('supports v1.1.0 legendary treasures, sworn brotherhood synergy, and imperial rank promotions', () => {
+    const state = createGameState('three-kingdoms-214', 'shu-han', 1101);
+    const firstId = state.factions['shu-han'].roster[0];
+    const secondId = state.factions['shu-han'].roster[1];
+    state.factions['shu-han'].gold = 4000;
+    state.factions['shu-han'].renown = 700;
+    // Grant wei / wu cities so shu-han holds >= 10 cities for 'duke' (maxActions = 3)
+    const ownedTargets = ['luoyang', 'xuchang'];
+    for (const cid of ownedTargets) state.cities[cid].owner = 'shu-han';
+
+    const promoted = executeCommand(state, { type: 'PROMOTE_RANK' });
+    expect(promoted.error).toBeUndefined();
+    expect(promoted.state.factions['shu-han'].imperialRank).toBe('duke');
+    expect(promoted.state.factions['shu-han'].actionPoints).toBe(3);
+
+    const sworn = executeCommand(promoted.state, {
+      type: 'SWORN_BROTHERHOOD', generalId: firstId, partnerId: secondId,
+    });
+    expect(sworn.error).toBeUndefined();
+    expect(sworn.state.generals[firstId].swornId).toBe(secondId);
+    expect(sworn.state.generals[secondId].swornId).toBe(firstId);
+    expect(sworn.state.generals[firstId].loyalty).toBe(100);
+
+    // Search treasure until found (deterministic seed) or use grant-all-treasures + bestow
+    const withTreasures = executeCommand(sworn.state, { type: 'CHEAT', effect: 'grant-all-treasures' });
+    expect(withTreasures.error).toBeUndefined();
+    expect(withTreasures.state.cheatUsed).toBe(true);
+    expect(withTreasures.state.factions['shu-han'].treasury).toHaveLength(12);
+    expect(withTreasures.state.factions['shu-han'].imperialRank).toBe('emperor');
+
+    const bestowed = executeCommand(withTreasures.state, {
+      type: 'BESTOW_TREASURE', generalId: firstId, treasureId: 'yuxi',
+    });
+    expect(bestowed.error).toBeUndefined();
+    expect(bestowed.state.generals[firstId].treasureId).toBe('yuxi');
+    expect(bestowed.state.factions['shu-han'].treasury).not.toContain('yuxi');
+
+    const unequipped = executeCommand(bestowed.state, {
+      type: 'BESTOW_TREASURE', generalId: firstId, treasureId: null,
+    });
+    expect(unequipped.error).toBeUndefined();
+    expect(unequipped.state.generals[firstId].treasureId).toBeUndefined();
+    expect(unequipped.state.factions['shu-han'].treasury).toContain('yuxi');
+    expect(() => parseImportedSave(exportSave(unequipped.state))).not.toThrow();
+
+    // Test clean SEARCH_TREASURE without cheatUsed
+    const cleanSearchState = createGameState('three-kingdoms-214', 'shu-han', 1102);
+    cleanSearchState.factions['shu-han'].gold = 1500;
+    const searched = executeCommand(cleanSearchState, {
+      type: 'SEARCH_TREASURE', cityId: cleanSearchState.selectedCityId, searcherId: cleanSearchState.factions['shu-han'].roster[0],
+    });
+    expect(searched.error).toBeUndefined();
+    expect(searched.state.cheatUsed).toBeUndefined();
   });
 });

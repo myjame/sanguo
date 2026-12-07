@@ -20,6 +20,8 @@ export interface SanguoCheatBridge {
   ap: () => boolean;
   buffGeneral: (generalId?: string) => boolean;
   unlockPuk: () => boolean;
+  treasures: () => boolean;
+  promote: () => boolean;
   pacify: () => boolean;
   capture: (cityId?: string) => boolean;
   battleMorale: () => boolean;

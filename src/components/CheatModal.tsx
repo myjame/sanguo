@@ -1,7 +1,7 @@
 import { memo, useEffect, useId, useMemo, useState } from 'react';
-import { CITIES, CITY_BY_ID, FACTION_IDS, GENERAL_BY_ID, PUK_SECRET_TRAITS } from '../data/content';
-import { getAvailableGenerals, getFaction, getOwnedCities, isCityAtDevelopmentLimit } from '../engine/engine';
-import { ACTIONS_PER_TURN, CHEAT_INCREMENT_LIMIT, CHEAT_STOCK_LIMIT, type GameCommand, type GameState } from '../engine/types';
+import { CITIES, CITY_BY_ID, FACTION_IDS, GENERAL_BY_ID, PUK_SECRET_TRAITS, TREASURES } from '../data/content';
+import { getAvailableGenerals, getFaction, getFactionMaxActions, getOwnedCities, isCityAtDevelopmentLimit } from '../engine/engine';
+import { CHEAT_INCREMENT_LIMIT, CHEAT_STOCK_LIMIT, type GameCommand, type GameState } from '../engine/types';
 import { Frame } from './ModalFrame';
 
 interface CheatModalProps {
@@ -68,6 +68,13 @@ export function CheatModal({ state, close, dispatch }: CheatModalProps) {
   const buffTarget = rosterGenerals.find((entry) => entry.def.id === buffGeneralId) ?? rosterGenerals[0];
   const pukAlreadyUnlocked = (state.factions[state.playerFaction].unlockedTraits?.length ?? 0) >= PUK_SECRET_TRAITS.length
     && ownedCities.every((owned) => Boolean(owned.specialty));
+  const playerTreasuries = new Set(state.factions[state.playerFaction].treasury ?? []);
+  for (const id of state.factions[state.playerFaction].roster) {
+    const equipped = state.generals[id]?.treasureId;
+    if (equipped) playerTreasuries.add(equipped);
+  }
+  const treasuresAlreadyGranted = playerTreasuries.size >= TREASURES.length
+    && state.factions[state.playerFaction].imperialRank === 'emperor';
   const targetCity = ownedCities.find((city) => city.id === cityId);
   const cityName = targetCity ? CITY_BY_ID[targetCity.id].name : '城池';
   const amount = Number(amountInput);
@@ -75,7 +82,7 @@ export function CheatModal({ state, close, dispatch }: CheatModalProps) {
   const goldAdded = validAmount ? getAppliedAmount(state.factions[state.playerFaction].gold, amount) : 0;
   const foodAdded = validAmount ? getAppliedAmount(state.factions[state.playerFaction].food, amount) : 0;
   const troopsAdded = validAmount && targetCity ? getAppliedAmount(targetCity.troops, amount) : 0;
-  const actionsAreFull = state.factions[state.playerFaction].actionPoints >= ACTIONS_PER_TURN;
+  const actionsAreFull = state.factions[state.playerFaction].actionPoints >= getFactionMaxActions(state.factions[state.playerFaction]);
   const technologyIsFull = Object.values(state.factions[state.playerFaction].technology).every((level) => level >= 3);
   const cityIsFullyDeveloped = targetCity ? isCityAtDevelopmentLimit(targetCity) : false;
   const allCitiesFullyDeveloped = ownedCities.every(isCityAtDevelopmentLimit);
@@ -336,6 +343,11 @@ export function CheatModal({ state, close, dispatch }: CheatModalProps) {
               disabled={pukAlreadyUnlocked}
               onClick={() => apply({ type: 'CHEAT', effect: 'unlock-all-puk' }, '已解锁全套秘传特技与城池督府。')}
             >秘传督府全开</button>
+            <button
+              className="button button-ghost"
+              disabled={treasuresAlreadyGranted}
+              onClick={() => apply({ type: 'CHEAT', effect: 'grant-all-treasures' }, '十二传世名宝尽入国库，尊位晋升九五至尊！')}
+            >名宝帝爵全开</button>
           </div>
         </section>
         <section className="cheat-tool-card">

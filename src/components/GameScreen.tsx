@@ -2,12 +2,12 @@ import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type CS
 import { CITIES, CITY_BY_ID, FACTIONS, SCENARIOS, type FactionId } from '../data/content';
 import {
   getAdjacentAttackTargets, getAvailableGeneralCount, getCityIncome, getCityOrderEfficiency,
-  getFaction, getFactionEconomy, getGeneral, getOwnedCities, getRecruitTroopCost,
-  getScenarioObjectiveProgress, getTroopTotal,
+  getFaction, getFactionEconomy, getFactionMaxActions, getGeneral, getNextImperialRank, getOwnedCities,
+  getRecruitTroopCost, getScenarioObjectiveProgress, getTroopTotal,
 } from '../engine/engine';
 import type { SaveMetadata, SaveSlot } from '../engine/storage';
 import {
-  ACTIONS_PER_TURN, BUILDING_COSTS, CITY_SPECIALTIES, MAX_CITY_RECRUITMENT_TROOPS, PATROL_COST, SEASONS, TRAIN_TROOPS_COST,
+  BUILDING_COSTS, CITY_SPECIALTIES, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, PATROL_COST, SEASONS, TRAIN_TROOPS_COST,
   type CityBuilding, type GameCommand, type GameState,
 } from '../engine/types';
 import type { Settings, SettingsSetter } from '../app-types';
@@ -269,17 +269,24 @@ export const GameScreen = memo(function GameScreen({
     if (document.activeElement === document.body) endTurnButtonRef.current?.focus({ preventScroll: true });
   }, [confirmEnd, state.phase]);
   useEffect(() => { setConfirmEnd(false); }, [state.turn, state.phase]);
+  const playerFactionState = state.factions[state.playerFaction];
+  const maxActions = getFactionMaxActions(playerFactionState);
+  const currentRank = playerFactionState.imperialRank ?? 'prefect';
+  const nextRank = useMemo(
+    () => getNextImperialRank(state, state.playerFaction, owned.length),
+    [state, owned.length],
+  );
   return <div className="game-shell" style={{ '--player-color': faction.color } as CSSProperties}>
     <a className="skip-link" href="#game-main">跳至战略地图主内容</a>
     <header className="game-topbar">
       <div className="game-brand"><button className="brand-seal small" onClick={onHome} aria-label="返回主菜单">群</button><div><b>群雄志</b><small>天下 · 战略图</small></div></div>
       <div className="campaign-date"><span className="date-year"><b>{state.year}</b> 年</span><span className="date-season"><i/>{SEASONS[state.season]}</span><span className="date-turn">第 {state.turn} 回合</span></div>
-      <div className="resource-strip"><Resource icon="金" label="金钱" value={currency(state.factions[state.playerFaction].gold)} /><Resource icon="粮" label="粮草" value={currency(state.factions[state.playerFaction].food)} /><div className="action-counter"><span>军令</span><b>{state.factions[state.playerFaction].actionPoints}<i>/{ACTIONS_PER_TURN}</i></b><div>{Array.from({ length: ACTIONS_PER_TURN }, (_, index) => <i key={index} className={index < state.factions[state.playerFaction].actionPoints ? 'action-lit' : ''}/>)}</div></div></div>
+      <div className="resource-strip"><Resource icon="金" label="金钱" value={currency(playerFactionState.gold)} /><Resource icon="粮" label="粮草" value={currency(playerFactionState.food)} /><div className="action-counter"><span>军令</span><b>{playerFactionState.actionPoints}<i>/{maxActions}</i></b><div>{Array.from({ length: maxActions }, (_, index) => <i key={index} className={index < playerFactionState.actionPoints ? 'action-lit' : ''}/>)}</div></div></div>
       <div className="topbar-buttons"><span className="save-indicator"><i/>{saveStatus}</span><button className="icon-button dark" onClick={onSave} aria-label="存档">册</button><button className="icon-button dark" onClick={onSettings} aria-label="设置" aria-haspopup="dialog">⚙</button><button ref={endTurnButtonRef} className="button button-gold end-turn" onClick={endTurn} disabled={state.phase !== 'planning'} aria-expanded={confirmEnd} aria-controls={confirmEnd ? 'end-turn-confirmation' : undefined}>结束回合 <span>→</span></button></div>
     </header>
       <nav className="command-rail" aria-label="策略主菜单"><div className="rail-section"><span className="rail-caption">军政</span><RailButton glyph="城" label="城池" active={modal === 'cities'} onClick={() => openCityOverview('cities')}/><RailButton glyph="将" label="武将" badge={state.factions[state.playerFaction].roster.length} onClick={() => openModal('generals')}/><RailButton glyph="交" label="外交" onClick={() => openModal('diplomacy')}/><RailButton glyph="研" label="科技" onClick={() => openModal('technology')}/>{state.phase === 'planning' && <RailButton glyph="循" label="自动方案" onClick={() => setAutomationOpen(true)}/>}{state.phase === 'planning' && <RailButton glyph="策" label="秘籍工具" onClick={() => setCheatOpen(true)}/>}</div><div className="rail-bottom"><RailButton glyph="册" label="存档" onClick={onSave}/><RailButton glyph="⚙" label="设置" onClick={onSettings}/><button className="rail-version" onClick={onNewGame}>新战役</button></div></nav>
     <main className="game-main" id="game-main" tabIndex={-1}>
-      <div className="campaign-title"><div><span className="eyebrow">{state.scenarioName} · {faction.epithet}</span><h1>{faction.name}<small> · 战略总览</small></h1></div><div className="campaign-rank"><span>势力声望</span><b>{state.factions[state.playerFaction].renown}</b><i>✦</i></div></div>
+      <div className="campaign-title"><div><span className="eyebrow">{state.scenarioName} · {faction.epithet} · {IMPERIAL_RANKS[currentRank].name}</span><h1>{faction.name}<small> · 战略总览</small></h1></div><div className="campaign-rank"><span>势力声望</span><b>{playerFactionState.renown}</b><i>✦</i>{nextRank && state.phase === 'planning' && <button type="button" className="button button-small button-gold promote-rank-btn" onClick={() => dispatch({ type: 'PROMOTE_RANK' })}>晋封{IMPERIAL_RANKS[nextRank].name}</button>}</div></div>
       <div className="play-area">
         <div className="map-column"><WorldMap state={state} onSelect={selectMapCity} cityOrders={mapCityOrders} secondaryOrders={mapSecondaryOrders} onCityAction={handleMapCityAction}/><div className="strategic-strip"><div className="strip-item"><span className="strip-icon">势</span><div><small>控制城池</small><b>{owned.length} <i>/ {CITIES.length}</i></b></div></div><div className="strip-item"><span className="strip-icon">军</span><div><small>总兵力</small><b>{currency(getTroopTotal(owned))}</b></div></div><div className="strip-item"><span className="strip-icon">将</span><div><small>在册武将</small><b>{state.factions[state.playerFaction].roster.length}</b></div></div><div className="strip-item"><span className="strip-icon">招</span><div><small>可招贤士</small><b>{recruitGenerals} 人可寻</b></div></div></div>{state.phase === 'planning' && <EconomyOverview economy={economy} onOpenCities={() => openCityOverview('cities')} onOpenTrade={() => openCityOverview('trade')} onOpenAutomation={() => setAutomationOpen(true)}/>}</div>
         <aside className="city-panel">

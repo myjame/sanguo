@@ -381,3 +381,29 @@ export function getGeneralRoster(faction: FactionId, year: number, scenario?: Sc
   if (!leader || !isGeneralAvailable(leader, year)) return roster;
   return [leader, ...roster.filter((general) => general.id !== leader.id)];
 }
+
+export interface TreasureDefinition {
+  id: string;
+  name: string;
+  glyph: string;
+  category: '神兵' | '名马' | '兵书' | '传世重宝';
+  stats: Partial<Record<'warfare' | 'strategy' | 'governance' | 'charisma', number>>;
+  summary: string;
+}
+
+export const TREASURES: readonly TreasureDefinition[] = [
+  { id: 'fangtian', name: '方天画戟', glyph: '戟', category: '神兵', stats: { warfare: 8 }, summary: '武力 +8；战场突击战力额外 +10%。' },
+  { id: 'qinglong', name: '青龙偃月刀', glyph: '刀', category: '神兵', stats: { warfare: 7 }, summary: '武力 +7；阵前单挑胜算大幅提升。' },
+  { id: 'zhangba', name: '丈八蛇矛', glyph: '矛', category: '神兵', stats: { warfare: 6 }, summary: '武力 +6；率精锐枪兵作战时额外破阵。' },
+  { id: 'chitu', name: '赤兔马', glyph: '马', category: '名马', stats: { warfare: 5 }, summary: '武力 +5；战败溃散时免于被俘且伤势减半。' },
+  { id: 'dilu', name: '的卢马', glyph: '卢', category: '名马', stats: { charisma: 5 }, summary: '魅力 +5；主将溃败时免于被俘。' },
+  { id: 'sunzi', name: '孙子兵法', glyph: '法', category: '兵书', stats: { strategy: 8 }, summary: '智力 +8；主将战法冷却缩短 6 刻。' },
+  { id: 'mengde', name: '孟德新书', glyph: '书', category: '兵书', stats: { strategy: 7 }, summary: '智力 +7；统率大军更稳健，强化军谋判断。' },
+  { id: 'taiping', name: '太平要术', glyph: '术', category: '兵书', stats: { strategy: 6 }, summary: '智力 +6；施展计略成功率 +10%。' },
+  { id: 'dunjia', name: '遁甲天书', glyph: '甲', category: '兵书', stats: { strategy: 6 }, summary: '智力 +6；战场奇策杀伤力额外 +15%。' },
+  { id: 'qingnang', name: '青囊书', glyph: '医', category: '传世重宝', stats: { governance: 6 }, summary: '政务 +6；每季额外恢复 8 点伤势。' },
+  { id: 'shanhai', name: '山海经', glyph: '经', category: '传世重宝', stats: { governance: 7 }, summary: '政务 +7；任太守时每季城池繁荣额外 +1.0。' },
+  { id: 'yuxi', name: '传国玉玺', glyph: '玺', category: '传世重宝', stats: { charisma: 10 }, summary: '魅力 +10；每季势力声望 +18，战俘劝降率 +15%。' },
+];
+
+export const TREASURE_BY_ID = Object.fromEntries(TREASURES.map((item) => [item.id, item])) as Record<string, TreasureDefinition>;

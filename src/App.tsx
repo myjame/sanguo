@@ -314,7 +314,7 @@ export default function App() {
     window.__SANGUO_CHEAT__ = {
       help: () => [
         'open()', 'state()', 'gold(amount)', 'food(amount)', 'troops(amount, cityId)', 'renown(amount)', 'ap()',
-        'buffGeneral(generalId)', 'unlockPuk()', 'pacify()', 'capture(cityId)',
+        'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'pacify()', 'capture(cityId)',
         'battleMorale()', 'battleReinforce()', 'battleWin()', 'win()', 'shareCode()',
       ],
       open: () => {
@@ -342,6 +342,8 @@ export default function App() {
         return targetId ? dispatch({ type: 'CHEAT', effect: 'buff-general', generalId: targetId }) : false;
       },
       unlockPuk: () => dispatch({ type: 'CHEAT', effect: 'unlock-all-puk' }),
+      treasures: () => dispatch({ type: 'CHEAT', effect: 'grant-all-treasures' }),
+      promote: () => dispatch({ type: 'PROMOTE_RANK' }),
       pacify: () => dispatch({ type: 'CHEAT', effect: 'pacify-all' }),
       capture: (cityId) => {
         const current = gameRef.current;
