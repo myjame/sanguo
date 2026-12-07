@@ -2,6 +2,16 @@
 
 本文件记录已核实的问题和验证结果，持续优化目标仍在进行。
 
+## v0.4.0：Web交互与交换玩法（军资战俘交换、文臣舌战与策令分享码）
+
+2026-12-07 完成面向 Web 联机社交与三国志 11 外交博弈的重大迭代（`v0.4.0`）：
+
+- **诸侯军资与战俘互换**：[types.ts](file:///C:/Users/13286/ai/sanguo/src/engine/types.ts)、[engine.ts](file:///C:/Users/13286/ai/sanguo/src/engine/engine.ts) 与 [StrategyModals.tsx](file:///C:/Users/13286/ai/sanguo/src/components/StrategyModals.tsx) 的外交面板新增「军资换俘」交互：支持免军令赠金/赠粮、向盟邦求援调粮，以及双方以俘换俘（零金费互换）或出资赎回被俘将领。
+- **三合话术文臣舌战**：复刻《三国志11》文臣舌战，支持选派我方使节编排「道理 / 情义 / 利害」三合克制话术卡展开三局两胜折冲，即使对冷淡或紧张势力也可强行促成停战或同盟并赢得声望。
+- **Web 策令交换码**：新增 [share-code.ts](file:///C:/Users/13286/ai/sanguo/src/engine/share-code.ts)，支持将整局存档编码为 `QXZ1:...` 战局交换码、将自动战役方略编码为 `QXA1:...` 流派分享码，并在 [SaveModal.tsx](file:///C:/Users/13286/ai/sanguo/src/components/SaveModal.tsx)、[Landing.tsx](file:///C:/Users/13286/ai/sanguo/src/components/Landing.tsx) 与 [AutomationLibrary.tsx](file:///C:/Users/13286/ai/sanguo/src/components/AutomationLibrary.tsx) 提供一键复制与校验导入（完全复用白名单与注入防护校验）。
+
+全量测试通过 35 个文件、721 项；TypeScript 检查无错误；生产构建 JS 为 564.12 kB（gzip 180.25 kB），CSS 为 117.56 kB（gzip 24.64 kB），离线单文件 `dist/play.html` 为 667 kB。
+
 ## v0.3.0：威力加强版内政（吸收合并督府、秘传特技研究与武将授印历练）
 
 2026-12-07 完成《三国志11威力加强版》核心内政与育成体系迭代（`v0.3.0`）：

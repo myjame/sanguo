@@ -2719,4 +2719,69 @@ describe('strategy engine', () => {
     expect(getEffectiveGeneralStats(trained.state, officerDef).warfare).toBe(Math.min(100, beforeStats.warfare + 3));
     expect(baseIncome.gold).toBeGreaterThan(0);
   });
+
+  it('supports diplomatic resource exchange, prisoner swaps/ransom, and 3-round envoy debates', () => {
+    const state = start('three-kingdoms-214', 'sun-wu');
+    state.factions['sun-wu'].gold = 2000;
+    state.factions['sun-wu'].food = 3000;
+    state.factions['cao-wei'].food = 4000;
+    state.factions['cao-wei'].relations['sun-wu'] = 10;
+    state.factions['sun-wu'].relations['cao-wei'] = 10;
+
+    // Gift gold & food without AP
+    const apStart = state.factions['sun-wu'].actionPoints;
+    const gifted = executeCommand(state, { type: 'DIPLOMACY_EXCHANGE', target: 'cao-wei', action: 'gift-gold' });
+    expect(gifted.error).toBeUndefined();
+    expect(gifted.state.factions['sun-wu'].actionPoints).toBe(apStart);
+    expect(gifted.state.factions['sun-wu'].gold).toBe(1700);
+    expect(gifted.state.factions['cao-wei'].relations['sun-wu']).toBe(22);
+
+    const foodGifted = executeCommand(gifted.state, { type: 'DIPLOMACY_EXCHANGE', target: 'cao-wei', action: 'gift-food' });
+    expect(foodGifted.error).toBeUndefined();
+    expect(foodGifted.state.factions['sun-wu'].food).toBe(2400);
+
+    // Request food from allied/friendly major faction
+    const friendState = structuredClone(foodGifted.state);
+    friendState.factions['cao-wei'].relations['sun-wu'] = 50;
+    const requested = executeCommand(friendState, { type: 'DIPLOMACY_EXCHANGE', target: 'cao-wei', action: 'request-food' });
+    expect(requested.error).toBeUndefined();
+    expect(requested.state.factions['sun-wu'].food).toBe(friendState.factions['sun-wu'].food + 900);
+
+    // Prisoner swap (0 gold) and gold ransom
+    const prisonerState = structuredClone(state);
+    const ourOfficer = prisonerState.factions['sun-wu'].roster[1];
+    const theirOfficer = prisonerState.factions['cao-wei'].roster[1];
+    prisonerState.generals[ourOfficer].capturedBy = 'cao-wei';
+    prisonerState.generals[theirOfficer].capturedBy = 'sun-wu';
+    const swapped = executeCommand(prisonerState, {
+      type: 'DIPLOMACY_EXCHANGE', target: 'cao-wei', action: 'ransom-prisoner',
+      prisonerId: ourOfficer, swapPrisonerId: theirOfficer,
+    });
+    expect(swapped.error).toBeUndefined();
+    expect(swapped.state.factions['sun-wu'].gold).toBe(2000);
+    expect(swapped.state.generals[ourOfficer].capturedBy).toBeNull();
+    expect(swapped.state.generals[theirOfficer].capturedBy).toBeNull();
+
+    const ransomOnly = structuredClone(prisonerState);
+    ransomOnly.generals[theirOfficer].capturedBy = null;
+    const ransomed = executeCommand(ransomOnly, {
+      type: 'DIPLOMACY_EXCHANGE', target: 'cao-wei', action: 'ransom-prisoner', prisonerId: ourOfficer,
+    });
+    expect(ransomed.error).toBeUndefined();
+    expect(ransomed.state.factions['sun-wu'].gold).toBe(2000 - 320);
+    expect(ransomed.state.generals[ourOfficer].capturedBy).toBeNull();
+
+    // 3-round envoy debate with superior envoy
+    const debateState = structuredClone(state);
+    const envoyId = debateState.factions['sun-wu'].roster[0];
+    debateState.generals[envoyId].statBonuses = { strategy: 25, charisma: 25 };
+    debateState.factions['cao-wei'].relations['sun-wu'] = -50;
+    const debated = executeCommand(debateState, {
+      type: 'DIPLOMACY_DEBATE', target: 'cao-wei', envoyId, goal: 'ceasefire',
+      cards: ['logic', 'passion', 'interest'],
+    });
+    expect(debated.error).toBeUndefined();
+    expect(debated.state.factions['sun-wu'].gold).toBe(1900);
+    expect(debated.state.factions['sun-wu'].treaties['cao-wei']).toContain('ceasefire');
+  });
 });

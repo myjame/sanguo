@@ -1632,3 +1632,22 @@ html.large-text :is(.formation-choices legend, .formation-card b, .formation-car
 .high-contrast .roster-puk-control select { border-color: rgba(255,248,232,.48); color: #fff5dc; }
 html.large-text :is(.city-specialty-badge b, .specialty-section-head h3, .specialty-section-head small, .specialty-copy b, .specialty-copy span, .specialty-copy p, .specialty-block-reason, .roster-puk-control select, .roster-puk-control .button-small) { font-size: max(12px, 1em); }
 @media (max-width: 600px) { .specialty-card, .puk-trait-card { grid-template-columns: 32px minmax(0, 1fr); } .specialty-card button, .puk-trait-card button { grid-column: 1 / -1; } }
+
+/* v0.4.0: Diplomatic resource/prisoner exchange, 3-round envoy debate & web share-codes */
+.diplomacy-actions .diplomacy-toggle-active { border-color: #d3b46f; color: #f6e0aa; background: rgba(197,164,98,.15); }
+.diplomacy-subpanel { display: grid; gap: 8px; margin-top: 10px; border: 1px solid var(--line); padding: 10px; background: rgba(255,255,255,.025); }
+.diplomacy-exchange-row, .diplomacy-ransom-row, .debate-setup-row, .debate-cards-row { display: flex; flex-wrap: wrap; align-items: end; gap: 6px; }
+.diplomacy-ransom-row select, .debate-setup-row select, .debate-card-field select { min-height: 36px; border: 1px solid var(--line); padding: 0 8px; color: #e2d9c5; background: #1d2220; font-size: 11px; }
+.debate-card-field { display: grid; gap: 3px; font-size: 10px; color: #c7beaa; }
+.diplomacy-subnote { color: #b9b19f; font-size: 11px; }
+.share-code-panel { display: grid; gap: 8px; margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.share-code-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; }
+.share-code-head b { color: #e7d4a1; font: 600 13px var(--serif); }
+.share-code-head small { color: #b5ae9d; font-size: 11px; }
+.share-code-row, .automation-share-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.share-code-row input, .automation-share-line input { flex: 1 1 200px; min-width: 0; min-height: 44px; border: 1px solid var(--line); padding: 0 10px; color: #e7e0cf; background: #191e1c; font-size: 12px; }
+.share-code-row .button-small, .automation-share-line .button-small { min-height: 44px; white-space: nowrap; }
+.landing-share-row { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.high-contrast :is(.diplomacy-subnote, .debate-card-field, .share-code-head small) { color: #e3ddcf; }
+.high-contrast :is(.share-code-row input, .automation-share-line input, .diplomacy-ransom-row select, .debate-setup-row select, .debate-card-field select) { border-color: rgba(255,248,232,.48); color: #fff5dc; }
+html.large-text :is(.diplomacy-subnote, .debate-card-field, .debate-card-field select, .share-code-head b, .share-code-head small, .share-code-row input, .automation-share-line input) { font-size: max(12px, 1em); }

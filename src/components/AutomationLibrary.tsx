@@ -6,6 +6,7 @@ import {
   AUTOMATION_LIBRARY_LIMIT, AUTOMATION_SCHEME_NAME_LIMIT,
   type SavedAutomationScheme,
 } from '../engine/automation-preferences';
+import { decodeAutomationShareCode, encodeAutomationShareCode } from '../engine/share-code';
 
 const AUTOMATION_LIBRARY_FILE_LIMIT = 64 * 1024;
 
@@ -20,6 +21,7 @@ export function AutomationLibrary({ options, onApply, disabled }: {
   const [message, setMessage] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [shareCode, setShareCode] = useState('');
   const headingId = useId();
   const helpId = useId();
   const deleteId = `${helpId}-delete`;
@@ -128,6 +130,30 @@ export function AutomationLibrary({ options, onApply, disabled }: {
     focusAfterDelete.current = deleteButtonRef.current;
     setConfirmDelete(false);
   };
+  const copyShareCode = async () => {
+    if (libraryDisabled) return;
+    const code = encodeAutomationShareCode(normalizedName || selected?.name || '共享方略', options);
+    setShareCode(code);
+    try {
+      await navigator.clipboard?.writeText(code);
+      setMessage('方略分享码已生成并复制到剪贴板。');
+    } catch {
+      setMessage('方略分享码已生成，可复制下方分享码发送给好友。');
+    }
+  };
+  const importShareCode = () => {
+    if (libraryDisabled) return;
+    try {
+      const imported = decodeAutomationShareCode(shareCode);
+      const merged = mergeAutomationLibraries(schemes, imported);
+      commit(merged.schemes, `已通过分享码导入「${imported[0].name}」。`);
+      setSelectedId(imported[0].id);
+      setName(merged.schemes.find((scheme) => scheme.id === imported[0].id)?.name ?? imported[0].name);
+      onApply(normalizeAutomationOptions(imported[0].options));
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : '无法解析方略分享码。');
+    }
+  };
 
   return <section className="automation-library" aria-labelledby={headingId}>
     <div className="automation-library-heading"><h3 id={headingId}>我的方略库</h3><small>{schemes.length} / {AUTOMATION_LIBRARY_LIMIT} 份</small></div>
@@ -177,6 +203,18 @@ export function AutomationLibrary({ options, onApply, disabled }: {
       >删除所选方略</button>
       <button type="button" className="button button-ghost" disabled={Boolean(exportHint)} aria-describedby={exportHint} onClick={exportLibrary}>导出方略</button>
       <button type="button" className="button button-ghost" disabled={libraryDisabled} aria-describedby={managementHint} onClick={() => importFileRef.current?.click()}>导入方略</button>
+    </div>
+    <div className="automation-share-line">
+      <input
+        type="text"
+        aria-label="方略分享码"
+        value={shareCode}
+        disabled={libraryDisabled}
+        onChange={(event) => setShareCode(event.target.value)}
+        placeholder="生成或粘贴 QXA1:... 自动方略分享码"
+      />
+      <button type="button" className="button button-small button-ghost" disabled={libraryDisabled} onClick={() => { void copyShareCode(); }}>复制分享码</button>
+      <button type="button" className="button button-small button-gold" disabled={libraryDisabled || !shareCode.trim()} onClick={importShareCode}>导入分享码</button>
     </div>
     <input
       ref={importFileRef}

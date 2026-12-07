@@ -360,4 +360,24 @@ describe('named automation library', () => {
     }
     expect(onApply).not.toHaveBeenCalled();
   });
+
+  it('exports and imports QXA1 automation share codes', async () => {
+    const options: AutomationOptions = {
+      ...DEFAULT_AUTOMATION_OPTIONS,
+      preset: 'unification',
+      turns: 24,
+      useStratagems: true,
+    };
+    const onApply = await mount(options);
+    await fillName('火攻共享流');
+    await act(async () => button('复制分享码').click());
+
+    const input = host!.querySelector<HTMLInputElement>('[aria-label="方略分享码"]')!;
+    expect(input.value).toMatch(/^QXA1:/);
+    expect(host!.querySelector('[role="status"]')?.textContent).toContain('分享码已生成');
+
+    await act(async () => button('导入分享码').click());
+    expect(readAutomationLibrary()).toHaveLength(1);
+    expect(onApply).toHaveBeenCalledWith(options);
+  });
 });

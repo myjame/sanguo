@@ -838,4 +838,37 @@ describe('general roster search accessibility', () => {
     await act(async () => host!.querySelector<HTMLButtonElement>('.roster-grant-btn')!.click());
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'GRANT_GENERAL_TRAIT', trait: '神算' }));
   });
+
+  it('supports opening diplomatic exchange and 3-round debate panels in DiplomacyModal', async () => {
+    const state = createGameState('three-kingdoms-214', 'sun-wu', 932);
+    state.factions['sun-wu'].gold = 2000;
+    state.factions['sun-wu'].food = 2000;
+    const weiOfficer = state.factions['cao-wei'].roster[0];
+    const wuOfficer = state.factions['sun-wu'].roster[1];
+    state.generals[wuOfficer].capturedBy = 'cao-wei';
+    state.generals[weiOfficer].capturedBy = 'sun-wu';
+    const dispatch = vi.fn((_command: GameCommand) => true);
+
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+    await act(async () => root!.render(createElement(DiplomacyModal, { state, close: vi.fn(), dispatch })));
+
+    const weiCard = [...host.querySelectorAll<HTMLElement>('.diplomacy-card')]
+      .find((card) => card.querySelector('.diplomacy-title b')?.textContent === '曹魏')!;
+    const exchangeToggle = [...weiCard.querySelectorAll('button')].find((btn) => btn.textContent === '军资换俘')!;
+    await act(async () => exchangeToggle.click());
+
+    const giftBtn = [...weiCard.querySelectorAll('button')].find((btn) => btn.textContent?.includes('赠金'))!;
+    await act(async () => giftBtn.click());
+    expect(dispatch).toHaveBeenCalledWith({ type: 'DIPLOMACY_EXCHANGE', target: 'cao-wei', action: 'gift-gold' });
+
+    const debateToggle = [...weiCard.querySelectorAll('button')].find((btn) => btn.textContent === '遣使舌战')!;
+    await act(async () => debateToggle.click());
+    const submitDebate = [...weiCard.querySelectorAll('button')].find((btn) => btn.textContent?.includes('舌战 ·'))!;
+    await act(async () => submitDebate.click());
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'DIPLOMACY_DEBATE', target: 'cao-wei', goal: 'ceasefire',
+    }));
+  });
 });

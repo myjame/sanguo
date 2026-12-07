@@ -2,6 +2,7 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createGameState } from '../engine/engine';
+import { encodeSaveShareCode } from '../engine/share-code';
 import type { SaveMetadata, SaveSlot } from '../engine/storage';
 import { SaveModal } from './SaveModal';
 
@@ -99,5 +100,29 @@ describe('save list recovery controls', () => {
 
     await act(async () => host!.querySelector<HTMLButtonElement>('[aria-label="保存至自动存档"]')!.click());
     expect(onSave).toHaveBeenCalledExactlyOnceWith('autosave');
+  });
+
+  it('generates and imports QXZ1 web share codes in SaveModal', async () => {
+    const state = createGameState('three-kingdoms-214', 'cao-wei', 319);
+    const onImport = vi.fn();
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+    await act(async () => root!.render(createElement(SaveModal, {
+      state, close: vi.fn(), saves: [], saveListError: '',
+      onRefresh: async () => true, onSave: vi.fn(), onLoad: vi.fn(), onExport: vi.fn(), onImport,
+    })));
+
+    const genBtn = [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === '生成交换码')!;
+    await act(async () => genBtn.click());
+    const input = host.querySelector<HTMLInputElement>('[aria-label="战局交换码"]')!;
+    expect(input.value).toBe(encodeSaveShareCode(state));
+    expect(host.querySelector('[role="status"]')?.textContent).toContain('战局交换码已生成');
+
+    const loadBtn = [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === '交换码载入')!;
+    await act(async () => loadBtn.click());
+    expect(onImport).toHaveBeenCalledOnce();
+    const file = onImport.mock.calls[0][0] as File;
+    expect(JSON.parse(await file.text())).toMatchObject({ version: 1, state });
   });
 });

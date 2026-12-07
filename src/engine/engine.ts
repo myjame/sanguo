@@ -12,13 +12,14 @@ import {
   HISTORICAL_EVENT_PROFILES_BY_TITLE,
 } from '../data/historical-events';
 import {
-  ACTIONS_PER_TURN, BUILDING_COSTS, CHEAT_INCREMENT_LIMIT, CHEAT_STOCK_LIMIT, CITY_SPECIALTIES, DUEL_STANCES,
-  GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST, MAX_CITY_RECRUITMENT_TROOPS,
-  PATROL_COST, PERSUADE_PRISONER_COST, REWARD_GENERAL_COST, STRATAGEM_COSTS, TRADE_AMOUNT_LIMIT,
-  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, TROOP_RECRUIT_COST, UNIT_FORMATIONS,
-  type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState, type CommandResult,
-  type DuelStance, type FactionState, type GameCommand, type GameDifficulty, type GameLogEntry, type GameState,
-  type GeneralStatKey, type HistoricalEventChoice, type Order, type PendingHistoricalEvent, type StratagemKind, type UnitFormation,
+  ACTIONS_PER_TURN, BUILDING_COSTS, CHEAT_INCREMENT_LIMIT, CHEAT_STOCK_LIMIT, CITY_SPECIALTIES, DEBATE_CARDS,
+  DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
+  MAX_CITY_RECRUITMENT_TROOPS, PATROL_COST, PERSUADE_PRISONER_COST, REWARD_GENERAL_COST, STRATAGEM_COSTS,
+  TRADE_AMOUNT_LIMIT, TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, TROOP_RECRUIT_COST, UNIT_FORMATIONS,
+  type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
+  type CommandResult, type DebateCard, type DuelStance, type FactionState, type GameCommand, type GameDifficulty,
+  type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type Order,
+  type PendingHistoricalEvent, type StratagemKind, type UnitFormation,
 } from './types';
 
 const MAX_LOG = 90;
@@ -1433,6 +1434,155 @@ function doDiplomacy(state: GameState, target: FactionId, offer: 'improve' | 'al
   if (error) state.factions[state.playerFaction].actionPoints += 1;
   return error;
 }
+function doDiplomacyExchange(
+  state: GameState,
+  target: FactionId,
+  action: 'gift-gold' | 'gift-food' | 'request-food' | 'ransom-prisoner',
+  prisonerId?: string,
+  swapPrisonerId?: string,
+) {
+  if (typeof target !== 'string' || !FACTION_IDS.includes(target) || target === state.playerFaction) return '无法与该势力进行军资战俘交换。';
+  const actor = state.factions[state.playerFaction];
+  const other = state.factions[target];
+  if (!actor?.active || !other?.active || cityCount(state, target) === 0) return '该势力已失去全部城池，无法交涉。';
+  const targetName = factionName(target);
+  if (action === 'gift-gold') {
+    if (actor.gold < DIPLOMACY_EXCHANGE_COSTS.giftGold) return `金钱不足，赠金需要 ${DIPLOMACY_EXCHANGE_COSTS.giftGold} 金。`;
+    actor.gold -= DIPLOMACY_EXCHANGE_COSTS.giftGold;
+    other.gold = safeIncrease(other.gold, DIPLOMACY_EXCHANGE_COSTS.giftGold);
+    actor.relations[target] = clamp((actor.relations[target] ?? 0) + 16, -MAX_DIPLOMATIC_RELATION, MAX_DIPLOMATIC_RELATION);
+    other.relations[state.playerFaction] = clamp((other.relations[state.playerFaction] ?? 0) + 12, -MAX_DIPLOMATIC_RELATION, MAX_DIPLOMATIC_RELATION);
+    actor.renown = safeIncrease(actor.renown, 6);
+    addLog(state, `我方致赠 ${DIPLOMACY_EXCHANGE_COSTS.giftGold} 金予${targetName}，双方情谊升温。`, 'diplomacy');
+    return undefined;
+  }
+  if (action === 'gift-food') {
+    if (actor.food < DIPLOMACY_EXCHANGE_COSTS.giftFood) return `粮草不足，赠粮需要 ${DIPLOMACY_EXCHANGE_COSTS.giftFood} 粮。`;
+    actor.food -= DIPLOMACY_EXCHANGE_COSTS.giftFood;
+    other.food = safeIncrease(other.food, DIPLOMACY_EXCHANGE_COSTS.giftFood);
+    actor.relations[target] = clamp((actor.relations[target] ?? 0) + 16, -MAX_DIPLOMATIC_RELATION, MAX_DIPLOMATIC_RELATION);
+    other.relations[state.playerFaction] = clamp((other.relations[state.playerFaction] ?? 0) + 12, -MAX_DIPLOMATIC_RELATION, MAX_DIPLOMATIC_RELATION);
+    actor.renown = safeIncrease(actor.renown, 6);
+    addLog(state, `我方调拨 ${DIPLOMACY_EXCHANGE_COSTS.giftFood} 粮草相助${targetName}，诸侯赞誉有加。`, 'diplomacy');
+    return undefined;
+  }
+  if (action === 'request-food') {
+    const reception = other.relations[state.playerFaction] ?? -20;
+    if (!hasPact(state, state.playerFaction, target, 'alliance') && reception < 45) {
+      return '须缔结盟约或对方态度达到 45 方可求援借粮。';
+    }
+    if (cityCount(state, target) < 2 || other.food < 1200) return `${targetName}自身余粮有限，难以为援。`;
+    if (!spendAction(state, state.playerFaction)) return '本回合行动点不足。';
+    const transferred = Math.min(DIPLOMACY_EXCHANGE_COSTS.requestFood, MAX_SAFE_GAME_VALUE - actor.food);
+    other.food -= DIPLOMACY_EXCHANGE_COSTS.requestFood;
+    actor.food = safeIncrease(actor.food, transferred);
+    actor.relations[target] = clamp((actor.relations[target] ?? 0) - 10, -MAX_DIPLOMATIC_RELATION, MAX_DIPLOMATIC_RELATION);
+    other.relations[state.playerFaction] = clamp(reception - 10, -MAX_DIPLOMATIC_RELATION, MAX_DIPLOMATIC_RELATION);
+    addLog(state, `${targetName}应允求援，拨付 ${transferred.toLocaleString()} 粮草支应我军。`, 'diplomacy');
+    return undefined;
+  }
+  if (action === 'ransom-prisoner') {
+    if (typeof prisonerId !== 'string' || !Object.hasOwn(state.generals, prisonerId)) return '请选择要赎回或交换的我方被俘武将。';
+    const prisoner = state.generals[prisonerId];
+    if (!prisoner.alive || prisoner.faction !== state.playerFaction || prisoner.capturedBy !== target) {
+      return '该武将并未被对方关押。';
+    }
+    const prisonerName = GENERAL_BY_ID[prisonerId]?.name ?? '武将';
+    if (swapPrisonerId) {
+      if (typeof swapPrisonerId !== 'string' || !Object.hasOwn(state.generals, swapPrisonerId)) return '找不到可用于交换的敌方俘虏。';
+      const swapOfficer = state.generals[swapPrisonerId];
+      if (!swapOfficer.alive || swapOfficer.faction !== target || swapOfficer.capturedBy !== state.playerFaction) {
+        return '所选交换战俘并未在我方阵营关押或并非对方部属。';
+      }
+      prisoner.capturedBy = null;
+      prisoner.loyalty = clamp(prisoner.loyalty + 8);
+      swapOfficer.capturedBy = null;
+      swapOfficer.loyalty = clamp(swapOfficer.loyalty + 8);
+      actor.relations[target] = clamp((actor.relations[target] ?? 0) + 8, -MAX_DIPLOMATIC_RELATION, MAX_DIPLOMATIC_RELATION);
+      other.relations[state.playerFaction] = clamp((other.relations[state.playerFaction] ?? 0) + 8, -MAX_DIPLOMATIC_RELATION, MAX_DIPLOMATIC_RELATION);
+      addLog(state, `双方于阵前互换战俘：我方迎回${prisonerName}，放还${GENERAL_BY_ID[swapPrisonerId]?.name ?? '敌将'}。`, 'diplomacy');
+      return undefined;
+    }
+    if (actor.gold < DIPLOMACY_EXCHANGE_COSTS.ransomGold) return `金钱不足，赎回将领需 ${DIPLOMACY_EXCHANGE_COSTS.ransomGold} 金。`;
+    actor.gold -= DIPLOMACY_EXCHANGE_COSTS.ransomGold;
+    other.gold = safeIncrease(other.gold, DIPLOMACY_EXCHANGE_COSTS.ransomGold);
+    prisoner.capturedBy = null;
+    prisoner.loyalty = clamp(prisoner.loyalty + 6);
+    addLog(state, `我方出资 ${DIPLOMACY_EXCHANGE_COSTS.ransomGold} 金，自${targetName}赎回${prisonerName}归建。`, 'diplomacy');
+    return undefined;
+  }
+  return '无法识别该交换项。';
+}
+function doDiplomacyDebate(
+  state: GameState,
+  target: FactionId,
+  envoyId: string,
+  goal: 'alliance' | 'ceasefire',
+  cards: [DebateCard, DebateCard, DebateCard],
+) {
+  if (typeof target !== 'string' || !FACTION_IDS.includes(target) || target === state.playerFaction) return '无法与该势力舌战。';
+  if (goal !== 'alliance' && goal !== 'ceasefire') return '请选择有效的舌战交涉目标。';
+  const actor = state.factions[state.playerFaction];
+  const other = state.factions[target];
+  if (!actor?.active || !other?.active || cityCount(state, target) === 0) return '该势力已失去全部城池，无法交涉。';
+  if (hasPact(state, state.playerFaction, target, goal)) return '该约定已经生效。';
+  const eligible = livingRoster(state, state.playerFaction);
+  if (typeof envoyId !== 'string' || !eligible.includes(envoyId) || !GENERAL_BY_ID[envoyId]) return '所选使节当前不可出使。';
+  if (!Array.isArray(cards) || cards.length !== 3 || cards.some((card) => !Object.hasOwn(DEBATE_CARDS, card))) {
+    return '请编排三合话术卡。';
+  }
+  const reception = other.relations[state.playerFaction] ?? -20;
+  if (goal === 'alliance' && reception < -10) return '敌意尚深（对方态度需达 −10 以上），难借舌战强成盟约。';
+  if (goal === 'ceasefire' && reception < -60) return '血仇太深，对方拒接使节入帐。';
+  if (actor.gold < DIPLOMACY_EXCHANGE_COSTS.debateGold) return `盘缠不足，遣使舌战需 ${DIPLOMACY_EXCHANGE_COSTS.debateGold} 金。`;
+  if (!spendAction(state, state.playerFaction)) return '本回合行动点不足。';
+  actor.gold -= DIPLOMACY_EXCHANGE_COSTS.debateGold;
+
+  const envoyDef = GENERAL_BY_ID[envoyId];
+  const envoyStats = getEffectiveGeneralStats(state, envoyDef);
+  const playerBase = envoyStats.strategy * 0.65 + envoyStats.charisma * 0.35;
+
+  let rivalDef = undefined as ReturnType<typeof getGeneral>;
+  let rivalBase = 55;
+  for (const id of livingRoster(state, target)) {
+    const candidate = GENERAL_BY_ID[id];
+    if (!candidate) continue;
+    const stats = getEffectiveGeneralStats(state, candidate);
+    const score = stats.strategy * 0.65 + stats.charisma * 0.35;
+    if (!rivalDef || score > rivalBase) {
+      rivalDef = candidate;
+      rivalBase = score;
+    }
+  }
+
+  const deck: readonly DebateCard[] = ['logic', 'passion', 'interest'];
+  let playerWins = 0;
+  for (let round = 0; round < 3; round += 1) {
+    const playerCard = cards[round];
+    const rivalCard = deck[Math.min(2, Math.floor(nextRandom(state) * deck.length))];
+    const counterBonus = DEBATE_CARDS[playerCard].beats === rivalCard
+      ? 18
+      : DEBATE_CARDS[rivalCard].beats === playerCard ? -18 : 0;
+    const playerScore = playerBase + counterBonus + (nextRandom(state) - 0.5) * 14;
+    const rivalScore = rivalBase + (nextRandom(state) - 0.5) * 14;
+    if (playerScore >= rivalScore) playerWins += 1;
+  }
+
+  const targetName = factionName(target);
+  const rivalName = rivalDef?.name ?? `${targetName}谋士`;
+  if (playerWins >= 2) {
+    actor.treaties[target] = [...new Set([...(actor.treaties[target] ?? []), goal])];
+    other.treaties[state.playerFaction] = [...new Set([...(other.treaties[state.playerFaction] ?? []), goal])];
+    actor.relations[target] = clamp((actor.relations[target] ?? 0) + 20, -100, 100);
+    other.relations[state.playerFaction] = clamp(reception + 20, -100, 100);
+    actor.renown = safeIncrease(actor.renown, 22);
+    addLog(state, `${envoyDef.name}舌战${rivalName}（${playerWins}:${3 - playerWins} 胜），${targetName}叹服并缔结${goal === 'alliance' ? '盟约' : '停战'}！`, 'diplomacy');
+  } else {
+    actor.relations[target] = clamp((actor.relations[target] ?? 0) - 4, -100, 100);
+    addLog(state, `${envoyDef.name}出使${targetName}与${rivalName}舌战惜败（${playerWins}:${3 - playerWins}），未竟其功。`, 'diplomacy');
+  }
+  return undefined;
+}
 
 export function getScenarioObjectiveProgress(state: GameState) {
   const scenario = SCENARIO_BY_ID.get(state.scenarioId);
@@ -2082,6 +2232,8 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'MOVE_TROOPS': return moveTroops(state, command.fromId, command.toId, command.amount, faction);
     case 'START_ATTACK': return startPlayerAttack(state, command).error;
     case 'DIPLOMACY': return doDiplomacy(state, command.target, command.offer);
+    case 'DIPLOMACY_EXCHANGE': return doDiplomacyExchange(state, command.target, command.action, command.prisonerId, command.swapPrisonerId);
+    case 'DIPLOMACY_DEBATE': return doDiplomacyDebate(state, command.target, command.envoyId, command.goal, command.cards);
     case 'RESEARCH_TECH': return doResearch(state, command.branch, faction);
     case 'RESEARCH_PUK_TRAIT': return researchPukTrait(state, command.trait, faction);
     case 'END_TURN': return endTurn(state);
@@ -2120,7 +2272,7 @@ export function simulateCommands(current: GameState, commands: GameCommand[]): C
 }
 
 const PLANNING_ORDERS_WITHOUT_OFFICER_WRITES = new Set<GameCommand['type']>([
-  'RAISE_TROOPS', 'TRAIN_TROOPS', 'TRADE_SUPPLIES', 'DEVELOP_CITY', 'ABSORB_CITY_FACILITY', 'PATROL_CITY', 'MOVE_TROOPS', 'RESEARCH_TECH', 'RESEARCH_PUK_TRAIT', 'DIPLOMACY',
+  'RAISE_TROOPS', 'TRAIN_TROOPS', 'TRADE_SUPPLIES', 'DEVELOP_CITY', 'ABSORB_CITY_FACILITY', 'PATROL_CITY', 'MOVE_TROOPS', 'RESEARCH_TECH', 'RESEARCH_PUK_TRAIT', 'DIPLOMACY', 'DIPLOMACY_DEBATE',
 ]);
 
 /** Applies a command without mutating the input and shares unchanged officer data. */

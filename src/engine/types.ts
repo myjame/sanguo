@@ -7,6 +7,7 @@ export type GameOutcome = 'victory' | 'defeat' | null;
 export type Order = 'charge' | 'hold' | 'flank' | 'rally';
 export type UnitFormation = 'standard' | 'spear' | 'halberd' | 'cavalry' | 'crossbow' | 'siege';
 export type DuelStance = 'power' | 'swift' | 'feint';
+export type DebateCard = 'logic' | 'passion' | 'interest';
 export type CityBuilding = 'farm' | 'market' | 'barracks' | 'wall' | 'academy';
 export type CitySpecialty = 'granary' | 'mint' | 'armory' | 'citadel' | 'academy_hall';
 export type GeneralStatKey = 'warfare' | 'strategy' | 'governance' | 'charisma';
@@ -171,6 +172,8 @@ export type GameCommand =
   | { type: 'START_ATTACK'; fromId: string; toId: string; amount: number; commanderId: string; mode?: 'manual' | 'auto'; formation?: UnitFormation }
   | { type: 'APPOINT_GOVERNOR'; cityId: string; generalId: string | null }
   | { type: 'DIPLOMACY'; target: FactionId; offer: 'improve' | 'alliance' | 'ceasefire' | 'break' }
+  | { type: 'DIPLOMACY_EXCHANGE'; target: FactionId; action: 'gift-gold' | 'gift-food' | 'request-food' | 'ransom-prisoner'; prisonerId?: string; swapPrisonerId?: string }
+  | { type: 'DIPLOMACY_DEBATE'; target: FactionId; envoyId: string; goal: 'alliance' | 'ceasefire'; cards: [DebateCard, DebateCard, DebateCard] }
   | { type: 'RESEARCH_TECH'; branch: 'logistics' | 'warfare' | 'administration' }
   | { type: 'RESEARCH_PUK_TRAIT'; trait: string }
   | { type: 'BATTLE_ORDER'; order: Order }
@@ -246,3 +249,15 @@ export const GENERAL_STAT_LABELS: Record<GeneralStatKey, string> = {
   governance: '政务',
   charisma: '魅力',
 };
+export const DEBATE_CARDS: Record<DebateCard, { name: string; beats: DebateCard; summary: string }> = {
+  logic: { name: '道理', beats: 'passion', summary: '据理力争，克破「情义」。' },
+  passion: { name: '情义', beats: 'interest', summary: '晓以信义，克破「利害」。' },
+  interest: { name: '利害', beats: 'logic', summary: '剖析得失，克破「道理」。' },
+};
+export const DIPLOMACY_EXCHANGE_COSTS = {
+  giftGold: 300,
+  giftFood: 600,
+  requestFood: 900,
+  ransomGold: 320,
+  debateGold: 100,
+} as const;

@@ -6,6 +6,8 @@ import {
 import type { SaveMetadata, SaveSlot } from '../engine/storage';
 import type { GameDifficulty, GameState } from '../engine/types';
 import type { Settings, SettingsSetter } from '../app-types';
+import { decodeSaveShareCode } from '../engine/share-code';
+import { exportSave } from '../engine/storage';
 import type { ModalKind } from './StrategyModals';
 import { SettingsModal } from './SettingsModal';
 import { Frame } from './ModalFrame';
@@ -96,21 +98,46 @@ export function Landing({
       <footer className="landing-footer"><span>群雄志 · 网页策略战役</span><button onClick={onManageSaves}>存档管理</button><button onClick={() => fileRef.current?.click()}>导入存档</button><button onClick={onSettings} aria-haspopup="dialog">设置</button></footer>
       <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) onImport(file); event.target.value = ''; }} />
     </main>
-    {modal === 'saves' && <LandingSaveManager close={closeModal} saves={saves} saveListError={saveListError} onLoad={onLoadSave} onRefresh={refreshSaves} />}
+    {modal === 'saves' && <LandingSaveManager close={closeModal} saves={saves} saveListError={saveListError} onLoad={onLoadSave} onRefresh={refreshSaves} onImport={onImport} />}
     {modal === 'settings' && <SettingsModal close={closeModal} settings={settings} setSettings={setSettings} systemReducedMotion={systemReducedMotion} />}
     {toast && <div className="toast-notice" role="status">{toast}<button aria-label="关闭提示" onClick={() => setToast('')}>×</button></div>}
   </div>;
 }
 
-function LandingSaveManager({ close, saves, saveListError, onLoad, onRefresh }: { close: () => void; saves: SaveMetadata[]; saveListError: string; onLoad: (slot: SaveSlot) => void; onRefresh: () => Promise<boolean> }) {
+function LandingSaveManager({ close, saves, saveListError, onLoad, onRefresh, onImport }: { close: () => void; saves: SaveMetadata[]; saveListError: string; onLoad: (slot: SaveSlot) => void; onRefresh: () => Promise<boolean>; onImport?: (file: File) => void }) {
   const [message, setMessage] = useState('');
+  const [shareCode, setShareCode] = useState('');
   useEffect(() => { void onRefresh(); }, [onRefresh]);
-  return <Frame title="本地存档" subtitle="选择存档继续战役。" close={close} wide>
+  const handleShareImport = () => {
+    if (!onImport) return;
+    try {
+      const decoded = decodeSaveShareCode(shareCode);
+      const serialized = exportSave(decoded);
+      const file = new File([serialized], 'share-code.json', { type: 'application/json' });
+      if (typeof file.text !== 'function') {
+        Object.defineProperty(file, 'text', { configurable: true, value: async () => serialized });
+      }
+      onImport(file);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : '战局交换码无效。');
+    }
+  };
+  return <Frame title="本地存档" subtitle="选择存档或输入 Web 战局交换码继续战役。" close={close} wide>
     {saves.length ? <div className="save-slots">{saves.map((save) => <article className="save-slot" key={save.slot}>
       <div className="slot-icon">册</div>
       <div className="slot-copy"><b>{save.slot === 'autosave' ? '自动存档' : `手动存档 ${save.slot.slice(-1)}`}</b><small>{save.scenario} · {save.year} 年 · 第 {save.turn} 回合</small></div>
       <button className="button button-small button-gold" onClick={() => onLoad(save.slot)}>载入</button>
     </article>)}</div> : saveListError ? <div className="empty-state"><span>！</span><b>暂时无法读取存档</b><p>请检查浏览器存储权限后重试。</p></div> : <div className="empty-state"><span>册</span><b>尚无存档</b><p>开始战役后会自动创建本地存档。</p></div>}
+    {onImport && <div className="share-code-row landing-share-row">
+      <input
+        type="text"
+        aria-label="粘贴战局交换码"
+        value={shareCode}
+        onChange={(event) => setShareCode(event.target.value)}
+        placeholder="粘贴 QXZ1:... 战局交换码直接载入"
+      />
+      <button type="button" className="button button-small button-gold" disabled={!shareCode.trim()} onClick={handleShareImport}>交换码载入</button>
+    </div>}
     {saveListError && <p className="modal-note" role="alert">{saveListError}</p>}
     {message && <p className="modal-note" role="status">{message}</p>}
     <div className="modal-actions"><button className="button button-ghost" onClick={() => { void onRefresh().then((refreshed) => setMessage(refreshed ? '已刷新存档列表。' : '')); }}>刷新</button><button className="button button-ghost" onClick={close}>关闭</button></div>

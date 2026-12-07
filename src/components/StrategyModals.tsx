@@ -7,9 +7,9 @@ import {
   getFaction, getFormationModifiers, getFormationOutfittingCost, getGeneral, getGeneralRecruitmentBlockReason, relationLabel,
 } from '../engine/engine';
 import {
-  BUILDING_COSTS, CITY_SPECIALTIES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST, PERSUADE_PRISONER_COST,
-  REWARD_GENERAL_COST, STRATAGEM_COSTS, TRAIN_GENERAL_COST, UNIT_FORMATIONS,
-  type CityBuilding, type CitySpecialty, type GameCommand, type GameState, type GeneralStatKey, type StratagemKind, type UnitFormation,
+  BUILDING_COSTS, CITY_SPECIALTIES, DEBATE_CARDS, DIPLOMACY_EXCHANGE_COSTS, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
+  PERSUADE_PRISONER_COST, REWARD_GENERAL_COST, STRATAGEM_COSTS, TRAIN_GENERAL_COST, UNIT_FORMATIONS,
+  type CityBuilding, type CitySpecialty, type DebateCard, type GameCommand, type GameState, type GeneralStatKey, type StratagemKind, type UnitFormation,
 } from '../engine/types';
 import { Frame } from './ModalFrame';
 import { AttackPreviewPanel } from './AttackPreviewPanel';
@@ -464,6 +464,20 @@ export function BuildModal({ state, close, dispatch }: BaseModalProps) {
 
 export function DiplomacyModal({ state, close, dispatch }: BaseModalProps) {
   const capReasonIdPrefix = useId();
+  const [activePanel, setActivePanel] = useState<{ factionId: FactionId; kind: 'exchange' | 'debate' } | null>(null);
+  const [prisonerId, setPrisonerId] = useState('');
+  const [swapPrisonerId, setSwapPrisonerId] = useState('');
+  const [debateGoal, setDebateGoal] = useState<'ceasefire' | 'alliance'>('ceasefire');
+  const [debateCards, setDebateCards] = useState<[DebateCard, DebateCard, DebateCard]>(['logic', 'passion', 'interest']);
+  const commanders = useMemo(
+    () => [...getAvailableCommanders(state)].sort((a, b) => {
+      const aStats = getEffectiveGeneralStats(state, a);
+      const bStats = getEffectiveGeneralStats(state, b);
+      return (bStats.strategy + bStats.charisma) - (aStats.strategy + aStats.charisma);
+    }),
+    [state],
+  );
+  const [envoyId, setEnvoyId] = useState(() => commanders[0]?.id ?? '');
   const cityCounts = useMemo(() => {
     const counts = Object.fromEntries(FACTIONS.map((faction) => [faction.id, 0])) as Record<FactionId, number>;
     for (const city of Object.values(state.cities)) {
@@ -473,7 +487,8 @@ export function DiplomacyModal({ state, close, dispatch }: BaseModalProps) {
   }, [state.cities]);
   const otherFactions = FACTIONS.filter((faction) => faction.id !== state.playerFaction
     && state.factions[faction.id].active && cityCounts[faction.id] > 0);
-  return <Frame title="外交 · 合纵连横" subtitle="提案门槛看对方态度，成功率还受双方实力与使者魅力影响。外交会消耗行动点。" close={close} wide>
+  const activeEnvoyId = commanders.some((general) => general.id === envoyId) ? envoyId : commanders[0]?.id ?? '';
+  return <Frame title="外交 · 合纵连横" subtitle="提案门槛看对方态度；可进行军资战俘交换或遣使舌战。" close={close} wide>
     <div className="diplomacy-list">
       {otherFactions.map((faction) => {
         const playerState = state.factions[state.playerFaction];
@@ -496,6 +511,24 @@ export function DiplomacyModal({ state, close, dispatch }: BaseModalProps) {
           ?? (reception < -35 ? `对方态度为 ${reception}，请求停战需达到 −35。` : undefined)
           ?? (playerState.gold < 150 ? '请求停战需 150 金。' : undefined);
         const breakTreatyDisabledReason = actionPointShortage;
+        const exchangeOpen = activePanel?.factionId === faction.id && activePanel.kind === 'exchange';
+        const debateOpen = activePanel?.factionId === faction.id && activePanel.kind === 'debate';
+        const ourCapturedByThem = exchangeOpen
+          ? Object.values(state.generals).filter((g) => g.alive && g.faction === state.playerFaction && g.capturedBy === faction.id)
+          : [];
+        const theirCapturedByUs = exchangeOpen
+          ? Object.values(state.generals).filter((g) => g.alive && g.faction === faction.id && g.capturedBy === state.playerFaction)
+          : [];
+        const selectedPrisonerId = ourCapturedByThem.some((g) => g.id === prisonerId) ? prisonerId : ourCapturedByThem[0]?.id ?? '';
+        const selectedSwapId = theirCapturedByUs.some((g) => g.id === swapPrisonerId) ? swapPrisonerId : '';
+        const canRequestFood = !actionPointShortage && (treaties.includes('alliance') || reception >= 45)
+          && otherCityCount >= 2 && otherState.food >= 1200;
+        const debateThreshold = debateGoal === 'alliance' ? -10 : -60;
+        const debateDisabledReason = actionPointShortage
+          ?? (treaties.includes(debateGoal) ? '该约定已经生效。' : undefined)
+          ?? (!activeEnvoyId ? '暂无可出使武将。' : undefined)
+          ?? (reception < debateThreshold ? `对方态度低于 ${debateThreshold}，拒不接见使节。` : undefined)
+          ?? (playerState.gold < DIPLOMACY_EXCHANGE_COSTS.debateGold ? `遣使舌战需 ${DIPLOMACY_EXCHANGE_COSTS.debateGold} 金。` : undefined);
         return <article className="diplomacy-card" key={faction.id}>
           <div className="faction-emblem" style={{ '--faction-color': faction.color } as CSSProperties}>{faction.name.slice(0,1)}</div>
           <div className="diplomacy-main">
@@ -505,6 +538,92 @@ export function DiplomacyModal({ state, close, dispatch }: BaseModalProps) {
             </div>
             <small>对方态度 {reception} · {treaties.length ? treaties.map((treaty) => treaty === 'alliance' ? '盟约' : '停战').join(' / ') : `控制 ${otherCityCount} 城`}</small>
             {capReason && <small className="diplomacy-cap-reason" id={capReasonId}>{capReason}</small>}
+            {exchangeOpen && <div className="diplomacy-subpanel" aria-label={`${faction.name}军资与战俘交换`}>
+              <div className="diplomacy-exchange-row">
+                <button type="button" className="button button-small button-ghost"
+                  disabled={playerState.gold < DIPLOMACY_EXCHANGE_COSTS.giftGold}
+                  onClick={() => dispatch({ type: 'DIPLOMACY_EXCHANGE', target: faction.id, action: 'gift-gold' })}
+                >赠金 {DIPLOMACY_EXCHANGE_COSTS.giftGold}（免军令）</button>
+                <button type="button" className="button button-small button-ghost"
+                  disabled={playerState.food < DIPLOMACY_EXCHANGE_COSTS.giftFood}
+                  onClick={() => dispatch({ type: 'DIPLOMACY_EXCHANGE', target: faction.id, action: 'gift-food' })}
+                >赠粮 {DIPLOMACY_EXCHANGE_COSTS.giftFood}（免军令）</button>
+                <button type="button" className="button button-small button-ghost"
+                  disabled={!canRequestFood}
+                  title="盟约或态度 ≥ 45 且对方城 ≥ 2、余粮 ≥ 1200 时可求援 900 粮"
+                  onClick={() => dispatch({ type: 'DIPLOMACY_EXCHANGE', target: faction.id, action: 'request-food' })}
+                >盟邦求援 900粮</button>
+              </div>
+              {ourCapturedByThem.length > 0 ? <div className="diplomacy-ransom-row">
+                <select aria-label="被俘我方将领" value={selectedPrisonerId} onChange={(event) => setPrisonerId(event.target.value)}>
+                  {ourCapturedByThem.map((g) => <option key={g.id} value={g.id}>赎换：{getGeneral(g.id)?.name ?? g.id}</option>)}
+                </select>
+                {theirCapturedByUs.length > 0 && <select aria-label="可用于交换的敌将" value={selectedSwapId} onChange={(event) => setSwapPrisonerId(event.target.value)}>
+                  <option value="">出资赎回（{DIPLOMACY_EXCHANGE_COSTS.ransomGold} 金）</option>
+                  {theirCapturedByUs.map((g) => <option key={g.id} value={g.id}>以俘换俘：{getGeneral(g.id)?.name ?? g.id}</option>)}
+                </select>}
+                <button
+                  type="button"
+                  className="button button-small button-gold"
+                  disabled={!selectedPrisonerId || (!selectedSwapId && playerState.gold < DIPLOMACY_EXCHANGE_COSTS.ransomGold)}
+                  onClick={() => dispatch({
+                    type: 'DIPLOMACY_EXCHANGE',
+                    target: faction.id,
+                    action: 'ransom-prisoner',
+                    prisonerId: selectedPrisonerId,
+                    ...(selectedSwapId ? { swapPrisonerId: selectedSwapId } : {}),
+                  })}
+                >{selectedSwapId ? '阵前换俘' : `赎回 · ${DIPLOMACY_EXCHANGE_COSTS.ransomGold}金`}</button>
+              </div> : <small className="diplomacy-subnote">我方暂无将领被{faction.name}扣押。</small>}
+            </div>}
+            {debateOpen && <div className="diplomacy-subpanel" aria-label={`${faction.name}遣使舌战`}>
+              <div className="debate-setup-row">
+                <select aria-label="舌战使节" value={activeEnvoyId} onChange={(event) => setEnvoyId(event.target.value)}>
+                  {commanders.map((g) => {
+                    const stats = getEffectiveGeneralStats(state, g);
+                    return <option key={g.id} value={g.id}>{g.name} · 智 {stats.strategy} / 魅 {stats.charisma}</option>;
+                  })}
+                </select>
+                <select aria-label="舌战目标" value={debateGoal} onChange={(event) => setDebateGoal(event.target.value as 'ceasefire' | 'alliance')}>
+                  <option value="ceasefire">缔结停战</option>
+                  <option value="alliance">缔结同盟</option>
+                </select>
+              </div>
+              <div className="debate-cards-row">
+                {([0, 1, 2] as const).map((round) => (
+                  <label key={round} className="debate-card-field">
+                    <span>第 {round + 1} 合</span>
+                    <select
+                      aria-label={`第 ${round + 1} 合话术`}
+                      value={debateCards[round]}
+                      onChange={(event) => {
+                        const next = [...debateCards] as [DebateCard, DebateCard, DebateCard];
+                        next[round] = event.target.value as DebateCard;
+                        setDebateCards(next);
+                      }}
+                    >
+                      {(Object.entries(DEBATE_CARDS) as [DebateCard, (typeof DEBATE_CARDS)[DebateCard]][]).map(([id, card]) => (
+                        <option key={id} value={id}>{card.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+                <button
+                  type="button"
+                  className="button button-small button-gold"
+                  disabled={Boolean(debateDisabledReason)}
+                  title={debateDisabledReason ?? '三局两胜，道理克情义、情义克利害、利害克道理'}
+                  onClick={() => dispatch({
+                    type: 'DIPLOMACY_DEBATE',
+                    target: faction.id,
+                    envoyId: activeEnvoyId,
+                    goal: debateGoal,
+                    cards: debateCards,
+                  })}
+                >舌战 · {DIPLOMACY_EXCHANGE_COSTS.debateGold}金</button>
+              </div>
+              {debateDisabledReason && <small className="diplomacy-subnote">{debateDisabledReason}</small>}
+            </div>}
           </div>
           <div className="diplomacy-actions">
             <button
@@ -516,6 +635,18 @@ export function DiplomacyModal({ state, close, dispatch }: BaseModalProps) {
             >改善关系</button>
             <button disabled={Boolean(allianceDisabledReason)} title={allianceDisabledReason} aria-label={allianceDisabledReason ? `提议结盟，${allianceDisabledReason}` : undefined} onClick={() => dispatch({ type: 'DIPLOMACY', target: faction.id, offer: 'alliance' })}>提议结盟</button>
             <button disabled={Boolean(ceasefireDisabledReason)} title={ceasefireDisabledReason} aria-label={ceasefireDisabledReason ? `请求停战，${ceasefireDisabledReason}` : undefined} onClick={() => dispatch({ type: 'DIPLOMACY', target: faction.id, offer: 'ceasefire' })}>请求停战</button>
+            <button
+              type="button"
+              className={exchangeOpen ? 'diplomacy-toggle-active' : ''}
+              aria-expanded={exchangeOpen}
+              onClick={() => setActivePanel(exchangeOpen ? null : { factionId: faction.id, kind: 'exchange' })}
+            >军资换俘</button>
+            <button
+              type="button"
+              className={debateOpen ? 'diplomacy-toggle-active' : ''}
+              aria-expanded={debateOpen}
+              onClick={() => setActivePanel(debateOpen ? null : { factionId: faction.id, kind: 'debate' })}
+            >遣使舌战</button>
             {treaties.length > 0 && <button className="diplomacy-break" disabled={Boolean(breakTreatyDisabledReason)} title={breakTreatyDisabledReason} aria-label={breakTreatyDisabledReason ? `毁约，${breakTreatyDisabledReason}` : undefined} onClick={() => dispatch({ type: 'DIPLOMACY', target: faction.id, offer: 'break' })}>毁约</button>}
           </div>
         </article>;
