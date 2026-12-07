@@ -2,6 +2,14 @@
 
 本文件记录已核实的问题和验证结果，持续优化目标仍在进行。
 
+## v0.5.0：水墨舆图升级、繁荣度数据图层与威力加强督府城徽
+
+2026-12-07 完成面向水墨画风舆图与大城标识的迭代（`v0.5.0`）：
+
+- **重绘群雄水墨舆图**：优化 [strategic-map.svg](file:///C:/Users/13286/ai/sanguo/src/assets/strategic-map.svg)，在保留原有山川、水系与州域的基础上，新增远山青绿淡墨层（`distant-ridge-2`）、洞庭/鄱阳水墨湖晕（`lake-wash`）、潼关/剑阁/赤壁/逍遥津关隘剪影（`#pass-gate`）、双线古典卷轴外框与「群雄舆图」朱砂印鉴。
+- **繁荣度地图数据图层**：[WorldMap.tsx](file:///C:/C:/Users/13286/ai/sanguo/src/components/WorldMap.tsx) 新增「繁荣」信息图层（`prosperity`，低档 `0-54%`、中档 `55-79%`、高档 `80%及以上`），同步支持阶梯节点半径、无障碍朗读标签与色阶图例。
+- **督府金环与大城内环徽记**：[WorldMap.tsx](file:///C:/C:/Users/13286/ai/sanguo/src/components/WorldMap.tsx) 与 [styles.css](file:///C:/Users/13286/ai/sanguo/src/styles.css) 为已建督府城池渲染鎏金虚环（`.specialty-ring`），为繁荣度 `>= 85%` 的都会渲染大城墨金内环（`.metropolis-ring`），并在悬停简报卡补充「繁荣」与「督府」条目。
+
 ## v0.4.0：Web交互与交换玩法（军资战俘交换、文臣舌战与策令分享码）
 
 2026-12-07 完成面向 Web 联机社交与三国志 11 外交博弈的重大迭代（`v0.4.0`）：

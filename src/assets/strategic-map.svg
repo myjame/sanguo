@@ -1,21 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="136" height="104" viewBox="0 0 136 104">
   <defs>
     <linearGradient id="paper" x1=".04" y1=".08" x2=".96" y2=".96">
-      <stop stop-color="#eee3c5"/>
+      <stop stop-color="#f0e5c8"/>
       <stop offset=".48" stop-color="#e3d6b6"/>
-      <stop offset="1" stop-color="#d5c7a4"/>
+      <stop offset="1" stop-color="#d4c5a0"/>
     </linearGradient>
     <radialGradient id="wash">
       <stop stop-color="#839580" stop-opacity=".24"/>
       <stop offset="1" stop-color="#87927a" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="ink-mist">
-      <stop stop-color="#5d6f62" stop-opacity=".2"/>
+      <stop stop-color="#5d6f62" stop-opacity=".22"/>
       <stop offset="1" stop-color="#5d6f62" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lake-wash">
+      <stop stop-color="#608590" stop-opacity=".3"/>
+      <stop offset=".7" stop-color="#78919a" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#78919a" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="distant-ridge" x1="0" y1="0" x2="0" y2="1">
       <stop stop-color="#576759" stop-opacity=".28"/>
       <stop offset="1" stop-color="#8b967c" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="distant-ridge-2" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#48564c" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#7c8a72" stop-opacity="0"/>
     </linearGradient>
     <pattern id="paper-grain" width="7" height="7" patternUnits="userSpaceOnUse">
       <path d="M.5 1.4q1.8-.8 3.1.1M4.8 4.9q.8-.5 1.6-.1M2 6.5l.6-.2" fill="none" stroke="#695e47" stroke-opacity=".09" stroke-width=".16"/>
@@ -35,14 +44,23 @@
       <path d="m1.5 0-1.25 2.2h.8l-1 1.7h2.9l-1-1.7h.8z"/>
       <path d="M1.38 3.5h.25v.7h-.25z" fill="#79674d"/>
     </g>
+    <g id="pass-gate" fill="none" stroke="#5f5542" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M.4 3.4h3.2M.8 3.4V1.5h2.4v1.9" stroke-width=".28"/>
+      <path d="M.6 1.5 2 .6l1.4.9M1.6 3.4v-1a.4.4 0 0 1 .8 0v1" stroke-width=".26"/>
+      <path d="M.9 1.1h.3m1.6 0h.3" stroke-width=".22"/>
+    </g>
   </defs>
   <path fill="url(#paper)" d="M0 0h136v104H0z"/>
+  <path fill="url(#distant-ridge-2)" d="M0 10q18-7 34-2t25-4 28 3 27-5 22 4v22H0z"/>
   <path fill="url(#distant-ridge)" d="M0 17q16-10 31-3t26-5 24 4 28-6 27 5v20H0z"/>
   <path fill="url(#ink-mist)" d="M12 42q18-12 34-4t22 8q12 8-4 15t-34-1-18-18"/>
   <path fill="#879780" fill-opacity=".12" d="M5 14q20-13 37-4t25 4q17-10 35-4t32-5v13q-12 5-23 0t-24 4q-16 5-31-1T29 25 5 28z"/>
   <path fill="#a4946c" fill-opacity=".1" d="M35 36q16-6 29 1 15 7 34 0t34 7l-2 13q-15-7-28-2t-25 0q-17-9-33-1T31 53z"/>
   <path fill="url(#wash)" d="M0 58q23-20 49-7t43-3 44 10v31q-27 17-52 3T43 99Q20 87 0 104z"/>
   <path fill="#718c86" fill-opacity=".08" d="M87 49q11 1 19 10 9 8 29 6v27q-14-3-24-11t-23-5q-12-2-18-13t17-14"/>
+  <ellipse cx="86" cy="77" rx="5.2" ry="3.2" fill="url(#lake-wash)"/>
+  <ellipse cx="101.5" cy="78" rx="4.4" ry="3.1" fill="url(#lake-wash)"/>
+  <ellipse cx="116" cy="72" rx="3.4" ry="2.2" fill="url(#lake-wash)"/>
   <path fill="url(#paper-grain)" d="M0 0h136v104H0z"/>
 
   <g fill="none" stroke="#94866a" stroke-opacity=".32" stroke-width=".22">
@@ -86,6 +104,13 @@
     <use href="#mountain" x="52" y="48" width="6" height="4.5"/>
   </g>
 
+  <g opacity=".45">
+    <use href="#pass-gate" x="53" y="43" width="4" height="3.6"/>
+    <use href="#pass-gate" x="35" y="53" width="4" height="3.6"/>
+    <use href="#pass-gate" x="75" y="60" width="4" height="3.6"/>
+    <use href="#pass-gate" x="96" y="63" width="4" height="3.6"/>
+  </g>
+
   <g opacity=".5">
     <use href="#tree" x="7" y="61" width="2.5" height="4"/>
     <use href="#tree" x="11" y="64" width="2.5" height="4"/>
@@ -126,7 +151,7 @@
     <path d="M104 76q8-4 12-2t12 8l8 2" stroke="#809494" stroke-opacity=".53" stroke-width=".8"/>
   </g>
 
-  <g fill="none" stroke="#746e59" stroke-linecap="round" opacity=".3">
+  <g fill="none" stroke="#746e59" stroke-linecap="round" opacity=".32">
     <path d="M24 12q14 3 26 0t24-2 25 2" stroke="#5f5542" stroke-width=".34" stroke-dasharray="1.2 .7"/>
     <path d="M31 12.2v-.8m7 1v-.8m8 0v-.8m9-1v-.8m9-.2v-.8m9 .2v-.8m9 .6v-.8" stroke="#5f5542" stroke-width=".24"/>
     <path d="M3 20q8 2 14-1M7 47q7-4 12-3M20 71q5-4 10-4M37 93q7 4 14 2M72 32q8-5 15-3M97 22q8 2 15-1M113 33q5 1 9-2M120 79q5 4 10 4" stroke-width=".29"/>
@@ -134,7 +159,7 @@
     <path d="m8 23 2-1m11 49 2-1m30 23 2 1m63-62 2-1" stroke-width=".6"/>
   </g>
 
-  <g fill="#766c53" fill-opacity=".55" font-family="serif" text-anchor="middle" letter-spacing=".7">
+  <g fill="#766c53" fill-opacity=".58" font-family="serif" text-anchor="middle" letter-spacing=".7">
     <text x="13" y="19" font-size="2.4">凉州</text>
     <text x="36" y="27" font-size="2.4">并冀</text>
     <text x="60" y="26" font-size="2.4">幽州</text>
@@ -146,11 +171,12 @@
     <text x="34" y="73" font-size="2.2">益州</text>
   </g>
 
-  <g fill="none" stroke="#826f4f" opacity=".3" stroke-width=".38">
-    <path d="M2 2h5m-5 0v5M134 2h-5m5 0v5M2 102h5m-5 0v-5M134 102h-5m5 0v-5"/>
+  <g fill="none" stroke="#826f4f" opacity=".28" stroke-width=".32">
+    <rect x="1.2" y="1.2" width="133.6" height="101.6" stroke-opacity=".55" stroke-width=".22"/>
+    <path d="M2 2h5m-5 0v5M134 2h-5m5 0v5M2 102h5m-5 0v-5M134 102h-5m5 0v-5" stroke-width=".4"/>
   </g>
-  <g transform="translate(124 89)" opacity=".25">
-    <rect width="7.2" height="7.2" rx=".6" fill="none" stroke="#9d3f2e" stroke-width=".42"/>
+  <g transform="translate(124 89)" opacity=".28">
+    <rect width="7.2" height="7.2" rx=".6" fill="#9d3f2e" fill-opacity=".06" stroke="#9d3f2e" stroke-width=".42"/>
     <text x="3.6" y="3.2" fill="#9d3f2e" font-family="serif" font-size="2.3" text-anchor="middle">群雄</text>
     <text x="3.6" y="6" fill="#9d3f2e" font-family="serif" font-size="2.3" text-anchor="middle">舆图</text>
   </g>

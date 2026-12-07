@@ -650,10 +650,10 @@ describe('world map interactions', () => {
     const state = createGameState('three-kingdoms-214', 'cao-wei', 958);
     const ownedCities = CITIES.filter((definition) => state.cities[definition.id].owner === state.playerFaction).slice(0, 4);
     expect(ownedCities).toHaveLength(4);
-    Object.assign(state.cities[ownedCities[0].id], { troops: 2999, order: 39, fort: 1 });
-    Object.assign(state.cities[ownedCities[1].id], { troops: 3000, order: 39.6, fort: 2 });
-    Object.assign(state.cities[ownedCities[2].id], { troops: 10000, order: 40, fort: 5 });
-    Object.assign(state.cities[ownedCities[3].id], { troops: 10001, order: 70, fort: 7 });
+    Object.assign(state.cities[ownedCities[0].id], { troops: 2999, order: 39, fort: 1, prosperity: 54 });
+    Object.assign(state.cities[ownedCities[1].id], { troops: 3000, order: 39.6, fort: 2, prosperity: 55 });
+    Object.assign(state.cities[ownedCities[2].id], { troops: 10000, order: 40, fort: 5, prosperity: 80 });
+    Object.assign(state.cities[ownedCities[3].id], { troops: 10001, order: 70, fort: 7, prosperity: 86, specialty: 'granary' });
     const onSelect = vi.fn();
     host = document.createElement('div');
     document.body.append(host);
@@ -732,6 +732,24 @@ describe('world map interactions', () => {
     expect(cityLabel(ownedCities[0].id)).toContain('城防 1 级（低档）');
     expect(cityLabel(ownedCities[1].id)).toContain('城防 2 级（中档）');
     expect(cityLabel(ownedCities[2].id)).toContain('城防 5 级（高档）');
+
+    await chooseOverlay('prosperity');
+    expect(cityClass(ownedCities[0].id).contains('map-overlay-prosperity-low')).toBe(true);
+    expect(cityClass(ownedCities[1].id).contains('map-overlay-prosperity-medium')).toBe(true);
+    expect(cityClass(ownedCities[2].id).contains('map-overlay-prosperity-high')).toBe(true);
+    expect(markerRadius(ownedCities[0].id)).toBeCloseTo(expectedRadius('low', ownedCities[0].id));
+    expect(markerRadius(ownedCities[1].id)).toBeCloseTo(expectedRadius('medium', ownedCities[1].id));
+    expect(markerRadius(ownedCities[2].id)).toBeCloseTo(expectedRadius('high', ownedCities[2].id));
+    expect(host.querySelector('.map-legend')?.textContent).toContain('0 至 54%');
+    expect(host.querySelector('.map-legend')?.textContent).toContain('55 至 79%');
+    expect(host.querySelector('.map-legend')?.textContent).toContain('80%及以上');
+    expect(overlayDescription()).toContain('繁荣图层');
+    expect(cityLabel(ownedCities[0].id)).toContain('繁荣 54%（低档）');
+    expect(cityLabel(ownedCities[1].id)).toContain('繁荣 55%（中档）');
+    expect(cityLabel(ownedCities[2].id)).toContain('繁荣 80%（高档）');
+    expect(cityLabel(ownedCities[3].id)).toContain('督府 军屯大仓');
+    expect(host.querySelector(`#map-city-${ownedCities[3].id} .specialty-ring`)).not.toBeNull();
+    expect(host.querySelector(`#map-city-${ownedCities[3].id} .metropolis-ring`)).not.toBeNull();
 
     expect(host.querySelector(`#map-city-${state.selectedCityId}`)?.getAttribute('aria-pressed')).toBe('true');
     expect(onSelect).not.toHaveBeenCalled();
@@ -1291,5 +1309,28 @@ describe('world map interactions', () => {
     const tooltip = host.querySelector('.map-city-tooltip')!;
     expect(tooltip.textContent).toContain('士气78');
     expect(tooltip.textContent).toContain('曹操');
+  });
+
+  it('displays city prosperity and PUK specialty markers in tooltips and city nodes', async () => {
+    const state = createGameState('three-kingdoms-214', 'cao-wei', 926);
+    state.cities.xuchang.prosperity = 88;
+    state.cities.xuchang.specialty = 'mint';
+
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+    await act(async () => root!.render(createElement(WorldMap, { state, onSelect: vi.fn() })));
+
+    expect(host.querySelector('#map-city-xuchang .specialty-ring')).not.toBeNull();
+    expect(host.querySelector('#map-city-xuchang .metropolis-ring')).not.toBeNull();
+
+    const target = host.querySelector<SVGGElement>('#map-city-xuchang')!;
+    const hover = new MouseEvent('pointerover', { bubbles: true, clientX: 90, clientY: 60 });
+    Object.defineProperty(hover, 'pointerType', { value: 'mouse' });
+    await act(async () => target.dispatchEvent(hover));
+
+    const tooltip = host.querySelector('.map-city-tooltip')!;
+    expect(tooltip.textContent).toContain('88%');
+    expect(tooltip.textContent).toContain('督府大商铸币局');
   });
 });

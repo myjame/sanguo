@@ -393,7 +393,11 @@ describe('interface text sizes', () => {
     expect(stylesheet).toContain('.map-overlay-control select { width: 104px; min-height: 44px;');
     expect(stylesheet).toContain('.legend-dot:is(.overlay-troops-low, .overlay-order-low, .overlay-fort-low) { width: 5px; height: 5px; }');
     expect(stylesheet).toContain('.legend-dot:is(.overlay-troops-high, .overlay-order-high, .overlay-fort-high) { width: 9px; height: 9px; }');
-    for (const mode of ['troops', 'order', 'fort']) {
+    expect(stylesheet).toContain('.legend-dot.overlay-prosperity-low { width: 5px; height: 5px; }');
+    expect(stylesheet).toContain('.legend-dot.overlay-prosperity-high { width: 9px; height: 9px; }');
+    expect(stylesheet).toContain('.specialty-ring');
+    expect(stylesheet).toContain('.metropolis-ring');
+    for (const mode of ['troops', 'order', 'fort', 'prosperity']) {
       for (const tier of ['low', 'medium', 'high']) {
         expect(stylesheet).toContain(`.legend-dot.overlay-${mode}-${tier}`);
         expect(stylesheet).toContain(`.map-city.map-overlay-${mode}-${tier} .city-dot`);

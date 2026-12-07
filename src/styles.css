@@ -1651,3 +1651,12 @@ html.large-text :is(.city-specialty-badge b, .specialty-section-head h3, .specia
 .high-contrast :is(.diplomacy-subnote, .debate-card-field, .share-code-head small) { color: #e3ddcf; }
 .high-contrast :is(.share-code-row input, .automation-share-line input, .diplomacy-ransom-row select, .debate-setup-row select, .debate-card-field select) { border-color: rgba(255,248,232,.48); color: #fff5dc; }
 html.large-text :is(.diplomacy-subnote, .debate-card-field, .debate-card-field select, .share-code-head b, .share-code-head small, .share-code-row input, .automation-share-line input) { font-size: max(12px, 1em); }
+
+/* v0.5.0: Ink-wash prosperity data layer & PUK specialty city rings */
+.legend-dot.overlay-prosperity-low, .map-city.map-overlay-prosperity-low .city-dot { background: #8f7e67; fill: #8f7e67; }
+.legend-dot.overlay-prosperity-medium, .map-city.map-overlay-prosperity-medium .city-dot { background: #b58d46; fill: #b58d46; }
+.legend-dot.overlay-prosperity-high, .map-city.map-overlay-prosperity-high .city-dot { background: #48795f; fill: #48795f; }
+.legend-dot.overlay-prosperity-low { width: 5px; height: 5px; }
+.legend-dot.overlay-prosperity-high { width: 9px; height: 9px; }
+.specialty-ring, .metropolis-ring { pointer-events: none; }
+.high-contrast .specialty-ring { stroke: #f2d58f; stroke-width: .52; }

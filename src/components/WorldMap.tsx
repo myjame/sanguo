@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent } from 'react';
 import { CITIES, FACTIONS, SCENARIOS, type CityDefinition } from '../data/content';
 import { getGeneral, MAX_SIEGE_PRESSURE } from '../engine/engine';
-import { SEASONS, type CityState, type GameState } from '../engine/types';
+import { CITY_SPECIALTIES, SEASONS, type CityState, type GameState } from '../engine/types';
 import campaignMap from '../assets/strategic-map.svg';
 import { isMapFocusVisible, MAP_HEIGHT, MAP_WIDTH, MAX_MAP_ZOOM, MIN_MAP_ZOOM, projectCity, useMapCamera, type MapFocusPlacement } from './map-camera';
 import { MapCityMenu, type MapCityAction, type MapCityMenuAnchor, type MapCityOrder, type MapCityOrders, type MapSecondaryOrders } from './MapCityMenu';
@@ -55,6 +55,7 @@ const MAP_DATA_LAYERS = {
   troops: defineMapDataLayer('兵力', ' 人', 3_000, 10_000),
   order: defineMapDataLayer('民心', '', 40, 70),
   fort: defineMapDataLayer('城防', ' 级', 2, 5),
+  prosperity: defineMapDataLayer('繁荣', '%', 55, 80),
 };
 type MapOverlayMode = 'faction' | keyof typeof MAP_DATA_LAYERS;
 const FACTION_OVERLAY_DESCRIPTION = '势力图层按归属着色，图例分为我方、其他势力和中立。';
@@ -181,7 +182,9 @@ function CityMapTooltip({ state, hover, onDismiss }: {
       <div><dt>士气</dt><dd>{Math.round(city.morale)}</dd></div>
       <div><dt>民心</dt><dd>{Math.round(city.order)}</dd></div>
       <div><dt>城防</dt><dd>{city.fort} 级</dd></div>
+      <div><dt>繁荣</dt><dd>{Math.round(city.prosperity)}%</dd></div>
       <div><dt>太守</dt><dd>{governorName}</dd></div>
+      {city.specialty && <div><dt>督府</dt><dd>{CITY_SPECIALTIES[city.specialty].name}</dd></div>}
       {city.siege > 0 && <div className="map-city-tooltip-siege"><dt>围城压力</dt><dd>{city.siege}/{MAX_SIEGE_PRESSURE}</dd></div>}
     </dl>
   </div>;
@@ -240,7 +243,9 @@ function areWorldMapPropsEqual(previous: WorldMapProps, next: WorldMapProps) {
       && previousCity.troops === nextCity.troops
       && previousCity.order === nextCity.order
       && previousCity.fort === nextCity.fort
-      && previousCity.siege === nextCity.siege;
+      && previousCity.siege === nextCity.siege
+      && previousCity.prosperity === nextCity.prosperity
+      && previousCity.specialty === nextCity.specialty;
   });
 }
 
@@ -331,7 +336,7 @@ const MapRoadLayer = memo(function MapRoadLayer({ selectedCityId, cityOrders }: 
   );
 }, (previous, next) => previous.selectedCityId === next.selectedCityId && areMapOrdersEqual(previous.cityOrders, next.cityOrders));
 
-type MapCityMarkerProps = Pick<CityState, 'owner' | 'troops' | 'order' | 'fort' | 'siege'> & {
+type MapCityMarkerProps = Pick<CityState, 'owner' | 'troops' | 'order' | 'fort' | 'siege' | 'prosperity' | 'specialty'> & {
   definition: CityDefinition;
   selected: boolean;
   isFocused: boolean;
@@ -356,6 +361,8 @@ const MapCityMarker = memo(function MapCityMarker({
   order,
   fort,
   siege,
+  prosperity,
+  specialty,
   selected,
   isFocused,
   isNeighborCity,
@@ -376,12 +383,14 @@ const MapCityMarker = memo(function MapCityMarker({
   const faction = owner ? FACTIONS_BY_ID.get(owner) : undefined;
   const troopCount = Math.round(troops).toLocaleString();
   const siegeDescription = siege > 0 ? `，围城压力 ${siege}/${MAX_SIEGE_PRESSURE}` : '';
-  const overlayStyle = getCityOverlayStyle(overlayMode, { troops, order, fort }, selected);
+  const overlayStyle = getCityOverlayStyle(overlayMode, { troops, order, fort, prosperity }, selected);
   const tierSuffix = overlayStyle.tierName ? `（${overlayStyle.tierName}）` : '';
   const cityIntelligence = [
     `驻军 ${troopCount} 人${overlayMode === 'troops' ? tierSuffix : ''}`,
     `民心 ${Math.round(order)}${overlayMode === 'order' ? tierSuffix : ''}`,
     `城防 ${fort} 级${overlayMode === 'fort' ? tierSuffix : ''}`,
+    ...(overlayMode === 'prosperity' ? [`繁荣 ${Math.round(prosperity)}%${tierSuffix}`] : []),
+    ...(specialty ? [`督府 ${CITY_SPECIALTIES[specialty].name}`] : []),
   ].join('，');
   const selectCity = () => onSelectCity(id);
   const moveFocus = (event: ReactKeyboardEvent<SVGGElement>) => {
@@ -441,11 +450,13 @@ const MapCityMarker = memo(function MapCityMarker({
       <circle className="city-halo" r={selected ? 3.6 : 2.8} fill={faction?.color ?? '#8a8376'} opacity={selected ? '.28' : '.15'} />
       {isNeighborCity && <circle className="neighbor-ring" r="2.2" fill="none" stroke="#a35b27" strokeWidth=".45" strokeDasharray=".45 .4" />}
       {isObjective && <circle className="objective-ring" r="2.55" fill="none" stroke="#a35b27" strokeWidth=".38" strokeDasharray=".55 .38" />}
+      {specialty && <circle className="specialty-ring" r={overlayStyle.markerRadius + 0.62} fill="none" stroke="#c89e4b" strokeWidth=".34" strokeDasharray=".72 .25" />}
       {fort >= 4 && <circle className="fort-ring" r={overlayStyle.markerRadius + 0.45} fill="none" stroke="#4a4233" strokeWidth=".26" strokeDasharray=".42 .28" />}
       {siege > 0 && <circle className="siege-ring" r={overlayStyle.markerRadius + 0.72} fill="none" stroke="#a83b28" strokeWidth=".36" />}
       {isOwned && order < 60 && <circle className="low-order-ring" r={overlayStyle.markerRadius + 0.45} fill="none" stroke="#c8852b" strokeWidth=".3" strokeDasharray=".35 .28" />}
       <circle className="city-shadow" r={overlayStyle.markerRadius} cy=".42" fill="#201e19" opacity=".32" />
       <circle className="city-dot" r={overlayStyle.markerRadius} fill={faction?.color ?? '#7b7569'} stroke={isOwned ? '#fff5d7' : '#3e3930'} strokeWidth={selected ? '.65' : '.45'} />
+      {prosperity >= 85 && <circle className="metropolis-ring" r={overlayStyle.markerRadius * 0.62} fill="none" stroke="#2f2518" strokeWidth=".18" opacity=".55" />}
       {owner && <circle r=".42" cy="-.05" fill="#fff6df" opacity=".88" />}
       <text className={`map-city-name ${selected ? 'name-selected' : ''}`} x={CITY_LABEL_OFFSETS_X.get(id) ?? 0} y="-2.25" textAnchor="middle">{name}</text>
       {showTroopLabels && <text className="map-city-troops" y="3.65" textAnchor="middle">{troops >= 10000 ? `${(troops / 10000).toFixed(1)}万` : troopCount}</text>}
@@ -489,7 +500,7 @@ const MapScene = memo(function MapScene({
       <MapRoadLayer selectedCityId={selectedCityId} cityOrders={cityOrders} />
       {CITIES.map((definition) => {
         const id = definition.id;
-        const { owner, troops, order, fort, siege } = cities[id];
+        const { owner, troops, order, fort, siege, prosperity, specialty } = cities[id];
         return <MapCityMarker
           key={id}
           definition={definition}
@@ -498,6 +509,8 @@ const MapScene = memo(function MapScene({
           order={order}
           fort={fort}
           siege={siege}
+          prosperity={prosperity}
+          specialty={specialty}
           selected={id === selectedCityId}
           isFocused={id === focusedCityId}
           isNeighborCity={neighboringCityIds.has(id)}
