@@ -4,7 +4,7 @@ import { HISTORICAL_EVENT_PROFILES_BY_ID, HISTORICAL_EVENT_PROFILES_BY_TITLE } f
 import {
   applyCommandToDraft, createGameState, estimatePersuadeSuccess, estimateStratagemSuccess, executeCommand, getAIConstructionPlan, getAvailableCommanders,
   getAvailableGeneralCandidates, getAvailableGeneralCount, getAvailableGenerals, getCityDefinition, getCityIncome, getCityIncomeWithGovernor, getCityOrderEfficiency, getDiplomacyAcceptanceChance, getFactionEconomy,
-  getCapturedPrisoners, getFactionPower, getGeneral, getGeneralRecruitmentBlockReason, getOwnedCities, getRecruitablePrisoners, getRecruitTroopCost, getScenarioObjectiveProgress,
+  getCapturedPrisoners, getDefenderFormation, getFactionPower, getFormationModifiers, getFormationOutfittingCost, getGeneral, getGeneralRecruitmentBlockReason, getOwnedCities, getRecruitablePrisoners, getRecruitTroopCost, getScenarioObjectiveProgress,
   getSeasonalGrainPrice, getTradeQuote, isTreatyProtected, simulateCommands,
 } from './engine';
 import { exportSave, parseImportedSave, validateSave } from './storage';
@@ -2584,5 +2584,68 @@ describe('strategy engine', () => {
     const renowned = executeCommand(weakened.state, { type: 'CHEAT', effect: 'add-renown', amount: 100 });
     expect(renowned.error).toBeUndefined();
     expect(renowned.state.factions['cao-wei'].renown).toBe(weakened.state.factions['cao-wei'].renown + 100);
+  });
+
+  it('applies SAN11 5-unit formation counters, outfitting costs, siege pressure bonus, duel stances and battlefield tactics', () => {
+    expect(getFormationModifiers('spear', 'cavalry', 'plain', false).counterRelation).toBe('advantage');
+    expect(getFormationModifiers('cavalry', 'halberd', 'plain', false).counterRelation).toBe('advantage');
+    expect(getFormationModifiers('halberd', 'spear', 'mountain', true)).toMatchObject({
+      counterRelation: 'advantage',
+      damageTaken: 0.9,
+    });
+    expect(getFormationModifiers('spear', 'halberd', 'plain', false).counterRelation).toBe('disadvantage');
+
+    const state = start('three-kingdoms-214', 'sun-wu');
+    state.selectedCityId = 'lujiang';
+    state.cities.lujiang.troops = 5000;
+    state.cities.lujiang.buildings.barracks = 2;
+    state.cities.shouchun.troops = 2000;
+    state.cities.shouchun.fort = 3;
+    state.factions['sun-wu'].gold = 500;
+    expect(getDefenderFormation(state, 'shouchun', '')).toBe('crossbow');
+
+    const cost = getFormationOutfittingCost(state, 'lujiang', 'siege');
+    expect(cost).toBe(Math.round(110 * 0.8));
+
+    const poor = structuredClone(state);
+    poor.factions['sun-wu'].gold = cost - 1;
+    expect(executeCommand(poor, {
+      type: 'START_ATTACK', fromId: 'lujiang', toId: 'shouchun', amount: 3000,
+      commanderId: commander(poor), formation: 'siege',
+    }).error).toContain('金钱不足');
+
+    const started = executeCommand(state, {
+      type: 'START_ATTACK', fromId: 'lujiang', toId: 'shouchun', amount: 3000,
+      commanderId: commander(state), formation: 'siege',
+    });
+    expect(started.error).toBeUndefined();
+    expect(started.state.factions['sun-wu'].gold).toBe(500 - cost);
+    expect(started.state.battle?.attacker.formation).toBe('siege');
+    expect(started.state.battle?.defender.formation).toBe('crossbow');
+
+    const tacticResult = executeCommand(started.state, { type: 'BATTLE_TACTIC' });
+    expect(tacticResult.error).toBeUndefined();
+    expect(tacticResult.state.battle?.tacticUsed).toBe(true);
+    expect(tacticResult.state.battle?.defender.troops).toBeLessThan(2000);
+    expect(tacticResult.state.battle?.logs[0]).toContain('水计决堤');
+    expect(executeCommand(tacticResult.state, { type: 'BATTLE_TACTIC' }).error).toContain('已经施展');
+
+    const duelResult = executeCommand(tacticResult.state, { type: 'BATTLE_DUEL', stance: 'power' });
+    expect(duelResult.error).toBeUndefined();
+    expect(duelResult.state.battle?.duelUsed).toBe(true);
+    expect(duelResult.state.battle?.logs[0]).toContain('全力一击');
+
+    const defeatedSiege = executeCommand(started.state, { type: 'BATTLE_AUTO_RESOLVE' });
+    // Even if shouchun holds out under heavy garrison, siege weapon adds +2 siege pressure.
+    const hardSiege = structuredClone(state);
+    hardSiege.cities.shouchun.troops = 18000;
+    hardSiege.cities.shouchun.fort = 4;
+    const hardStarted = executeCommand(hardSiege, {
+      type: 'START_ATTACK', fromId: 'lujiang', toId: 'shouchun', amount: 1500,
+      commanderId: commander(hardSiege), formation: 'siege', mode: 'auto',
+    });
+    expect(hardStarted.error).toBeUndefined();
+    expect(hardStarted.state.cities.shouchun.siege).toBe(2);
+    expect(defeatedSiege.error).toBeUndefined();
   });
 });

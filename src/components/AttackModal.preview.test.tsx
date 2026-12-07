@@ -119,4 +119,24 @@ describe('attack planning shortcuts and assessment', () => {
     expect(dispatch).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
   });
+
+  it('supports selecting specialized SAN11 formations and includes them in preview and attack dispatch', async () => {
+    const state = campaign();
+    const simulate = vi.spyOn(attackPreview, 'previewAttack');
+    const { dispatch, close } = await mount(state);
+
+    const spearCard = [...host!.querySelectorAll<HTMLButtonElement>('.formation-card')]
+      .find((card) => card.textContent?.includes('精锐枪兵'))!;
+    await act(async () => spearCard.click());
+    expect(spearCard.getAttribute('aria-pressed')).toBe('true');
+
+    await act(async () => button('试算当前出征').click());
+    expect(simulate).toHaveBeenCalledWith(state, expect.objectContaining({ formation: 'spear' }));
+
+    await act(async () => button('出征迎敌').click());
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'START_ATTACK', fromId: 'lujiang', toId: 'shouchun', formation: 'spear',
+    }));
+    expect(close).toHaveBeenCalledTimes(1);
+  });
 });

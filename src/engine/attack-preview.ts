@@ -1,12 +1,13 @@
 import type { FactionId } from '../data/content';
 import { executeCommand } from './engine';
-import type { GameState } from './types';
+import type { GameState, UnitFormation } from './types';
 
 export interface AttackPreviewInput {
   fromId: string;
   toId: string;
   amount: number;
   commanderId: string;
+  formation?: UnitFormation;
 }
 
 export interface AttackPreview {
@@ -36,6 +37,7 @@ export function previewAttack(state: GameState, input: AttackPreviewInput): Atta
   const simulation = executeCommand(state, {
     type: 'START_ATTACK', fromId: input.fromId, toId: input.toId,
     amount: input.amount, commanderId: input.commanderId, mode: 'auto',
+    ...(input.formation && input.formation !== 'standard' ? { formation: input.formation } : {}),
   });
   if (simulation.error) return { error: simulation.error };
 

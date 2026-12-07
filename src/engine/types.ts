@@ -5,6 +5,8 @@ export type GamePhase = 'planning' | 'battle' | 'ended';
 export type GameDifficulty = 'story' | 'standard' | 'veteran';
 export type GameOutcome = 'victory' | 'defeat' | null;
 export type Order = 'charge' | 'hold' | 'flank' | 'rally';
+export type UnitFormation = 'standard' | 'spear' | 'halberd' | 'cavalry' | 'crossbow' | 'siege';
+export type DuelStance = 'power' | 'swift' | 'feint';
 export type CityBuilding = 'farm' | 'market' | 'barracks' | 'wall' | 'academy';
 export type SiegePressure = 0 | 1 | 2 | 3;
 export type Treaty = 'alliance' | 'ceasefire';
@@ -55,6 +57,8 @@ export interface BattleSide {
   skillBoost: number;
   /** Optional for battle saves created before rally recovery was added. */
   rallyCooldown?: number;
+  /** Optional specialized SAN11 unit formation chosen for battle. */
+  formation?: UnitFormation;
 }
 export interface BattleState {
   id: string;
@@ -72,6 +76,8 @@ export interface BattleState {
   logs: string[];
   /** Optional for battle saves created before commander duels were added. */
   duelUsed?: boolean;
+  /** Optional for battle saves created before battlefield tactics were added. */
+  tacticUsed?: boolean;
 }
 export interface GameLogEntry {
   id: string;
@@ -149,13 +155,14 @@ export type GameCommand =
   | { type: 'PERSUADE_PRISONER'; generalId: string }
   | { type: 'RELEASE_PRISONER'; generalId: string }
   | { type: 'MOVE_TROOPS'; fromId: string; toId: string; amount: number }
-  | { type: 'START_ATTACK'; fromId: string; toId: string; amount: number; commanderId: string; mode?: 'manual' | 'auto' }
+  | { type: 'START_ATTACK'; fromId: string; toId: string; amount: number; commanderId: string; mode?: 'manual' | 'auto'; formation?: UnitFormation }
   | { type: 'APPOINT_GOVERNOR'; cityId: string; generalId: string | null }
   | { type: 'DIPLOMACY'; target: FactionId; offer: 'improve' | 'alliance' | 'ceasefire' | 'break' }
   | { type: 'RESEARCH_TECH'; branch: 'logistics' | 'warfare' | 'administration' }
   | { type: 'BATTLE_ORDER'; order: Order }
   | { type: 'BATTLE_SKILL' }
-  | { type: 'BATTLE_DUEL' }
+  | { type: 'BATTLE_DUEL'; stance?: DuelStance }
+  | { type: 'BATTLE_TACTIC' }
   | { type: 'BATTLE_PAUSE' }
   | { type: 'BATTLE_SPEED' }
   | { type: 'BATTLE_TICK' }
@@ -197,3 +204,16 @@ export const STRATAGEM_COSTS: Record<StratagemKind, { gold: number; name: string
   raid: { gold: 180, name: '夜袭扰粮', description: '挫伤敌军士气、消耗敌方粮草并加剧围城。' },
 };
 export const GENERAL_ARCHETYPES: Archetype[] = ['warlord', 'warrior', 'strategist', 'governor', 'cavalry', 'naval'];
+export const UNIT_FORMATIONS: Record<UnitFormation, { name: string; glyph: string; baseGold: number; summary: string }> = {
+  standard: { name: '常备正兵', glyph: '兵', baseGold: 0, summary: '均衡列阵，无额外整备花费。' },
+  spear: { name: '精锐枪兵', glyph: '枪', baseGold: 60, summary: '螺旋突刺：克制骑兵 +18%，平原战力 +6%。' },
+  halberd: { name: '重甲戟兵', glyph: '戟', baseGold: 70, summary: '大盾横扫：克制枪兵 +18%，所受兵损 −10%，山地关隘 +8%。' },
+  cavalry: { name: '西凉铁骑', glyph: '骑', baseGold: 90, summary: '突击奔袭：克制戟兵 +18%，平原战力 +12%（山地江河 −10%）。' },
+  crossbow: { name: '元戎强弩', glyph: '弩', baseGold: 80, summary: '齐射楼船：远程战力 +12%，江河沿海再 +12%。' },
+  siege: { name: '冲车井阑', glyph: '械', baseGold: 110, summary: '攻城破垣：攻城战力 +22%，攻城受挫额外施加围城压力（野战 −12%）。' },
+};
+export const DUEL_STANCES: Record<DuelStance, { name: string; summary: string }> = {
+  power: { name: '全力一击', summary: '以力破巧，克制疾风连刺。' },
+  swift: { name: '疾风连刺', summary: '快攻抢先，克制诱敌伪退。' },
+  feint: { name: '诱敌伪退', summary: '虚招反制，克制全力一击。' },
+};

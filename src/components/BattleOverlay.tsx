@@ -1,7 +1,10 @@
 import { memo, useEffect, useId, useRef, useState } from 'react';
 import { CITY_BY_ID, type Terrain } from '../data/content';
-import { getFaction, getGeneral, getSiegeDefenseMultiplier, getSiegePressureMultiplier, MAX_SIEGE_PRESSURE } from '../engine/engine';
-import type { BattleSide, GameState, Order } from '../engine/types';
+import {
+  getBattlefieldTacticInfo, getFaction, getFormationModifiers, getGeneral, getSiegeDefenseMultiplier,
+  getSiegePressureMultiplier, MAX_SIEGE_PRESSURE,
+} from '../engine/engine';
+import { DUEL_STANCES, UNIT_FORMATIONS, type BattleSide, type DuelStance, type GameState, type Order } from '../engine/types';
 import { useDialogFocus } from './ModalFrame';
 
 interface BattleOverlayProps { state: GameState; dispatch: (command: import('../engine/types').GameCommand) => void; reducedMotion: boolean }
@@ -61,6 +64,17 @@ const BattlefieldSummary = memo(function BattlefieldSummary({ terrain, isSiege, 
 
 function drawTerrainRelief(context: CanvasRenderingContext2D, width: number, height: number, terrain: Terrain) {
   if (terrain === 'mountain') {
+    context.fillStyle = 'rgba(54, 67, 56, .28)';
+    context.beginPath();
+    context.moveTo(0, height * .42);
+    context.lineTo(width * .24, height * .16);
+    context.lineTo(width * .52, height * .34);
+    context.lineTo(width * .72, height * .13);
+    context.lineTo(width, height * .35);
+    context.lineTo(width, height * .64);
+    context.lineTo(0, height * .64);
+    context.fill();
+
     context.fillStyle = 'rgba(85, 103, 86, .35)';
     context.beginPath();
     context.moveTo(0, height * .46);
@@ -242,7 +256,16 @@ function drawBattleBackground(
   drawTerrainRelief(context, width, height, terrain);
 
   if (!isSiege) return;
-  context.strokeStyle = 'rgba(52, 31, 25, .82)';
+  context.fillStyle = 'rgba(42, 28, 23, .55)';
+  context.fillRect(width * .79, height * .25, width * .08, height * .5);
+  context.fillStyle = 'rgba(65, 42, 31, .78)';
+  context.beginPath();
+  context.moveTo(width * .77, height * .25);
+  context.lineTo(width * .83, height * .16);
+  context.lineTo(width * .89, height * .25);
+  context.lineTo(width * .77, height * .25);
+  context.fill();
+  context.strokeStyle = 'rgba(52, 31, 25, .88)';
   context.lineWidth = 8;
   context.beginPath();
   context.moveTo(width * .83, height * .25);
@@ -328,6 +351,14 @@ function drawBattle(
     context.fillStyle = '#f4e8c5';
     context.font = 'bold 12px serif'; context.textAlign = 'center';
     context.fillText(side.order === 'charge' ? '攻' : side.order === 'hold' ? '守' : side.order === 'flank' ? '奇' : '整', bannerX, height * .21 + 23);
+    if (side.formation && side.formation !== 'standard') {
+      const subX = left ? bannerX + 20 : bannerX - 20;
+      context.fillStyle = 'rgba(32, 36, 35, .86)';
+      context.fillRect(subX - 8, height * .24, 16, 22);
+      context.fillStyle = '#e7cf96';
+      context.font = 'bold 10px serif';
+      context.fillText(UNIT_FORMATIONS[side.formation].glyph, subX, height * .24 + 15);
+    }
   };
   renderSide(battle.attacker, true, attackerColor);
   renderSide(battle.defender, false, defenderColor);
@@ -372,6 +403,7 @@ export function BattleOverlay({ state, dispatch, reducedMotion }: BattleOverlayP
   const orderHelpId = useId();
   const rallyHelpId = useId();
   const skillHelpId = useId();
+  const [duelStance, setDuelStance] = useState<'' | DuelStance>('');
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const backgroundCacheRef = useRef<BattleBackgroundCache | null>(null);
   const lastCanvasModeRef = useRef<{ battleId: string; reducedMotion: boolean } | null>(null);
@@ -453,7 +485,28 @@ export function BattleOverlay({ state, dispatch, reducedMotion }: BattleOverlayP
       : battle.attacker.troops <= 0 || battle.defender.troops <= 0
         ? '当前兵力不足，无法单挑。'
         : undefined;
-  const renderSide = (name: string, general: string, troops: number, morale: number, color: string, reverse = false) => {
+  const tactic = getBattlefieldTacticInfo(terrain);
+  const tacticBlockedReason = battle.tacticUsed
+    ? '本场战斗已施展过奇策。'
+    : !attackerGeneral
+      ? '偏将代行，无法施展战场奇策。'
+      : battle.attacker.troops <= 0 || battle.defender.troops <= 0
+        ? '当前兵力不足，无法施展奇策。'
+        : undefined;
+  const attackerFormation = battle.attacker.formation;
+  const defenderFormation = battle.defender.formation;
+  const formationCounter = attackerFormation
+    ? getFormationModifiers(attackerFormation, defenderFormation, terrain, battle.isSiege).counterRelation
+    : 'neutral';
+  const renderSide = (
+    name: string,
+    general: string,
+    troops: number,
+    morale: number,
+    color: string,
+    reverse = false,
+    formation?: BattleSide['formation'],
+  ) => {
     const initialTroops = reverse ? battle.originalDefender : battle.originalAttacker;
     const safeMorale = Math.max(0, Math.min(100, morale));
     const initialStrength = Math.max(0, Math.round(initialTroops));
@@ -465,7 +518,7 @@ export function BattleOverlay({ state, dispatch, reducedMotion }: BattleOverlayP
     const lossPercent = initialStrength > 0 ? Math.round(lostTroops / initialStrength * 1000) / 10 : 0;
     return (
       <div className={`battle-side ${reverse ? 'right' : ''} ${safeMorale <= 35 ? 'battle-side-low-morale' : ''}`}>
-        <div className="battle-side-head"><span className="faction-mark" style={{ background: color }} /> <div><b>{name}</b><small>{general}</small></div></div>
+        <div className="battle-side-head"><span className="faction-mark" style={{ background: color }} /> <div><b>{name}</b><small>{general}{formation ? ` · ${UNIT_FORMATIONS[formation].name}` : ''}</small></div></div>
         <strong>{formattedTroops} <small>人</small></strong>
         <p className="battle-casualties"><span>战损 {lostTroops.toLocaleString('zh-CN')} 人</span>{' '}<span>· {lossPercent.toLocaleString('zh-CN', { maximumFractionDigits: 1 })}%</span></p>
         <div
@@ -506,9 +559,9 @@ export function BattleOverlay({ state, dispatch, reducedMotion }: BattleOverlayP
           <div className="battle-status">{battle.paused ? '战场暂停' : `交锋第 ${battle.elapsedTicks} 刻`}<span className="pulse-dot" /></div>
         </header>
         <div className="battle-roster-line">
-          {renderSide(attackerName, attackerGeneral?.name ?? '无名主将', battle.attacker.troops, battle.attacker.morale, attackerFaction?.color ?? '#ad4f3c')}
-          <div className="battle-vs"><span>VS</span><i /> <small>{battle.isSiege ? '攻城战' : '野战'}</small></div>
-          {renderSide(defenderName, defenderGeneral?.name ?? (battle.defender.faction ? '守城主将' : '城防军'), battle.defender.troops, battle.defender.morale, defenderFaction?.color ?? (battle.defender.faction ? '#557e8e' : '#867a68'), true)}
+          {renderSide(attackerName, attackerGeneral?.name ?? '无名主将', battle.attacker.troops, battle.attacker.morale, attackerFaction?.color ?? '#ad4f3c', false, attackerFormation)}
+          <div className="battle-vs"><span>VS</span><i /> <small>{battle.isSiege ? '攻城战' : '野战'}</small>{formationCounter !== 'neutral' && <em className={`battle-counter-badge ${formationCounter === 'advantage' ? 'good' : 'bad'}`}>{formationCounter === 'advantage' ? '兵科克制' : '兵科受制'}</em>}</div>
+          {renderSide(defenderName, defenderGeneral?.name ?? (battle.defender.faction ? '守城主将' : '城防军'), battle.defender.troops, battle.defender.morale, defenderFaction?.color ?? (battle.defender.faction ? '#557e8e' : '#867a68'), true, defenderFormation)}
         </div>
         <canvas
           ref={canvasRef}
@@ -558,13 +611,34 @@ export function BattleOverlay({ state, dispatch, reducedMotion }: BattleOverlayP
             ><span aria-hidden="true">✦</span>{attackerGeneral
               ? `${attackerGeneral.skill}${battle.attacker.skillCooldown > 0 ? ` · 冷却 ${battle.attacker.skillCooldown}` : ''}`
               : '偏将无主将技'}</button>
+            <div className="battle-duel-group">
+              <select
+                className="battle-duel-stance"
+                aria-label="单挑架势"
+                value={duelStance}
+                disabled={Boolean(duelBlockedReason)}
+                onChange={(event) => setDuelStance(event.target.value as '' | DuelStance)}
+              >
+                <option value="">临机单挑</option>
+                {(Object.entries(DUEL_STANCES) as [DuelStance, (typeof DUEL_STANCES)[DuelStance]][]).map(([id, info]) => (
+                  <option key={id} value={id}>{info.name}</option>
+                ))}
+              </select>
+              <button
+                className="button button-ghost battle-duel-button"
+                onClick={() => dispatch(duelStance ? { type: 'BATTLE_DUEL', stance: duelStance } : { type: 'BATTLE_DUEL' })}
+                disabled={Boolean(duelBlockedReason)}
+                title={duelBlockedReason ?? `阵前单挑：${attackerGeneral?.name}（武 ${attackerGeneral?.stats.warfare}）对阵 ${defenderGeneral?.name}（武 ${defenderGeneral?.stats.warfare}）`}
+                aria-label={duelBlockedReason ? `主将单挑，${duelBlockedReason}` : `主将单挑，${attackerGeneral?.name}对阵${defenderGeneral?.name}`}
+              >{battle.duelUsed ? '已单挑' : '主将单挑'}</button>
+            </div>
             <button
-              className="button button-ghost battle-duel-button"
-              onClick={() => dispatch({ type: 'BATTLE_DUEL' })}
-              disabled={Boolean(duelBlockedReason)}
-              title={duelBlockedReason ?? `阵前单挑：${attackerGeneral?.name}（武 ${attackerGeneral?.stats.warfare}）对阵 ${defenderGeneral?.name}（武 ${defenderGeneral?.stats.warfare}）`}
-              aria-label={duelBlockedReason ? `主将单挑，${duelBlockedReason}` : `主将单挑，${attackerGeneral?.name}对阵${defenderGeneral?.name}`}
-            >{battle.duelUsed ? '已单挑' : '主将单挑'}</button>
+              className="button button-ghost battle-tactic-button"
+              onClick={() => dispatch({ type: 'BATTLE_TACTIC' })}
+              disabled={Boolean(tacticBlockedReason)}
+              title={tacticBlockedReason ?? tactic.description}
+              aria-label={tacticBlockedReason ? `${tactic.name}，${tacticBlockedReason}` : `发动战场奇策：${tactic.name}`}
+            >{battle.tacticUsed ? '奇策已用' : tactic.name}</button>
             <button className="button button-ghost" onClick={() => dispatch({ type: 'BATTLE_PAUSE' })}>{battle.paused ? '▶ 继续战斗' : 'Ⅱ 暂停'}</button>
             <button className="button button-ghost" onClick={() => dispatch({ type: 'BATTLE_SPEED' })}>{battle.speed}× 速度</button>
             <button className="button button-ghost" onClick={() => dispatch({ type: 'BATTLE_AUTO_RESOLVE' })}>快速结算</button>

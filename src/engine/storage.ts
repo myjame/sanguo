@@ -10,6 +10,7 @@ export const MAX_IMPORT_FILE_SIZE = 8 * 1024 * 1024;
 const SAVE_SLOTS = ['autosave', 'slot-1', 'slot-2', 'slot-3'] as const;
 const BUILDINGS = ['farm', 'market', 'barracks', 'wall', 'academy'] as const;
 const ORDERS = ['charge', 'hold', 'flank', 'rally'] as const;
+const FORMATIONS = ['standard', 'spear', 'halberd', 'cavalry', 'crossbow', 'siege'] as const;
 const HISTORICAL_EVENT_CHOICES = ['relief', 'mobilize', 'diplomacy'] as const;
 const TECHNOLOGY_BRANCHES = ['logistics', 'warfare', 'administration'] as const;
 const MAX_SAVE_IDENTIFIER_LENGTH = 128;
@@ -24,9 +25,9 @@ const FACTION_STATE_KEYS = ['id', 'gold', 'food', 'actionPoints', 'roster', 'rel
 const GENERAL_STATE_KEYS = ['id', 'faction', 'loyalty', 'injury', 'capturedBy', 'governorCityId', 'usedThisBattle', 'alive'];
 const BATTLE_STATE_KEYS = [
   'id', 'sourceCityId', 'targetCityId', 'attacker', 'defender', 'originalAttacker', 'originalDefender', 'elapsedTicks',
-  'isSiege', 'paused', 'speed', 'outcome', 'logs', 'duelUsed',
+  'isSiege', 'paused', 'speed', 'outcome', 'logs', 'duelUsed', 'tacticUsed',
 ];
-const BATTLE_SIDE_KEYS = ['faction', 'troops', 'morale', 'commanderId', 'order', 'skillCooldown', 'skillBoost', 'rallyCooldown'];
+const BATTLE_SIDE_KEYS = ['faction', 'troops', 'morale', 'commanderId', 'order', 'skillCooldown', 'skillBoost', 'rallyCooldown', 'formation'];
 const CITY_IDS = new Set(CITIES.map((city) => city.id));
 const GENERAL_IDS = new Set(GENERALS.map((general) => general.id));
 const isInteger = (value: unknown): value is number => Number.isInteger(value);
@@ -242,13 +243,15 @@ function isValidBattle(value: unknown, state: GameState) {
     && ORDERS.includes(side.order as typeof ORDERS[number])
     && isInteger(side.skillCooldown) && side.skillCooldown >= 0 && side.skillCooldown <= 38
     && isFiniteNumber(side.skillBoost) && side.skillBoost >= 0 && side.skillBoost <= 0.8
-    && (side.rallyCooldown === undefined || isFiniteNumber(side.rallyCooldown) && Number.isInteger(side.rallyCooldown) && side.rallyCooldown >= 0 && side.rallyCooldown <= 45);
+    && (side.rallyCooldown === undefined || isFiniteNumber(side.rallyCooldown) && Number.isInteger(side.rallyCooldown) && side.rallyCooldown >= 0 && side.rallyCooldown <= 45)
+    && (side.formation === undefined || FORMATIONS.includes(side.formation as typeof FORMATIONS[number]));
   return validSide(value.attacker) && validSide(value.defender)
     && isSafeInteger(value.originalAttacker) && value.originalAttacker > 0
     && isSafeInteger(value.originalDefender) && value.originalDefender >= 0
     && Number.isInteger(value.elapsedTicks) && Number(value.elapsedTicks) >= 0 && Number(value.elapsedTicks) <= 180
     && typeof value.isSiege === 'boolean' && typeof value.paused === 'boolean' && (value.speed === 1 || value.speed === 2)
     && (value.duelUsed === undefined || typeof value.duelUsed === 'boolean')
+    && (value.tacticUsed === undefined || typeof value.tacticUsed === 'boolean')
     && value.outcome === null && Array.isArray(value.logs) && value.logs.length <= 8
     && value.logs.every((line) => isBoundedString(line, MAX_SAVE_TEXT_LENGTH));
 }

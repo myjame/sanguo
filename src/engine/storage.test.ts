@@ -742,10 +742,22 @@ describe('versioned local saves', () => {
   it('validates optional battle duelUsed boolean while rejecting malformed values', () => {
     const validWithDuel = makeBattleSave();
     validWithDuel.battle!.duelUsed = true;
+    validWithDuel.battle!.tacticUsed = true;
+    validWithDuel.battle!.attacker.formation = 'spear';
+    validWithDuel.battle!.defender.formation = 'halberd';
     expect(validateSave(validWithDuel)).toBe(true);
+    expect(parseImportedSave(exportSave(validWithDuel))).toEqual(validWithDuel);
 
     const invalidDuel = makeBattleSave();
     (invalidDuel.battle as unknown as Record<string, unknown>).duelUsed = 'yes';
     expect(validateSave(invalidDuel)).toBe(false);
+
+    const invalidTactic = makeBattleSave();
+    (invalidTactic.battle as unknown as Record<string, unknown>).tacticUsed = 1;
+    expect(validateSave(invalidTactic)).toBe(false);
+
+    const invalidFormation = makeBattleSave();
+    (invalidFormation.battle!.attacker as unknown as Record<string, unknown>).formation = 'tank';
+    expect(validateSave(invalidFormation)).toBe(false);
   });
 });

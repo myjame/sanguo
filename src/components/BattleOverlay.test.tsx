@@ -465,4 +465,33 @@ describe('manual battle commander controls', () => {
     expect(usedButton.disabled).toBe(true);
     expect(usedButton.textContent).toBe('已单挑');
   });
+
+  it('supports duel stance selection and terrain-based battlefield tactics', async () => {
+    const state = battleState({ fromId: 'lujiang', toId: 'shouchun', targetOwner: 'cao-wei' });
+    state.battle!.attacker.formation = 'crossbow';
+    state.battle!.defender.formation = 'halberd';
+    const { context } = createTerrainCanvasContext();
+    const dispatch = await mount(state, context, false);
+
+    const stanceSelect = host!.querySelector<HTMLSelectElement>('.battle-duel-stance')!;
+    await act(async () => {
+      stanceSelect.value = 'swift';
+      stanceSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await act(async () => host!.querySelector<HTMLButtonElement>('.battle-duel-button')!.click());
+    expect(dispatch).toHaveBeenCalledWith({ type: 'BATTLE_DUEL', stance: 'swift' });
+
+    const tacticButton = host!.querySelector<HTMLButtonElement>('.battle-tactic-button')!;
+    expect(tacticButton.disabled).toBe(false);
+    expect(tacticButton.textContent).toBe('水计决堤');
+    await act(async () => tacticButton.click());
+    expect(dispatch).toHaveBeenCalledWith({ type: 'BATTLE_TACTIC' });
+
+    const usedTactic = structuredClone(state);
+    usedTactic.battle!.tacticUsed = true;
+    await act(async () => root!.render(createElement(BattleOverlay, { state: usedTactic, dispatch, reducedMotion: true })));
+    const disabledTactic = host!.querySelector<HTMLButtonElement>('.battle-tactic-button')!;
+    expect(disabledTactic.disabled).toBe(true);
+    expect(disabledTactic.textContent).toBe('奇策已用');
+  });
 });

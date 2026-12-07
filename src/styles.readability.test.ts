@@ -11,8 +11,9 @@ type NodeTestRuntime = typeof globalThis & {
 
 const runtime = globalThis as NodeTestRuntime;
 const stylesheet = runtime.process.getBuiltinModule('node:fs')
-  .readFileSync(`${runtime.process.cwd()}/src/styles.css`, 'utf8');
-const stylesheetLines = stylesheet.split(/\r?\n/);
+  .readFileSync(`${runtime.process.cwd()}/src/styles.css`, 'utf8')
+  .replace(/\r\n/g, '\n');
+const stylesheetLines = stylesheet.split('\n');
 const rootDeclarations = stylesheet.match(/^:root\s*\{([^}]*)}/m)?.[1];
 
 function colorForRule(selector: string) {

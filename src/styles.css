@@ -1576,3 +1576,30 @@ html.large-text .cheat-presets .button-small { font-size: max(12px, 1em); }
 .high-contrast :is(.almanac-head small, .trade-header small, .trade-card p) { color: #e3ddcf; }
 html.large-text :is(.overview-tabs button, .almanac-head b, .almanac-head small, .almanac-troops, .trade-header b, .trade-header small, .trade-header span, .trade-card b, .trade-card p, .automation-templates > span, .automation-templates .button-small) { font-size: max(12px, 1em); }
 @media (max-width: 600px) { .trade-actions { grid-template-columns: 1fr; } .trade-amounts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* v0.2.0: SAN11 5-unit formations, duel stances & battlefield tactics */
+.formation-choices { margin-top: 12px; border: 1px solid var(--line); padding: 10px; }
+.formation-choices legend { padding: 0 6px; color: #ccb888; font: 600 12px var(--serif); }
+.formation-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.formation-card { display: grid; align-content: start; gap: 4px; min-height: 44px; border: 1px solid var(--line); padding: 7px 8px; color: #dcd3be; background: #222725; text-align: left; }
+.formation-card:hover { border-color: rgba(207,176,112,.55); }
+.formation-card.formation-selected { border-color: #d3b46f; background: rgba(197,164,98,.14); }
+.formation-card > div { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
+.formation-card b { color: #ebd9ad; font: 600 11px var(--serif); }
+.formation-card span { color: #d5bb7c; font-size: 10px; white-space: nowrap; }
+.formation-card small { color: #b7b19f; font-size: 10px; line-height: 1.45; }
+.formation-card em { font-style: normal; font-size: 10px; font-weight: 600; }
+.formation-card .counter-good { color: #b7db9c; }
+.formation-card .counter-bad { color: #f0b594; }
+.formation-status { display: block; margin-top: 8px; color: #d6c59c; font-size: 11px; }
+.battle-duel-group { display: inline-flex; align-items: stretch; gap: 4px; }
+.battle-duel-stance { min-height: 44px; border: 1px solid var(--line); padding: 0 8px; color: #dcd4c0; background: #222725; font-size: 11px; }
+.battle-tactic-button { border-color: rgba(169,108,61,.55); color: #f0c99d; }
+.battle-counter-badge { display: inline-block; margin-top: 3px; padding: 1px 5px; border-radius: 3px; font-style: normal; font-size: 9px; font-weight: 600; }
+.battle-counter-badge.good { background: rgba(118,155,104,.22); color: #c8e6b4; }
+.battle-counter-badge.bad { background: rgba(189,88,68,.24); color: #f5bfb0; }
+.high-contrast .formation-card { border-color: rgba(255,248,232,.42); color: #fff5dc; }
+.high-contrast .formation-card small { color: #e2dccb; }
+.high-contrast .battle-duel-stance { border-color: rgba(255,248,232,.48); color: #fff5dc; background: #1d2220; }
+html.large-text :is(.formation-choices legend, .formation-card b, .formation-card span, .formation-card small, .formation-card em, .formation-status, .battle-duel-stance, .battle-tactic-button) { font-size: max(12px, 1em); }
+@media (max-width: 600px) { .formation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

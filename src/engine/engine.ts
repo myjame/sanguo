@@ -5,17 +5,18 @@ import {
   type FactionTemperament,
   type GeneralDefinition,
   type ScenarioDefinition,
+  type Terrain,
 } from '../data/content';
 import {
   DEFAULT_HISTORICAL_EVENT_PROFILE, HISTORICAL_EVENT_PROFILES_BY_ID,
   HISTORICAL_EVENT_PROFILES_BY_TITLE,
 } from '../data/historical-events';
 import {
-  ACTIONS_PER_TURN, BUILDING_COSTS, CHEAT_INCREMENT_LIMIT, CHEAT_STOCK_LIMIT, GENERAL_RECRUIT_COST, MAX_CITY_RECRUITMENT_TROOPS,
-  PATROL_COST, PERSUADE_PRISONER_COST, REWARD_GENERAL_COST, STRATAGEM_COSTS, TRADE_AMOUNT_LIMIT, TRAIN_TROOPS_COST, TROOP_RECRUIT_COST,
+  ACTIONS_PER_TURN, BUILDING_COSTS, CHEAT_INCREMENT_LIMIT, CHEAT_STOCK_LIMIT, DUEL_STANCES, GENERAL_RECRUIT_COST, MAX_CITY_RECRUITMENT_TROOPS,
+  PATROL_COST, PERSUADE_PRISONER_COST, REWARD_GENERAL_COST, STRATAGEM_COSTS, TRADE_AMOUNT_LIMIT, TRAIN_TROOPS_COST, TROOP_RECRUIT_COST, UNIT_FORMATIONS,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CityState, type CommandResult,
-  type FactionState, type GameCommand, type GameDifficulty, type GameLogEntry, type GameState, type HistoricalEventChoice,
-  type Order, type PendingHistoricalEvent, type StratagemKind,
+  type DuelStance, type FactionState, type GameCommand, type GameDifficulty, type GameLogEntry, type GameState, type HistoricalEventChoice,
+  type Order, type PendingHistoricalEvent, type StratagemKind, type UnitFormation,
 } from './types';
 
 const MAX_LOG = 90;
@@ -252,8 +253,85 @@ function resolveOffer(state: GameState, actorFaction: FactionId, target: Faction
   return undefined;
 }
 
-function prepareBattle(state: Readonly<GameState>, sourceId: string, targetId: string, amount: number, commanderId: string, attackerFaction: FactionId): BattleState | string {
+export function getDefenderFormation(state: Readonly<GameState>, targetCityId: string, commanderId: string): UnitFormation {
+  const terrain = CITY_BY_ID[targetCityId]?.terrain ?? 'plain';
+  const city = state.cities[targetCityId];
+  const general = commanderId ? GENERAL_BY_ID[commanderId] : undefined;
+  if (terrain === 'river' || terrain === 'coast' || general?.archetype === 'naval') return 'crossbow';
+  if (general?.archetype === 'cavalry' && terrain === 'plain') return 'cavalry';
+  if ((city?.fort ?? 0) >= 3 || terrain === 'mountain' || terrain === 'pass') return 'halberd';
+  if (general?.archetype === 'warrior') return 'spear';
+  return 'standard';
+}
+
+export function getFormationOutfittingCost(state: Readonly<GameState>, cityId: string, formation: UnitFormation = 'standard'): number {
+  if (formation === 'standard') return 0;
+  const baseGold = UNIT_FORMATIONS[formation]?.baseGold ?? 0;
+  const barracks = state.cities[cityId]?.buildings.barracks ?? 0;
+  const discount = Math.max(0.7, 1 - barracks * 0.1);
+  return Math.round(baseGold * discount);
+}
+
+const FORMATION_COUNTERS: Partial<Record<UnitFormation, UnitFormation>> = {
+  spear: 'cavalry',
+  cavalry: 'halberd',
+  halberd: 'spear',
+};
+
+export function getFormationModifiers(
+  formation: UnitFormation | undefined,
+  opponentFormation: UnitFormation | undefined,
+  terrain: Terrain,
+  isSiege: boolean,
+): { power: number; damageTaken: number; counterRelation: 'advantage' | 'disadvantage' | 'neutral' } {
+  if (!formation) return { power: 1, damageTaken: 1, counterRelation: 'neutral' };
+  let power = 1;
+  let damageTaken = 1;
+  let counterRelation: 'advantage' | 'disadvantage' | 'neutral' = 'neutral';
+  if (opponentFormation && FORMATION_COUNTERS[formation] === opponentFormation) {
+    power += 0.18;
+    counterRelation = 'advantage';
+  } else if (opponentFormation && FORMATION_COUNTERS[opponentFormation] === formation) {
+    power -= 0.08;
+    counterRelation = 'disadvantage';
+  }
+  if (formation === 'spear' && terrain === 'plain') power += 0.06;
+  else if (formation === 'halberd') {
+    damageTaken = 0.9;
+    if (terrain === 'mountain' || terrain === 'pass') power += 0.08;
+  } else if (formation === 'cavalry') {
+    if (terrain === 'plain') power += 0.12;
+    else if (terrain === 'mountain' || terrain === 'river') power -= 0.1;
+  } else if (formation === 'crossbow') {
+    power += 0.12;
+    if (terrain === 'river' || terrain === 'coast') power += 0.12;
+  } else if (formation === 'siege') {
+    power += isSiege ? 0.22 : -0.12;
+  }
+  return { power: Math.max(0.5, power), damageTaken, counterRelation };
+}
+
+export function getBattlefieldTacticInfo(terrain: Terrain) {
+  if (terrain === 'river' || terrain === 'coast') {
+    return { name: '水计决堤', description: '借江河水势决堤漫灌，重创敌军并挫伤士气。' };
+  }
+  if (terrain === 'mountain' || terrain === 'pass') {
+    return { name: '落石火攻', description: '凭高险扼道滚木礌石兼以火矢焚营。' };
+  }
+  return { name: '业火奇袭', description: '趁风纵火焚袭敌寨，动摇阵脚与军心。' };
+}
+
+function prepareBattle(
+  state: Readonly<GameState>,
+  sourceId: string,
+  targetId: string,
+  amount: number,
+  commanderId: string,
+  attackerFaction: FactionId,
+  formation?: UnitFormation,
+): BattleState | string {
   if (typeof sourceId !== 'string' || typeof targetId !== 'string') return '找不到出征城池。';
+  if (formation !== undefined && (typeof formation !== 'string' || !Object.hasOwn(UNIT_FORMATIONS, formation))) return '请选择有效的出征兵科。';
   const source = state.cities[sourceId];
   const target = state.cities[targetId];
   const sourceDef = CITY_BY_ID[sourceId];
@@ -265,13 +343,28 @@ function prepareBattle(state: Readonly<GameState>, sourceId: string, targetId: s
   const eligible = livingRoster(state, attackerFaction);
   if (commanderId ? !eligible.includes(commanderId) : eligible.length > 0) return '所选主将当前不可出征。';
   if (!Number.isInteger(amount) || amount < 300 || amount > source.troops - 200) return '出征至少需要 300 名士兵，并须为城池留下至少 200 守军。';
+  if (formation && formation !== 'standard') {
+    const outfittingCost = getFormationOutfittingCost(state, sourceId, formation);
+    if (state.factions[attackerFaction].gold < outfittingCost) {
+      return `金钱不足，整备${UNIT_FORMATIONS[formation].name}需 ${outfittingCost} 金。`;
+    }
+  }
   const eligibleGovernor = target.owner && target.governorId && livingRoster(state, target.owner).includes(target.governorId);
   const defenderCommander = eligibleGovernor ? target.governorId! : target.owner ? getCommander(state, target.owner) : '';
+  const specialized = Boolean(formation && formation !== 'standard');
+  const attackerSide: BattleSide & { faction: FactionId } = {
+    faction: attackerFaction, troops: amount, morale: source.morale, commanderId, order: 'charge', skillCooldown: 0, skillBoost: 0, rallyCooldown: 0,
+    ...(specialized ? { formation } : {}),
+  };
+  const defenderSide: BattleSide = {
+    faction: target.owner, troops: target.troops, morale: target.morale, commanderId: defenderCommander, order: target.owner ? 'hold' : 'charge', skillCooldown: 0, skillBoost: 0, rallyCooldown: 0,
+    ...(specialized ? { formation: getDefenderFormation(state, targetId, defenderCommander) } : {}),
+  };
   return {
     id: `${state.turn}-${sourceId}-${targetId}-${state.rngSeed}`,
     sourceCityId: sourceId, targetCityId: targetId,
-    attacker: { faction: attackerFaction, troops: amount, morale: source.morale, commanderId, order: 'charge', skillCooldown: 0, skillBoost: 0, rallyCooldown: 0 },
-    defender: { faction: target.owner, troops: target.troops, morale: target.morale, commanderId: defenderCommander, order: target.owner ? 'hold' : 'charge', skillCooldown: 0, skillBoost: 0, rallyCooldown: 0 },
+    attacker: attackerSide,
+    defender: defenderSide,
     originalAttacker: amount, originalDefender: target.troops, elapsedTicks: 0, isSiege: target.fort >= 2, paused: true, speed: 1, outcome: null, logs: [],
   };
 }
@@ -279,6 +372,10 @@ function beginBattle(state: GameState, battle: BattleState) {
   const { attacker, defender, sourceCityId, targetCityId } = battle;
   if (attacker.commanderId) state.generals[attacker.commanderId].usedThisBattle = true;
   if (defender.commanderId) state.generals[defender.commanderId].usedThisBattle = true;
+  if (attacker.formation && attacker.formation !== 'standard') {
+    const outfittingCost = getFormationOutfittingCost(state, sourceCityId, attacker.formation);
+    state.factions[attacker.faction].gold = Math.max(0, state.factions[attacker.faction].gold - outfittingCost);
+  }
   state.cities[sourceCityId].troops -= battle.originalAttacker;
   if (defender.faction) {
     const actor = state.factions[attacker.faction];
@@ -288,7 +385,8 @@ function beginBattle(state: GameState, battle: BattleState) {
   }
   state.battle = battle;
   state.phase = 'battle';
-  addLog(state, `${factionName(attacker.faction)}自${CITY_BY_ID[sourceCityId].name}向${CITY_BY_ID[targetCityId].name}发起${defender.faction ? '进攻' : '讨伐中立军'}。`, 'battle');
+  const formationNote = attacker.formation && attacker.formation !== 'standard' ? `（整备${UNIT_FORMATIONS[attacker.formation].name}）` : '';
+  addLog(state, `${factionName(attacker.faction)}自${CITY_BY_ID[sourceCityId].name}${formationNote}向${CITY_BY_ID[targetCityId].name}发起${defender.faction ? '进攻' : '讨伐中立军'}。`, 'battle');
 }
 function orderFactor(order: Order, terrain: string, isDefender: boolean, isSiege: boolean) {
   const base: Record<Order, number> = { charge: 1.16, hold: 0.86, flank: 1.05, rally: 0.78 };
@@ -323,6 +421,8 @@ function sidePower(state: Readonly<GameState>, battle: BattleState, side: Battle
   const warfare = general?.stats.warfare ?? 42;
   const strategy = general?.stats.strategy ?? 35;
   const targetTerrain = CITY_BY_ID[battle.targetCityId]?.terrain ?? 'plain';
+  const opponent = isDefender ? battle.attacker : battle.defender;
+  const formationPower = getFormationModifiers(side.formation, opponent.formation, targetTerrain, battle.isSiege).power;
   const terrainBoost = isDefender && battle.isSiege
     ? getSiegeDefenseMultiplier(state.cities[battle.targetCityId].fort)
     : targetTerrain === 'mountain' || targetTerrain === 'pass' ? 0.93 : 1;
@@ -340,13 +440,15 @@ function sidePower(state: Readonly<GameState>, battle: BattleState, side: Battle
         ? sum + effect.amount
         : sum, 0))
     : 0;
-  return Math.max(0.2, (0.44 + warfare / 150 + strategy / 500 + factionTech * 0.055) * (side.morale / 100) * orderFactor(side.order, targetTerrain, isDefender, battle.isSiege) * terrainBoost * (1 + side.skillBoost) * traitPower * loyalty * injuryFactor * siegePressureBonus * (1 + campaignDefenseBonus));
+  return Math.max(0.2, (0.44 + warfare / 150 + strategy / 500 + factionTech * 0.055) * (side.morale / 100) * orderFactor(side.order, targetTerrain, isDefender, battle.isSiege) * terrainBoost * formationPower * (1 + side.skillBoost) * traitPower * loyalty * injuryFactor * siegePressureBonus * (1 + campaignDefenseBonus));
 }
 type BattlePowerCalculator = (side: BattleSide) => number;
 function createBattlePowerCalculator(state: Readonly<GameState>, battle: BattleState, side: BattleSide, isDefender: boolean): BattlePowerCalculator {
   const general = GENERAL_BY_ID[side.commanderId];
   const factionTech = side.faction ? state.factions[side.faction]?.technology.warfare ?? 0 : 0;
   const terrain = CITY_BY_ID[battle.targetCityId]?.terrain ?? 'plain';
+  const opponent = isDefender ? battle.attacker : battle.defender;
+  const formationPower = getFormationModifiers(side.formation, opponent.formation, terrain, battle.isSiege).power;
   const terrainBoost = isDefender && battle.isSiege
     ? getSiegeDefenseMultiplier(state.cities[battle.targetCityId].fort)
     : terrain === 'mountain' || terrain === 'pass' ? 0.93 : 1;
@@ -364,6 +466,7 @@ function createBattlePowerCalculator(state: Readonly<GameState>, battle: BattleS
     : 0;
   const basePower = (0.44 + (general?.stats.warfare ?? 42) / 150 + (general?.stats.strategy ?? 35) / 500 + factionTech * 0.055)
     * terrainBoost
+    * formationPower
     * loyalty
     * (1 - injury * INJURY_BATTLE_PENALTY_PER_POINT)
     * siegePressureBonus
@@ -383,6 +486,7 @@ function casualties(
   isSiege: boolean,
   isCityDefender: boolean,
   receivingOrder: Order,
+  receivingDamageMultiplier = 1,
 ) {
   if (strikingTroops <= 0 || receivingTroops <= 0) return 0;
   const siegeHold = isCityDefender && isSiege ? 0.82 : 1;
@@ -390,7 +494,7 @@ function casualties(
   // Ordinary damage scales with the force delivering it. Bound the actual loss
   // before calculating morale, including the last few soldiers in either army.
   return Math.min(receivingTroops, strikingTroops, 800, Math.max(1,
-    Math.round(strikingTroops * 0.015 * power * siegeHold * orderProtection)));
+    Math.round(strikingTroops * 0.015 * power * siegeHold * orderProtection * receivingDamageMultiplier)));
 }
 function injureRoutedCommander(state: GameState, side: BattleSide) {
   const officer = state.generals[side.commanderId];
@@ -460,12 +564,14 @@ function finishBattle(state: GameState, outcome: 'attacker' | 'defender', retrea
       : '';
     addLog(state, `${retreatReport}${capacityReport}`, 'battle');
     if (!retreated && battle.isSiege) {
-      if (target.siege >= MAX_SIEGE_PRESSURE) {
+      const siegeArmor = battle.attacker.formation === 'siege';
+      const nextSiege = Math.max(0, Math.floor(target.siege) + (siegeArmor ? 2 : 1));
+      if (target.siege >= MAX_SIEGE_PRESSURE || (siegeArmor && nextSiege > MAX_SIEGE_PRESSURE)) {
         target.siege = 0;
         target.fort = Math.max(0, target.fort - 1);
         addLog(state, `${CITY_BY_ID[battle.targetCityId].name}围城压力达到极限，城防被攻破一级。`, 'battle');
       } else {
-        target.siege = Math.min(MAX_SIEGE_PRESSURE, Math.max(0, Math.floor(target.siege) + 1)) as CityState['siege'];
+        target.siege = Math.min(MAX_SIEGE_PRESSURE, nextSiege) as CityState['siege'];
         addLog(state, `${CITY_BY_ID[battle.targetCityId].name}围城压力升至 ${target.siege}/${MAX_SIEGE_PRESSURE}。`, 'battle');
       }
     }
@@ -505,11 +611,14 @@ function resolveBattleTick(state: Readonly<GameState>, battle: BattleState, auto
   }
   const attackPower = automaticPower?.attacker(battle.attacker) ?? sidePower(state, battle, battle.attacker, false);
   const defendPower = automaticPower?.defender(battle.defender) ?? sidePower(state, battle, battle.defender, true);
+  const targetTerrain = CITY_BY_ID[battle.targetCityId]?.terrain ?? 'plain';
+  const attackerDamageTaken = getFormationModifiers(battle.attacker.formation, battle.defender.formation, targetTerrain, battle.isSiege).damageTaken;
+  const defenderDamageTaken = getFormationModifiers(battle.defender.formation, battle.attacker.formation, targetTerrain, battle.isSiege).damageTaken;
   const attackerLoss = casualties(
-    defendPower, battle.defender.troops, battle.attacker.troops, battle.isSiege, false, battle.attacker.order,
+    defendPower, battle.defender.troops, battle.attacker.troops, battle.isSiege, false, battle.attacker.order, attackerDamageTaken,
   );
   const defenderLoss = casualties(
-    attackPower, battle.attacker.troops, battle.defender.troops, battle.isSiege, true, battle.defender.order,
+    attackPower, battle.attacker.troops, battle.defender.troops, battle.isSiege, true, battle.defender.order, defenderDamageTaken,
   );
   const attackerMoraleResistance = getGeneralTraitEffectsById(battle.attacker.commanderId).moraleLossReduction;
   const defenderMoraleResistance = getGeneralTraitEffectsById(battle.defender.commanderId).moraleLossReduction;
@@ -1709,6 +1818,9 @@ function handleBattleCommand(state: GameState, command: GameCommand): string | u
     case 'BATTLE_DUEL': {
       if (battle.outcome) return '战斗已分胜负。';
       if (battle.duelUsed) return '本场战斗已经单挑过了。';
+      if (command.stance !== undefined && (typeof command.stance !== 'string' || !Object.hasOwn(DUEL_STANCES, command.stance))) {
+        return '请选择有效的单挑架势。';
+      }
       const attackerGeneral = GENERAL_BY_ID[battle.attacker.commanderId];
       const defenderGeneral = GENERAL_BY_ID[battle.defender.commanderId];
       if (!attackerGeneral || !defenderGeneral) return '双方均有主将坐镇时方可单挑。';
@@ -1716,7 +1828,23 @@ function handleBattleCommand(state: GameState, command: GameCommand): string | u
       battle.duelUsed = true;
       const attackerInjury = state.generals[attackerGeneral.id]?.injury ?? 0;
       const defenderInjury = state.generals[defenderGeneral.id]?.injury ?? 0;
-      const attackerScore = attackerGeneral.stats.warfare - attackerInjury * 0.35 + (nextRandom(state) - 0.5) * 20;
+      let stanceBonus = 0;
+      let stanceNote = '';
+      if (command.stance) {
+        const stances: readonly DuelStance[] = ['power', 'swift', 'feint'];
+        const defenderStance = stances[Math.min(2, Math.floor(nextRandom(state) * stances.length))];
+        const beats: Record<DuelStance, DuelStance> = { power: 'swift', swift: 'feint', feint: 'power' };
+        if (beats[command.stance] === defenderStance) {
+          stanceBonus = 12;
+          stanceNote = `「${DUEL_STANCES[command.stance].name}」克破「${DUEL_STANCES[defenderStance].name}」，`;
+        } else if (beats[defenderStance] === command.stance) {
+          stanceBonus = -12;
+          stanceNote = `「${DUEL_STANCES[command.stance].name}」受制于「${DUEL_STANCES[defenderStance].name}」，`;
+        } else {
+          stanceNote = `双方皆使「${DUEL_STANCES[command.stance].name}」拆招，`;
+        }
+      }
+      const attackerScore = attackerGeneral.stats.warfare - attackerInjury * 0.35 + stanceBonus + (nextRandom(state) - 0.5) * 20;
       const defenderScore = defenderGeneral.stats.warfare - defenderInjury * 0.35 + (nextRandom(state) - 0.5) * 20;
       const attackerWon = attackerScore >= defenderScore;
       const winnerSide = attackerWon ? battle.attacker : battle.defender;
@@ -1731,7 +1859,28 @@ function handleBattleCommand(state: GameState, command: GameCommand): string | u
       if (state.generals[loserSide.commanderId]) {
         state.generals[loserSide.commanderId].injury = clamp(state.generals[loserSide.commanderId].injury + 12);
       }
-      battle.logs.unshift(`阵前单挑！${winnerName}击败${loserName}，敌军士气大挫、溃散 ${routLoss.toLocaleString()} 人。`);
+      battle.logs.unshift(`阵前单挑！${stanceNote}${winnerName}击败${loserName}，敌军士气大挫、溃散 ${routLoss.toLocaleString()} 人。`);
+      battle.logs.length = Math.min(battle.logs.length, 8);
+      if (checkBattleRout(battle)) finishBattle(state, battle.outcome!);
+      return undefined;
+    }
+    case 'BATTLE_TACTIC': {
+      if (battle.outcome) return '战斗已分胜负。';
+      if (battle.tacticUsed) return '本场战斗已经施展过战场奇策。';
+      const attackerGeneral = GENERAL_BY_ID[battle.attacker.commanderId];
+      if (!attackerGeneral) return '偏将无法施展战场奇策。';
+      if (battle.attacker.troops <= 0 || battle.defender.troops <= 0) return '当前兵力不足，无法施展奇策。';
+      battle.tacticUsed = true;
+      const terrain = CITY_BY_ID[battle.targetCityId]?.terrain ?? 'plain';
+      const tactic = getBattlefieldTacticInfo(terrain);
+      const defenderGeneral = GENERAL_BY_ID[battle.defender.commanderId];
+      const strategyDiff = attackerGeneral.stats.strategy - (defenderGeneral?.stats.strategy ?? 42);
+      const damageRate = clamp(0.09 + strategyDiff * 0.0014 + nextRandom(state) * 0.04, 0.05, 0.16);
+      const loss = Math.min(battle.defender.troops, Math.max(1, Math.round(battle.defender.troops * damageRate)));
+      const moraleDrop = clamp(Math.round(10 + strategyDiff * 0.12 + nextRandom(state) * 4), 6, 18);
+      battle.defender.troops = Math.max(0, battle.defender.troops - loss);
+      battle.defender.morale = clamp(battle.defender.morale - moraleDrop, 10, 100);
+      battle.logs.unshift(`${attackerGeneral.name}因地制宜施展「${tactic.name}」，敌军折损 ${loss.toLocaleString()} 人，士气下降 ${moraleDrop} 点。`);
       battle.logs.length = Math.min(battle.logs.length, 8);
       if (checkBattleRout(battle)) finishBattle(state, battle.outcome!);
       return undefined;
@@ -1768,7 +1917,7 @@ function startPlayerAttack(state: GameState, command: AttackCommand, approve?: A
   const faction = state.playerFaction;
   const actor = state.factions[faction];
   if (!actor || actor.actionPoints <= 0) return { applied: false, error: '本回合行动点不足。' };
-  const battle = prepareBattle(state, command.fromId, command.toId, command.amount, command.commanderId, faction);
+  const battle = prepareBattle(state, command.fromId, command.toId, command.amount, command.commanderId, faction, command.formation);
   if (typeof battle === 'string') return { applied: false, error: battle };
 
   const outcome = command.mode === 'auto' ? resolveAutomaticCombat(state, battle) : null;

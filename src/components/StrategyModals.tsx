@@ -3,11 +3,12 @@ import { useId, useMemo, useState } from 'react';
 import { CITIES, CITY_BY_ID, FACTIONS, GENERAL_TRAIT_DESCRIPTIONS, type FactionId } from '../data/content';
 import {
   estimatePersuadeSuccess, estimateStratagemSuccess, getAdjacentAttackTargets, getAvailableCommanders, getAvailableGenerals,
-  getCapturedPrisoners, getDiplomacyRelationCapReason, getFaction, getGeneral, getGeneralRecruitmentBlockReason, relationLabel,
+  getCapturedPrisoners, getDefenderFormation, getDiplomacyRelationCapReason, getFaction, getFormationModifiers,
+  getFormationOutfittingCost, getGeneral, getGeneralRecruitmentBlockReason, relationLabel,
 } from '../engine/engine';
 import {
-  BUILDING_COSTS, GENERAL_RECRUIT_COST, PERSUADE_PRISONER_COST, REWARD_GENERAL_COST, STRATAGEM_COSTS,
-  type CityBuilding, type GameCommand, type GameState, type StratagemKind,
+  BUILDING_COSTS, GENERAL_RECRUIT_COST, PERSUADE_PRISONER_COST, REWARD_GENERAL_COST, STRATAGEM_COSTS, UNIT_FORMATIONS,
+  type CityBuilding, type GameCommand, type GameState, type StratagemKind, type UnitFormation,
 } from '../engine/types';
 import { Frame } from './ModalFrame';
 import { AttackPreviewPanel } from './AttackPreviewPanel';
@@ -40,7 +41,18 @@ export function AttackModal({ state, close, dispatch, initialTargetId }: BaseMod
   const roster = getAvailableCommanders(state);
   const [commanderId, setCommanderId] = useState(roster[0]?.id ?? '');
   const [mode, setMode] = useState<'manual' | 'auto'>('manual');
+  const [formation, setFormation] = useState<UnitFormation>('standard');
   const target = targets.find((city) => city.id === targetId);
+  const targetDef = target ? CITY_BY_ID[target.id] : undefined;
+  const defenderCommanderId = target?.owner
+    ? (target.governorId ?? state.factions[target.owner]?.roster[0] ?? '')
+    : '';
+  const defenderFormation = target ? getDefenderFormation(state, target.id, defenderCommanderId) : 'standard';
+  const outfittingCost = source ? getFormationOutfittingCost(state, source.id, formation) : 0;
+  const formationCounter = targetDef
+    ? getFormationModifiers(formation, defenderFormation, targetDef.terrain, target!.fort >= 2)
+    : null;
+  const playerGold = state.factions[state.playerFaction]?.gold ?? 0;
   const insufficientAttackForce = maxTroops < 300;
   const attackForceBlockReason = '当前驻军不足 500 人，无法出征。';
   let attackUnavailableReason: string | undefined;
@@ -51,6 +63,9 @@ export function AttackModal({ state, close, dispatch, initialTargetId }: BaseMod
   else if (state.phase === 'ended') attackUnavailableReason = '本局战役已结束，无法出征。';
   else if (state.phase !== 'planning') attackUnavailableReason = '当前阶段无法出征。';
   else if (state.factions[state.playerFaction].actionPoints < 1) attackUnavailableReason = '本回合军令已用完。';
+  else if (outfittingCost > 0 && playerGold < outfittingCost) {
+    attackUnavailableReason = `金钱不足，整备${UNIT_FORMATIONS[formation].name}需 ${outfittingCost} 金。`;
+  }
   const attackUnavailable = Boolean(attackUnavailableReason);
   const attackReasonId = attackUnavailableReason === attackForceBlockReason
     ? 'attack-force-note' : 'attack-unavailable-note';
@@ -119,6 +134,39 @@ export function AttackModal({ state, close, dispatch, initialTargetId }: BaseMod
             >{label}</button>;
           })}
         </div>
+        <fieldset className="formation-choices">
+          <legend>兵科整备 · 敌守军：{UNIT_FORMATIONS[defenderFormation].name}</legend>
+          <div className="formation-grid">
+            {(Object.entries(UNIT_FORMATIONS) as [UnitFormation, (typeof UNIT_FORMATIONS)[UnitFormation]][]).map(([id, info]) => {
+              const cost = source ? getFormationOutfittingCost(state, source.id, id) : info.baseGold;
+              const counter = targetDef
+                ? getFormationModifiers(id, defenderFormation, targetDef.terrain, target!.fort >= 2).counterRelation
+                : 'neutral';
+              const selected = formation === id;
+              return <button
+                key={id}
+                type="button"
+                className={`formation-card ${selected ? 'formation-selected' : ''}`}
+                aria-pressed={selected}
+                title={info.summary}
+                onClick={() => setFormation(id)}
+              >
+                <div><b>{info.glyph} · {info.name}</b><span>{cost > 0 ? `${cost} 金` : '无额外花费'}</span></div>
+                <small>{info.summary}</small>
+                {id !== 'standard' && counter !== 'neutral' && (
+                  <em className={counter === 'advantage' ? 'counter-good' : 'counter-bad'}>
+                    {counter === 'advantage' ? '克制守军 +18%' : '受守军克制 −8%'}
+                  </em>
+                )}
+              </button>;
+            })}
+          </div>
+          {formation !== 'standard' && formationCounter && (
+            <small className="formation-status">
+              已选{UNIT_FORMATIONS[formation].name}（整备费 {outfittingCost} 金 · 战力系数 ×{formationCounter.power.toFixed(2)}）。
+            </small>
+          )}
+        </fieldset>
         <fieldset className="battle-mode-choices">
           <legend>战斗方式</legend>
           <button type="button" aria-pressed={mode === 'manual'} className={mode === 'manual' ? 'mode-selected' : ''} onClick={() => setMode('manual')}>
@@ -134,6 +182,7 @@ export function AttackModal({ state, close, dispatch, initialTargetId }: BaseMod
           toId={targetId}
           amount={selectedAmount}
           commanderId={commanderId}
+          formation={formation}
           disabled={attackUnavailable}
         />
         <div className="modal-note">
@@ -152,6 +201,7 @@ export function AttackModal({ state, close, dispatch, initialTargetId }: BaseMod
               const accepted = dispatch({
                 type: 'START_ATTACK', fromId: source.id, toId: targetId,
                 amount: selectedAmount, commanderId, mode,
+                ...(formation !== 'standard' ? { formation } : {}),
               });
               if (accepted) close();
             }}

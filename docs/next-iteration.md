@@ -2,6 +2,15 @@
 
 本文件记录已核实的问题和验证结果，持续优化目标仍在进行。
 
+## v0.2.0：兵装五科相克、三式单挑、战场奇策与水墨战场长卷
+
+2026-12-07 完成面向《三国志11威力加强版》战斗体系的首轮版本迭代（`v0.2.0`）：
+
+- **枪、戟、弩、骑、攻城五兵科体系**：[types.ts](file:///C:/Users/13286/ai/sanguo/src/engine/types.ts)、[engine.ts](file:///C:/Users/13286/ai/sanguo/src/engine/engine.ts) 与 [StrategyModals.tsx](file:///C:/Users/13286/ai/sanguo/src/components/StrategyModals.tsx) 在出征与试算面板新增五兵科整备（含军营等级折扣与守军兵科探测），实现「枪克骑、骑克戟、戟克枪」相克加成、戟兵减伤、强弩水战增益以及「冲车井阑」攻城优势与破城压力加速；未选特化兵科时保持原常备正兵数值完全不变。
+- **三式单挑与因地制宜战场奇策**：[BattleOverlay.tsx](file:///C:/Users/13286/ai/sanguo/src/components/BattleOverlay.tsx) 新增「全力一击 / 疾风连刺 / 诱敌伪退」三式单挑博弈，以及按地形（平原「业火奇袭」、江河沿海「水计决堤」、山地关隘「落石火攻」）施展的每场限一次「战场奇策」；同步强化水墨古战场城楼飞檐与副旗绘染，并在 [storage.ts](file:///C:/Users/13286/ai/sanguo/src/engine/storage.ts) 完成可选字段白名单校验与 Windows CRLF 样式测试兼容修复。
+
+全量测试通过 34 个文件、711 项；TypeScript 检查无错误；生产构建 JS 为 536.88 kB（gzip 171.88 kB），CSS 为 112.89 kB（gzip 23.92 kB），离线单文件 `dist/play.html` 为 636 kB。
+
 ## 第二轮自迭代：天下大势榜、季节粮商、练兵整训与战线舆图
 
 2026-12-04 围绕性能、三国志 11 水墨大地图战术反馈、玩法丰富度、自动流派模板与秘籍扩展完成第二轮自迭代：
