@@ -1,7 +1,9 @@
 import type { ChangeEvent } from 'react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { decodeSaveShareCode, encodeSaveShareCode } from '../engine/share-code';
+import { exportOfflineVault, importOfflineVault } from '../engine/offline-vault';
 import { exportSave, saveSlotName, type SaveMetadata, type SaveSlot } from '../engine/storage';
+import { copyTextOfflineSafe } from '../utils/clipboard';
 import type { GameState } from '../engine/types';
 import { Frame } from './ModalFrame';
 
@@ -18,11 +20,13 @@ interface SaveModalProps {
 }
 export function SaveModal({ state, close, saves, saveListError, onRefresh, onSave, onLoad, onExport, onImport }: SaveModalProps) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const vaultFileRef = useRef<HTMLInputElement>(null);
   const refreshRequest = useRef<Promise<boolean> | null>(null);
   const saveListErrorId = useId();
   const [refreshing, setRefreshing] = useState(false);
   const [shareCode, setShareCode] = useState('');
   const [shareStatus, setShareStatus] = useState('');
+  const [vaultStatus, setVaultStatus] = useState('');
   const slots: SaveSlot[] = ['autosave', 'slot-1', 'slot-2', 'slot-3'];
   const refresh = useCallback(async () => {
     if (refreshRequest.current) return refreshRequest.current;
@@ -50,11 +54,35 @@ export function SaveModal({ state, close, saves, saveListError, onRefresh, onSav
   const generateShareCode = async () => {
     const code = encodeSaveShareCode(state);
     setShareCode(code);
+    const copied = await copyTextOfflineSafe(code);
+    setShareStatus(copied ? '战局交换码已生成并复制到剪贴板，可直接发送给好友。' : '战局交换码已生成，可全选复制下方交换码。');
+  };
+  const exportVault = async () => {
     try {
-      await navigator.clipboard?.writeText(code);
-      setShareStatus('战局交换码已生成并复制到剪贴板，可直接发送给好友。');
+      const payload = await exportOfflineVault();
+      const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = '群雄志-全量离线宝匣备份.json';
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+      setVaultStatus('已导出全量离线宝匣备份（包含全部存档槽位、方略库与系统设置）。');
     } catch {
-      setShareStatus('战局交换码已生成，可全选复制下方交换码。');
+      setVaultStatus('导出全量宝匣失败，请重试。');
+    }
+  };
+  const onVaultFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const result = await importOfflineVault(text);
+      await onRefresh();
+      setVaultStatus(`已从离线宝匣恢复 ${result.restoredSlots} 份存档与 ${result.restoredPreferences} 项本地配置。`);
+    } catch (error) {
+      setVaultStatus(error instanceof Error ? error.message : '恢复离线宝匣失败。');
     }
   };
   const importShareCode = () => {
@@ -130,6 +158,18 @@ export function SaveModal({ state, close, saves, saveListError, onRefresh, onSav
         <button type="button" className="button button-small button-gold" disabled={!shareCode.trim()} onClick={importShareCode}>交换码载入</button>
       </div>
       {shareStatus && <p className="modal-note share-code-feedback" role="status">{shareStatus}</p>}
+    </section>
+    <section className="share-code-panel vault-panel" aria-label="单机全量宝匣备份">
+      <div className="share-code-head">
+        <b>单机全量宝匣备份</b>
+        <small>一键打包或还原全部 4 个存档位、自动方略库、自建武将与设置，离线换机无忧</small>
+      </div>
+      <div className="vault-actions-row">
+        <input ref={vaultFileRef} type="file" accept="application/json,.json" onChange={(event) => { void onVaultFile(event); }} hidden />
+        <button type="button" className="button button-small button-ghost" onClick={() => { void exportVault(); }}>导出全量宝匣</button>
+        <button type="button" className="button button-small button-ghost" onClick={() => vaultFileRef.current?.click()}>导入全量宝匣</button>
+      </div>
+      {vaultStatus && <p className="modal-note share-code-feedback" role="status">{vaultStatus}</p>}
     </section>
   </Frame>;
 }

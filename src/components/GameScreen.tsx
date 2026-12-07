@@ -28,6 +28,7 @@ import { CampaignEffects } from './CampaignEffects';
 import { ChallengeModal } from './ChallengeModal';
 import { ChronicleModal } from './ChronicleModal';
 import { encodeVictorySeal } from '../engine/challenge-code';
+import { copyTextOfflineSafe } from '../utils/clipboard';
 import { EconomyOverview } from './EconomyOverview';
 import { Frame, useDialogFocus } from './ModalFrame';
 
@@ -69,6 +70,10 @@ export interface GameScreenProps {
   automationOpen: boolean;
   setAutomationOpen: (value: boolean) => void;
   onStartChallenge?: (nextState: GameState) => void;
+  canUndo?: boolean;
+  onUndo?: () => boolean;
+  onQuickSave?: () => void;
+  onQuickLoad?: () => void;
   executeAutomation: (commands: GameCommand[], onProgress: (applied: number, total: number) => void, signal: AbortSignal) => Promise<{ applied: number; error?: string }>;
 }
 
@@ -119,12 +124,8 @@ function EndgameDialog({ state, onNewGame, onSave }: { state: GameState; onNewGa
     : '最后的城池失守，但史书仍可重开一页。';
   const copyVictorySeal = async () => {
     const code = encodeVictorySeal(state, owned.length);
-    try {
-      await navigator.clipboard?.writeText(code);
-      setSealNote('已复制 QXM1 捷报铭文，可在战帖擂台验印比较！');
-    } catch {
-      setSealNote(code);
-    }
+    const copied = await copyTextOfflineSafe(code);
+    setSealNote(copied ? '已复制 QXM1 捷报铭文，可在战帖擂台验印比较！' : code);
   };
 
   return <div className="endgame-scrim"><section ref={dialogRef} className="endgame-card" role="dialog" aria-modal="true" aria-labelledby={headingId} tabIndex={-1}>
@@ -147,6 +148,7 @@ export const GameScreen = memo(function GameScreen({
   state, dispatch, openModal, setModal, toast, saveStatus, saveListError, onRefreshSaves, onHome, onNewGame, onSave, onSettings, modal, saves,
   saveToSlot, loadSlot, exportCurrent, importSaveFile, isSaving, settings, setSettings, systemReducedMotion, setToast, cheatOpen, setCheatOpen,
   automationOpen, setAutomationOpen, executeAutomation, onStartChallenge,
+  canUndo = false, onUndo, onQuickSave, onQuickLoad,
 }: GameScreenProps) {
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [troopAmount, setTroopAmount] = useState(500);
@@ -259,6 +261,16 @@ export const GameScreen = memo(function GameScreen({
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target;
       if (target instanceof HTMLElement && (target.matches('input, select, textarea') || target.isContentEditable)) return;
+      if (event.key === 'F5') {
+        event.preventDefault();
+        onQuickSave?.();
+        return;
+      }
+      if (event.key === 'F9') {
+        event.preventDefault();
+        onQuickLoad?.();
+        return;
+      }
       if (event.key === 'F2' || event.key === '`') {
         event.preventDefault();
         setCheatOpen(!cheatOpen);
@@ -266,6 +278,10 @@ export const GameScreen = memo(function GameScreen({
       }
       if (cheatOpen) return;
       const key = event.key.toLowerCase();
+      if (key === 'z' && onUndo) {
+        if (onUndo()) event.preventDefault();
+        return;
+      }
       if (key === 'c') openCityOverview('cities');
       else if (key === 'g') openModal('generals');
       else if (key === 'd') openModal('diplomacy');
@@ -300,7 +316,7 @@ export const GameScreen = memo(function GameScreen({
       <div className="game-brand"><button className="brand-seal small" onClick={onHome} aria-label="返回主菜单">群</button><div><b>群雄志</b><small>天下 · 战略图</small></div></div>
       <div className="campaign-date"><span className="date-year"><b>{state.year}</b> 年</span><span className="date-season" title={SEASONAL_POETICS[state.season]}><i/>{SEASONS[state.season]} · {SEASONAL_POETICS[state.season]}</span><span className="date-turn">第 {state.turn} 回合</span></div>
       <div className="resource-strip"><Resource icon="金" label="金钱" value={currency(playerFactionState.gold)} /><Resource icon="粮" label="粮草" value={currency(playerFactionState.food)} /><div className="action-counter"><span>军令</span><b>{playerFactionState.actionPoints}<i>/{maxActions}</i></b><div>{Array.from({ length: maxActions }, (_, index) => <i key={index} className={index < playerFactionState.actionPoints ? 'action-lit' : ''}/>)}</div></div></div>
-      <div className="topbar-buttons"><span className="save-indicator"><i/>{saveStatus}</span><button className="icon-button dark" onClick={onSave} aria-label="存档">册</button><button className="icon-button dark" onClick={onSettings} aria-label="设置" aria-haspopup="dialog">⚙</button><button ref={endTurnButtonRef} className="button button-gold end-turn" onClick={endTurn} disabled={state.phase !== 'planning'} aria-expanded={confirmEnd} aria-controls={confirmEnd ? 'end-turn-confirmation' : undefined}>结束回合 <span>→</span></button></div>
+      <div className="topbar-buttons"><span className="save-indicator"><i/>{saveStatus}</span><button type="button" className="icon-button dark undo-btn" onClick={() => onUndo?.()} disabled={!canUndo || state.phase === 'battle'} title="悔棋回溯上一步 (快捷键 Z)" aria-label="悔棋回溯">↶</button><button className="icon-button dark" onClick={onSave} aria-label="存档">册</button><button className="icon-button dark" onClick={onSettings} aria-label="设置" aria-haspopup="dialog">⚙</button><button ref={endTurnButtonRef} className="button button-gold end-turn" onClick={endTurn} disabled={state.phase !== 'planning'} aria-expanded={confirmEnd} aria-controls={confirmEnd ? 'end-turn-confirmation' : undefined}>结束回合 <span>→</span></button></div>
     </header>
       <nav className="command-rail" aria-label="策略主菜单"><div className="rail-section"><span className="rail-caption">军政</span><RailButton glyph="城" label="城池" active={modal === 'cities'} onClick={() => openCityOverview('cities')}/><RailButton glyph="将" label="武将" badge={state.factions[state.playerFaction].roster.length} onClick={() => openModal('generals')}/><RailButton glyph="交" label="外交" onClick={() => openModal('diplomacy')}/><RailButton glyph="研" label="科技" onClick={() => openModal('technology')}/><RailButton glyph="史" label="史册" active={modal === 'chronicle'} onClick={() => openModal('chronicle')}/><RailButton glyph="帖" label="战帖" active={modal === 'challenges'} onClick={() => openModal('challenges')}/>{state.phase === 'planning' && <RailButton glyph="循" label="自动方案" onClick={() => setAutomationOpen(true)}/>}{state.phase === 'planning' && <RailButton glyph="策" label="秘籍工具" onClick={() => setCheatOpen(true)}/>}</div><div className="rail-bottom"><RailButton glyph="册" label="存档" onClick={onSave}/><RailButton glyph="⚙" label="设置" onClick={onSettings}/><button className="rail-version" onClick={onNewGame}>新战役</button></div></nav>
     <main className="game-main" id="game-main" tabIndex={-1}>

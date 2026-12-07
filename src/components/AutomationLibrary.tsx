@@ -7,6 +7,7 @@ import {
   type SavedAutomationScheme,
 } from '../engine/automation-preferences';
 import { decodeAutomationShareCode, encodeAutomationShareCode } from '../engine/share-code';
+import { copyTextOfflineSafe } from '../utils/clipboard';
 
 const AUTOMATION_LIBRARY_FILE_LIMIT = 64 * 1024;
 
@@ -134,12 +135,8 @@ export function AutomationLibrary({ options, onApply, disabled }: {
     if (libraryDisabled) return;
     const code = encodeAutomationShareCode(normalizedName || selected?.name || '共享方略', options);
     setShareCode(code);
-    try {
-      await navigator.clipboard?.writeText(code);
-      setMessage('方略分享码已生成并复制到剪贴板。');
-    } catch {
-      setMessage('方略分享码已生成，可复制下方分享码发送给好友。');
-    }
+    const copied = await copyTextOfflineSafe(code);
+    setMessage(copied ? '方略分享码已生成并复制到剪贴板。' : '方略分享码已生成，可复制下方分享码发送给好友。');
   };
   const importShareCode = () => {
     if (libraryDisabled) return;

@@ -62,6 +62,8 @@ export default function App() {
   const [settings, setSettings] = useState<Settings>(readSettings);
   const [booting, setBooting] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const undoStackRef = useRef<GameState[]>([]);
+  const [undoCount, setUndoCount] = useState(0);
   const systemReducedMotion = usePrefersReducedMotion();
   const reducedMotion = settings.reducedMotion || systemReducedMotion;
   const selectedScenario = SCENARIOS.find((scenario) => scenario.id === scenarioId) ?? SCENARIOS[0];
@@ -102,9 +104,20 @@ export default function App() {
       }
     });
   }, [refreshSaves]);
+  const pushUndoSnapshot = useCallback((snapshot: GameState) => {
+    const stack = undoStackRef.current;
+    stack.push(snapshot);
+    if (stack.length > 16) stack.shift();
+    setUndoCount(stack.length);
+  }, []);
+  const clearUndoHistory = useCallback(() => {
+    undoStackRef.current = [];
+    setUndoCount(0);
+  }, []);
   const activateGame = useCallback((state: GameState) => {
     campaignRequest.current += 1;
     campaignGeneration.current += 1;
+    clearUndoHistory();
     gameRef.current = state;
     setGame(state);
     setResumeSave(state);
@@ -113,7 +126,7 @@ export default function App() {
     setCheatOpen(false);
     setAutomationOpen(false);
     queueAutoSave(state);
-  }, [queueAutoSave]);
+  }, [clearUndoHistory, queueAutoSave]);
   useEffect(() => () => {
     campaignRequest.current += 1;
     campaignGeneration.current += 1;
@@ -168,6 +181,9 @@ export default function App() {
     const result = executeCommand(previous, command);
     if (result.error) { setToast(result.error); return false; }
     if (result.state === previous) return true;
+    if (command.type !== 'SELECT_CITY' && command.type !== 'BATTLE_TICK') {
+      pushUndoSnapshot(previous);
+    }
     gameRef.current = result.state;
     setGame(result.state);
     if (command.type !== 'SELECT_CITY' && command.type !== 'BATTLE_TICK') {
@@ -193,7 +209,7 @@ export default function App() {
       queueAutoSave(result.state);
     }
     return true;
-  }, [queueAutoSave, settings.sound]);
+  }, [pushUndoSnapshot, queueAutoSave, settings.sound]);
   const executeAutomation = useCallback(async (
     commands: GameCommand[],
     onProgress: (applied: number, total: number) => void,
@@ -216,12 +232,13 @@ export default function App() {
     if (campaignGeneration.current !== generation) return { applied: 0, error: '战局已切换，方案已停止。' };
     const { state: current, applied, error } = result;
     if (applied > 0) {
+      pushUndoSnapshot(initial);
       gameRef.current = current;
       setGame(current);
       queueAutoSave(current);
     }
     return { applied, error };
-  }, [queueAutoSave]);
+  }, [pushUndoSnapshot, queueAutoSave]);
   const beginCampaign = () => {
     const chosen = SCENARIOS.find((item) => item.id === scenarioId) ?? SCENARIOS[0];
     if (!chosen.activeFactions.includes(factionId)) { setFactionId(chosen.activeFactions[0]); return; }
@@ -290,6 +307,7 @@ export default function App() {
   const leaveCampaign = useCallback((nextScreen: 'home' | 'setup') => {
     campaignRequest.current += 1;
     campaignGeneration.current += 1;
+    clearUndoHistory();
     const current = gameRef.current;
     if (current) {
       queueAutoSave(current);
@@ -303,9 +321,52 @@ export default function App() {
     setScreen(nextScreen);
     const nextScenario = SCENARIOS.find((scenario) => scenario.id === scenarioId) ?? SCENARIOS[0];
     if (!nextScenario.activeFactions.includes(factionId)) setFactionId(nextScenario.activeFactions[0]);
-  }, [queueAutoSave, scenarioId, factionId]);
+  }, [clearUndoHistory, queueAutoSave, scenarioId, factionId]);
+  const undoLastAction = useCallback((): boolean => {
+    const current = gameRef.current;
+    if (!current || current.phase === 'battle' || undoStackRef.current.length === 0) return false;
+    const restored = undoStackRef.current.pop()!;
+    setUndoCount(undoStackRef.current.length);
+    gameRef.current = restored;
+    setGame(restored);
+    setResumeSave(restored);
+    queueAutoSave(restored);
+    setToast(`已悔棋回溯至 ${restored.year} 年第 ${restored.turn} 回合。`);
+    return true;
+  }, [queueAutoSave]);
+  const quickSave = useCallback(() => {
+    void saveToSlot('slot-1');
+  }, [saveToSlot]);
+  const quickLoad = useCallback(async () => {
+    const current = gameRef.current;
+    const requestId = ++campaignRequest.current;
+    try {
+      await autoSaveQueue.current;
+      if (campaignRequest.current !== requestId) return;
+      const saved = await loadGame('slot-1');
+      if (campaignRequest.current !== requestId) return;
+      if (!saved) {
+        setToast('手动存档 1 尚无记录，请先按 F5 快速存档。');
+        return;
+      }
+      if (current) pushUndoSnapshot(current);
+      gameRef.current = saved;
+      setGame(saved);
+      setResumeSave(saved);
+      setModal(null);
+      setCheatOpen(false);
+      setAutomationOpen(false);
+      queueAutoSave(saved);
+      setToast('已快速载入手动存档 1（可按 Z 悔棋恢复）。');
+    } catch {
+      if (campaignRequest.current === requestId) setToast('快速读档失败。');
+    }
+  }, [pushUndoSnapshot, queueAutoSave]);
   const onHome = useCallback(() => leaveCampaign('home'), [leaveCampaign]);
   const onNewGame = useCallback(() => leaveCampaign('setup'), [leaveCampaign]);
+  const onQuickLoad = useCallback(() => {
+    void quickLoad();
+  }, [quickLoad]);
   const changeModal = useCallback((nextModal: ModalKind) => {
     if (nextModal !== 'saves') campaignRequest.current += 1;
     setModal(nextModal);
@@ -315,7 +376,7 @@ export default function App() {
   useEffect(() => {
     window.__SANGUO_CHEAT__ = {
       help: () => [
-        'open()', 'state()', 'gold(amount)', 'food(amount)', 'troops(amount, cityId)', 'renown(amount)', 'ap()',
+        'open()', 'state()', 'undo()', 'quickSave()', 'gold(amount)', 'food(amount)', 'troops(amount, cityId)', 'renown(amount)', 'ap()',
         'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'swear()', 'pacify()', 'capture(cityId)',
         'battleMorale()', 'battleReinforce()', 'battleDemoralize()', 'battleWin()', 'win()', 'eternal()',
         'challengeCode(title, maxTurns)', 'victorySeal()', 'shareCode()',
@@ -326,6 +387,11 @@ export default function App() {
         return true;
       },
       state: () => gameRef.current,
+      undo: () => undoLastAction(),
+      quickSave: () => {
+        quickSave();
+        return true;
+      },
       gold: (amount = 50000) => dispatch({ type: 'CHEAT', effect: 'supplies', resource: 'gold', amount }),
       food: (amount = 50000) => dispatch({ type: 'CHEAT', effect: 'supplies', resource: 'food', amount }),
       troops: (amount = 10000, cityId) => {
@@ -368,7 +434,7 @@ export default function App() {
     return () => {
       delete window.__SANGUO_CHEAT__;
     };
-  }, [dispatch]);
+  }, [dispatch, quickSave, undoLastAction]);
 
   if (booting) return <div className="boot-screen"><div className="boot-seal">群</div><b>正在点检军务与存档…</b><span className="boot-line" /></div>;
   if (game) return <>
@@ -381,6 +447,7 @@ export default function App() {
     exportCurrent={exportCurrent} importSaveFile={importSaveFile} isSaving={isSaving}
     settings={settings} setSettings={setSettings} systemReducedMotion={systemReducedMotion} setToast={setToast}
     onStartChallenge={activateGame}
+    canUndo={undoCount > 0} onUndo={undoLastAction} onQuickSave={quickSave} onQuickLoad={onQuickLoad}
     />
     {game.phase === 'battle' && <BattleOverlay state={game} dispatch={dispatch} reducedMotion={reducedMotion} />}
   </>;

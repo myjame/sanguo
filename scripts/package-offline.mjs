@@ -37,5 +37,10 @@ for (const [styleTag, stylePath] of styles) {
   portable = portable.replace(styleTag, () => `<style>\n${css}\n</style>`);
 }
 
-await Promise.all([write('play.html', portable), write('sw.js', hostedWorker)]);
-console.log(`Built offline standalone dist/play.html (${Math.round(Buffer.byteLength(portable) / 1024)} kB).`);
+const rootHtml = new URL('../play.html', import.meta.url);
+await Promise.all([
+  write('play.html', portable),
+  writeFile(rootHtml, portable, 'utf8'),
+  write('sw.js', hostedWorker),
+]);
+console.log(`Built offline standalone dist/play.html and root play.html (${Math.round(Buffer.byteLength(portable) / 1024)} kB).`);

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FACTIONS, SEASONAL_POETICS } from '../data/content';
 import { IMPERIAL_RANKS, SEASONS, type GameLogEntry, type GameState } from '../engine/types';
+import { copyTextOfflineSafe } from '../utils/clipboard';
 import { Frame } from './ModalFrame';
 
 type ChronicleFilter = 'all' | 'battle' | 'diplomacy' | 'domestic';
@@ -53,10 +54,10 @@ export function ChronicleModal({ state, ownedCount, close }: {
 
   const handleCopyChronicle = async () => {
     const markdown = exportChronicleMarkdown(state, ownedCount);
-    try {
-      await navigator.clipboard?.writeText(markdown);
+    const copied = await copyTextOfflineSafe(markdown);
+    if (copied) {
       setNotice('《群雄春秋》史卷已拓印至剪贴板。');
-    } catch {
+    } else {
       const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');

@@ -1734,3 +1734,7 @@ html.large-text :is(.map-city-tooltip-verse, .chronicle-meta small, .chronicle-e
 html.large-text :is(.eternal-toggle-label, .challenge-preset-card b, .challenge-preset-card p, .victory-seal-card dt, .victory-seal-card dd, .challenge-goal-banner) { font-size: max(12px, 1em); }
 .specialty-ring, .metropolis-ring { pointer-events: none; }
 .high-contrast .specialty-ring { stroke: #f2d58f; stroke-width: .52; }
+.undo-btn:disabled { opacity: .42; cursor: not-allowed; }
+.vault-panel { margin-top: 12px; }
+.vault-actions-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.vault-actions-row button { min-height: 44px; }

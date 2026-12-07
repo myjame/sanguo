@@ -13,6 +13,8 @@ export interface SanguoCheatBridge {
   help: () => string[];
   open: () => boolean;
   state: () => unknown;
+  undo: () => boolean;
+  quickSave: () => boolean;
   gold: (amount?: number) => boolean;
   food: (amount?: number) => boolean;
   troops: (amount?: number, cityId?: string) => boolean;

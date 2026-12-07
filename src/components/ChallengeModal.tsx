@@ -4,6 +4,7 @@ import {
   encodeChallengeCode, encodeVictorySeal, type VictorySeal,
 } from '../engine/challenge-code';
 import type { GameState } from '../engine/types';
+import { copyTextOfflineSafe } from '../utils/clipboard';
 import { Frame } from './ModalFrame';
 
 export function ChallengeModal({ state, ownedCount = 0, close, onStartChallenge }: {
@@ -43,12 +44,8 @@ export function ChallengeModal({ state, ownedCount = 0, close, onStartChallenge 
     if (!state) return;
     const code = encodeChallengeCode(state, customTitle, maxTurns);
     setCreatedCode(code);
-    try {
-      await navigator.clipboard?.writeText(code);
-      setFeedback('战帖口令 QXC1 已生成并复制到剪贴板，可发给好友限时挑战！');
-    } catch {
-      setFeedback('战帖口令 QXC1 已生成，可全选复制下方口令分享。');
-    }
+    const copied = await copyTextOfflineSafe(code);
+    setFeedback(copied ? '战帖口令 QXC1 已生成并复制到剪贴板，可发给好友限时挑战！' : '战帖口令 QXC1 已生成，可全选复制下方口令分享。');
   };
 
   const handleMintVictorySeal = async () => {
@@ -56,12 +53,8 @@ export function ChallengeModal({ state, ownedCount = 0, close, onStartChallenge 
     const sealCode = encodeVictorySeal(state, ownedCount);
     setSealInput(sealCode);
     setVerifiedSeal(decodeVictorySeal(sealCode));
-    try {
-      await navigator.clipboard?.writeText(sealCode);
-      setFeedback('捷报铭文 QXM1 已生成并复制，可与同好比对回合与正统印信。');
-    } catch {
-      setFeedback('捷报铭文 QXM1 已生成，可复制保存战绩凭证。');
-    }
+    const copied = await copyTextOfflineSafe(sealCode);
+    setFeedback(copied ? '捷报铭文 QXM1 已生成并复制，可与同好比对回合与正统印信。' : '捷报铭文 QXM1 已生成，可复制保存战绩凭证。');
   };
 
   const handleVerifySeal = () => {
