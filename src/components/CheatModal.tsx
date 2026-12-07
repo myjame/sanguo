@@ -360,6 +360,10 @@ export function CheatModal({ state, close, dispatch }: CheatModalProps) {
             >四海盟好</button>
             <button
               className="button button-ghost"
+              onClick={() => apply({ type: 'CHEAT', effect: 'toggle-eternal' }, state.eternalRoster ? '已恢复历史年寿流转。' : '已开启跨时空英杰集结，名将长生！')}
+            >{state.eternalRoster ? '关闭跨时空英杰' : '开启跨时空英杰'}</button>
+            <button
+              className="button button-ghost"
               onClick={() => {
                 if (dispatch({ type: 'CHEAT', effect: 'instant-victory' })) close();
               }}

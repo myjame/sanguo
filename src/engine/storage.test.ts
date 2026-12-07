@@ -814,4 +814,16 @@ describe('versioned local saves', () => {
     badRankAp.factions[badRankAp.playerFaction].actionPoints = 3;
     expect(validateSave(badRankAp)).toBe(false);
   });
+
+  it('validates v1.3.0 eternalRoster and challengeGoal contract fields', () => {
+    const valid = makeSave();
+    valid.eternalRoster = true;
+    valid.challengeGoal = { title: '十二季破曹', maxTurns: 12, startTurn: 1 };
+    expect(validateSave(valid)).toBe(true);
+    expect(parseImportedSave(exportSave(valid))).toEqual(valid);
+
+    const badChallenge = structuredClone(valid);
+    badChallenge.challengeGoal!.maxTurns = 999;
+    expect(validateSave(badChallenge)).toBe(false);
+  });
 });

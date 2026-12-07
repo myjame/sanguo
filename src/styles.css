@@ -1707,5 +1707,30 @@ html.large-text :is(.treasure-in-vault, .officer-treasure-pill, .officer-sworn-p
 .high-contrast :is(.chronicle-meta b, .chronicle-meta small, .chronicle-entry p, .chronicle-entry-turn, .chronicle-empty, .chronicle-notice) { color: #f6eedc; }
 .high-contrast :is(.chronicle-entry-seal, .chronicle-authenticity) { border-color: #f4dfac; color: #f4dfac; }
 html.large-text :is(.map-city-tooltip-verse, .chronicle-meta small, .chronicle-entry p, .chronicle-entry-turn, .chronicle-notice) { font-size: max(12px, 1em); }
+
+/* v1.3.0: Web challenge workshop (QXC1), victory seals (QXM1) & cross-era hero gathering */
+.eternal-toggle-label { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; color: #ddd2bc; font-size: 12px; cursor: pointer; }
+.eternal-toggle-label input { width: 16px; height: 16px; accent-color: var(--gold); }
+.challenge-section { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.challenge-section:first-of-type { margin-top: 0; border-top: 0; padding-top: 0; }
+.challenge-section h3 { margin: 0 0 8px; color: #e9d7a4; font: 600 13px var(--serif); }
+.challenge-card-grid { display: grid; gap: 8px; }
+.challenge-preset-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--line); padding: 10px; background: #222725; }
+.challenge-preset-card b { display: block; color: #efe3c8; font: 600 13px var(--serif); }
+.challenge-preset-card p { margin: 3px 0 0; color: #bfb8a6; font-size: 11px; }
+.challenge-preset-card button { min-height: 44px; white-space: nowrap; }
+.challenge-mint-row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.challenge-mint-row input, .challenge-mint-row select { min-height: 44px; border: 1px solid var(--line); padding: 0 10px; color: #e7e0cf; background: #191e1c; font-size: 12px; }
+.challenge-mint-btn { min-height: 44px; white-space: nowrap; }
+.victory-seal-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin: 10px 0 0; border: 1px solid rgba(198,167,109,.5); padding: 10px; background: rgba(197,164,98,.08); }
+.victory-seal-card div { display: grid; gap: 2px; }
+.victory-seal-card dt { color: #b9b19f; font-size: 11px; }
+.victory-seal-card dd { margin: 0; color: #f3e4bd; font: 600 12px var(--serif); }
+.challenge-goal-banner { margin-top: 8px; border: 1px dashed rgba(198,167,109,.55); padding: 6px 8px; color: #ecd7a0; font-size: 11px; background: rgba(197,164,98,.09); }
+.endgame-seal-btn { margin-top: 8px; }
+.endgame-seal-note { display: block; margin-top: 6px; color: #d6bc7f; font-size: 11px; }
+.high-contrast :is(.eternal-toggle-label, .challenge-preset-card p, .victory-seal-card dt) { color: #e6dfd0; }
+.high-contrast :is(.challenge-mint-row input, .challenge-mint-row select) { border-color: rgba(255,248,232,.55); color: #fff5dc; }
+html.large-text :is(.eternal-toggle-label, .challenge-preset-card b, .challenge-preset-card p, .victory-seal-card dt, .victory-seal-card dd, .challenge-goal-banner) { font-size: max(12px, 1em); }
 .specialty-ring, .metropolis-ring { pointer-events: none; }
 .high-contrast .specialty-ring { stroke: #f2d58f; stroke-width: .52; }

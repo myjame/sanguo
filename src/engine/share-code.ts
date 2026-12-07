@@ -10,7 +10,7 @@ export const SAVE_SHARE_PREFIX = 'QXZ1:';
 export const AUTOMATION_SHARE_PREFIX = 'QXA1:';
 const AUTOMATION_SHARE_MAX_LENGTH = 64 * 1024;
 
-function encodeBase64Url(text: string): string {
+export function encodeBase64Url(text: string): string {
   const bytes = new TextEncoder().encode(text);
   let binary = '';
   const chunkSize = 0x8000;
@@ -20,7 +20,7 @@ function encodeBase64Url(text: string): string {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
-function decodeBase64Url(encoded: string): string {
+export function decodeBase64Url(encoded: string): string {
   const normalized = encoded.replace(/-/g, '+').replace(/_/g, '/');
   const padding = normalized.length % 4 === 0 ? '' : '='.repeat(4 - (normalized.length % 4));
   const binary = atob(normalized + padding);

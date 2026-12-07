@@ -23,6 +23,7 @@ const MAX_CAMPAIGN_EFFECTS = 64;
 const SAVE_STATE_KEYS = [
   'schemaVersion', 'scenarioId', 'scenarioName', 'playerFaction', 'difficulty', 'turn', 'year', 'season', 'phase', 'outcome',
   'cities', 'factions', 'generals', 'battle', 'selectedCityId', 'log', 'eventIndex', 'rngSeed', 'pendingEvent', 'campaignEffects', 'cheatUsed',
+  'eternalRoster', 'challengeGoal',
 ];
 const CITY_STATE_KEYS = ['id', 'owner', 'troops', 'morale', 'fort', 'prosperity', 'order', 'development', 'governorId', 'buildings', 'siege', 'specialty'];
 const FACTION_STATE_KEYS = ['id', 'gold', 'food', 'actionPoints', 'roster', 'relations', 'treaties', 'technology', 'renown', 'active', 'unlockedTraits', 'treasury', 'imperialRank'];
@@ -135,6 +136,12 @@ export function validateSave(value: unknown): value is GameState {
   if (state.log.length > 90) return false;
   if (!['planning', 'battle', 'ended'].includes(state.phase ?? '') || !(state.outcome === null || state.outcome === 'victory' || state.outcome === 'defeat')) return false;
   if (state.cheatUsed !== undefined && typeof state.cheatUsed !== 'boolean') return false;
+  if (state.eternalRoster !== undefined && typeof state.eternalRoster !== 'boolean') return false;
+  if (state.challengeGoal !== undefined && (!isRecord(state.challengeGoal)
+    || !hasOnlyKeys(state.challengeGoal, ['title', 'maxTurns', 'startTurn'])
+    || !isBoundedString(state.challengeGoal.title, 80) || !state.challengeGoal.title.trim()
+    || !isSafeInteger(state.challengeGoal.maxTurns) || state.challengeGoal.maxTurns < 1 || state.challengeGoal.maxTurns > 96
+    || !isSafeInteger(state.challengeGoal.startTurn) || state.challengeGoal.startTurn < 1)) return false;
   if (state.pendingEvent !== undefined && state.pendingEvent !== null && !isValidPendingEvent(state.pendingEvent, state.year ?? 0)) return false;
   if (!isValidCampaignEffects(state.campaignEffects)) return false;
   if (typeof state.selectedCityId !== 'string' || !CITY_IDS.has(state.selectedCityId)) return false;

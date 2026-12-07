@@ -2909,4 +2909,26 @@ describe('strategy engine', () => {
     expect(searched.error).toBeUndefined();
     expect(searched.state.cheatUsed).toBeUndefined();
   });
+
+  it('supports v1.3.0 eternal cross-era hero gathering, toggle-eternal cheat, and challengeGoal deadline', () => {
+    const standard = createGameState('yellow-turban-184', 'han', 1312);
+    const eternal = createGameState('yellow-turban-184', 'han', 1312, 'standard', { eternalRoster: true });
+    expect(eternal.eternalRoster).toBe(true);
+    expect(getAvailableGeneralCandidates(eternal).length).toBeGreaterThan(getAvailableGeneralCandidates(standard).length);
+
+    eternal.challengeGoal = { title: '一年破局', maxTurns: 1, startTurn: 1 };
+    const afterDeadline = executeCommand(eternal, { type: 'END_TURN' });
+    expect(afterDeadline.error).toBeUndefined();
+    expect(afterDeadline.state.phase).toBe('ended');
+    expect(afterDeadline.state.outcome).toBe('defeat');
+
+    const toggledOn = executeCommand(standard, { type: 'CHEAT', effect: 'toggle-eternal' });
+    expect(toggledOn.error).toBeUndefined();
+    expect(toggledOn.state.eternalRoster).toBe(true);
+    expect(() => parseImportedSave(exportSave(toggledOn.state))).not.toThrow();
+
+    const toggledOff = executeCommand(toggledOn.state, { type: 'CHEAT', effect: 'toggle-eternal' });
+    expect(toggledOff.error).toBeUndefined();
+    expect(toggledOff.state.eternalRoster).toBeUndefined();
+  });
 });

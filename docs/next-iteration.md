@@ -2,6 +2,14 @@
 
 本文件记录已核实的问题和验证结果，持续优化目标仍在进行。
 
+## v1.3.0：跨时空英杰集结、Web 限时战帖擂台（`QXC1`）与捷报铭文（`QXM1`）
+
+2026-12-07 完成面向 Web 联机挑战与跨时代养成玩法的重大迭代（`v1.3.0`）：
+
+- **跨时空英雄集结模式**：[engine.ts](file:///C:/Users/13286/ai/sanguo/src/engine/engine.ts) 与 [Landing.tsx](file:///C:/Users/13286/ai/sanguo/src/components/Landing.tsx) 新增开局可选「跨时空英雄集结」开关（及作弊指令 `toggle-eternal` / `window.__SANGUO_CHEAT__.eternal()`），开启后历代各朝名将突破生卒年限制齐聚一堂、免除年老病逝，并可在各代在野将星中自由访聘。
+- **Web 限时战帖口令（`QXC1:`）**：新增 [challenge-code.ts](file:///C:/Users/13286/ai/sanguo/src/engine/challenge-code.ts) 与 [ChallengeModal.tsx](file:///C:/Users/13286/ai/sanguo/src/components/ChallengeModal.tsx)（「战帖擂台」支持登录页与局内快捷键 `W` 打开），内置「下邳孤城 · 十二季破局」「江陵烽火 · 赤壁抗曹」「定军奇袭 · 八季夺汉中」三大预设，并支持将当前战局铸造为附带限期季数的 `QXC1:` 口令分享给好友限时破局（超期自动判负）。
+- **捷报铭文验印（`QXM1:`）**：通关或战局随时可拓印带 FNV-1a 防篡改校验码的 `QXM1:` 通关铭文凭证（自动区分「正统青史（零秘籍）」与「神策推演（曾用秘籍）」），可在擂台一键验印比拼战果。
+
 ## v1.2.0：名城题跋时令诗意与《群雄春秋》宣纸史卷
 
 2026-12-07 完成水墨画卷人文质感与编年史册系统迭代（`v1.2.0`）：

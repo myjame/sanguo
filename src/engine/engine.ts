@@ -1,6 +1,6 @@
 import {
   CITIES, CITY_BY_ID, FACTIONS, FACTION_IDS, GENERALS, GENERAL_BY_ID, PUK_SECRET_TRAITS, SCENARIOS, TREASURES, TREASURE_BY_ID,
-  getGeneralRoster, getGeneralTraitEffects, isGeneralAvailable,
+  getGeneralRoster, getGeneralTraitEffects, getScenarioLeader, isCanonicalGeneral, isGeneralAvailable,
   type FactionId,
   type FactionTemperament,
   type GeneralDefinition,
@@ -215,10 +215,17 @@ function makeFactionState(id: FactionId, active: boolean, gold: number, food: nu
   };
 }
 
-export function createGameState(scenarioOrId: ScenarioDefinition | string, playerFaction: FactionId, seed = Date.now(), difficulty: GameDifficulty = 'standard'): GameState {
+export function createGameState(
+  scenarioOrId: ScenarioDefinition | string,
+  playerFaction: FactionId,
+  seed = Date.now(),
+  difficulty: GameDifficulty = 'standard',
+  options?: { eternalRoster?: boolean },
+): GameState {
   const scenario = typeof scenarioOrId === 'string' ? SCENARIO_BY_ID.get(scenarioOrId) : scenarioOrId;
   if (!scenario) throw new Error('找不到该战役剧本。');
   if (!scenario.activeFactions.includes(playerFaction)) throw new Error('所选势力不属于该剧本。');
+  const eternalRoster = Boolean(options?.eternalRoster);
   const owners: Record<string, FactionId> = {};
   for (const [faction, ids] of Object.entries(scenario.holdings)) {
     for (const cityId of ids ?? []) {
@@ -240,9 +247,19 @@ export function createGameState(scenarioOrId: ScenarioDefinition | string, playe
   for (const faction of FACTION_IDS) {
     for (const other of FACTION_IDS) if (faction !== other) factions[faction].relations[other] = active.has(faction) && active.has(other) ? -8 : 0;
   }
-  const generals = Object.fromEntries(GENERALS.map((general) => [general.id, { ...initialGeneralState(general.id), alive: general.died >= scenario.year }])) as GameState['generals'];
+  const generals = Object.fromEntries(GENERALS.map((general) => [general.id, {
+    ...initialGeneralState(general.id),
+    alive: eternalRoster ? true : general.died >= scenario.year,
+  }])) as GameState['generals'];
   for (const faction of scenario.activeFactions) {
-    const roster = getGeneralRoster(faction, scenario.year, scenario).slice(0, 8);
+    let roster: GeneralDefinition[];
+    if (eternalRoster) {
+      const pool = GENERALS.filter((general) => general.affinity === faction && isCanonicalGeneral(general));
+      const leader = getScenarioLeader(scenario, faction);
+      roster = (leader && isCanonicalGeneral(leader) ? [leader, ...pool.filter((g) => g.id !== leader.id)] : pool).slice(0, 8);
+    } else {
+      roster = getGeneralRoster(faction, scenario.year, scenario).slice(0, 8);
+    }
     for (const general of roster) {
       factions[faction].roster.push(general.id);
       generals[general.id].faction = faction;
@@ -252,7 +269,9 @@ export function createGameState(scenarioOrId: ScenarioDefinition | string, playe
   return {
     schemaVersion: 1, scenarioId: scenario.id, scenarioName: scenario.name, playerFaction, difficulty, turn: 1, year: scenario.year, season: 0,
     phase: 'planning', outcome: null, cities, factions, generals, battle: null, selectedCityId: firstCity,
-    log: [{ id: 'opening', turn: 1, kind: 'event', text: `${scenario.era} · ${scenario.description}` }], eventIndex: 0, rngSeed: seed >>> 0, pendingEvent: null, campaignEffects: [],
+    log: [{ id: 'opening', turn: 1, kind: 'event', text: `${scenario.era} · ${scenario.description}${eternalRoster ? '（跨时空英杰集结）' : ''}` }],
+    eventIndex: 0, rngSeed: seed >>> 0, pendingEvent: null, campaignEffects: [],
+    ...(eternalRoster ? { eternalRoster: true } : {}),
   };
 }
 
@@ -1287,6 +1306,19 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       addLog(state, '秘籍工具显化：传世十二名宝尽入国库，受禅登临九五至尊！', 'system');
       return undefined;
     }
+    case 'toggle-eternal': {
+      if (state.eternalRoster) {
+        delete state.eternalRoster;
+        addLog(state, '秘籍工具：已关闭跨时空英杰模式，恢复历史年寿流转。', 'system');
+      } else {
+        state.eternalRoster = true;
+        for (const person of Object.values(state.generals)) {
+          if (!person.alive && !person.faction) person.alive = true;
+        }
+        addLog(state, '秘籍工具：开启跨时空英杰模式，各代未仕名将皆可访聘且群雄长生！', 'system');
+      }
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -1809,6 +1841,10 @@ function checkOutcome(state: GameState) {
     state.outcome = 'victory';
     state.phase = 'ended';
     addLog(state, count === CITIES.length ? '天下归一，群雄逐鹿终见归宿。' : `掌控了剧本要求的关键城池，${state.scenarioName}目标达成。`, 'event');
+  } else if (state.challengeGoal && state.turn - state.challengeGoal.startTurn >= state.challengeGoal.maxTurns) {
+    state.outcome = 'defeat';
+    state.phase = 'ended';
+    addLog(state, `战帖「${state.challengeGoal.title}」期限已届，未能如期破局。`, 'event');
   }
   if (state.outcome && state.pendingEvent) resolveHistoricalEventByDefault(state);
 }
@@ -2316,19 +2352,21 @@ function advanceCalendar(state: GameState, scenario: ScenarioDefinition) {
       }
     }
     if (state.pendingEvent) resolveHistoricalEventByDefault(state);
-    for (const [id, person] of Object.entries(state.generals)) {
-      const definition = GENERAL_BY_ID[id];
-      if (!definition || !person.alive || definition.died > state.year) continue;
-      person.alive = false;
-      person.governorCityId = null;
-      if (person.faction) {
-        if (person.treasureId) {
-          state.factions[person.faction].treasury = [...new Set([...(state.factions[person.faction].treasury ?? []), person.treasureId])];
-          delete person.treasureId;
+    if (!state.eternalRoster) {
+      for (const [id, person] of Object.entries(state.generals)) {
+        const definition = GENERAL_BY_ID[id];
+        if (!definition || !person.alive || definition.died > state.year) continue;
+        person.alive = false;
+        person.governorCityId = null;
+        if (person.faction) {
+          if (person.treasureId) {
+            state.factions[person.faction].treasury = [...new Set([...(state.factions[person.faction].treasury ?? []), person.treasureId])];
+            delete person.treasureId;
+          }
+          state.factions[person.faction].roster = state.factions[person.faction].roster.filter((generalId) => generalId !== id);
+          for (const city of Object.values(state.cities)) if (city.governorId === id) city.governorId = null;
+          addLog(state, `${definition.name}病逝，群雄名册少了一位旧将。`, 'event');
         }
-        state.factions[person.faction].roster = state.factions[person.faction].roster.filter((generalId) => generalId !== id);
-        for (const city of Object.values(state.cities)) if (city.governorId === id) city.governorId = null;
-        addLog(state, `${definition.name}病逝，群雄名册少了一位旧将。`, 'event');
       }
     }
   }
@@ -2650,7 +2688,9 @@ export function getGeneralRecruitmentBlockReason(state: GameState, generalId: st
   if (factionRoster(state, faction).some((id) => GENERAL_BY_ID[id]?.name === definition.name)) {
     return '同名武将已经在我方名册中。';
   }
-  if (!isGeneralAvailable(definition, state.year)) return '该武将已归属其他势力或暂不可招募。';
+  if (state.eternalRoster ? !isCanonicalGeneral(definition) : !isGeneralAvailable(definition, state.year)) {
+    return '该武将已归属其他势力或暂不可招募。';
+  }
   return undefined;
 }
 
@@ -2662,8 +2702,8 @@ export function getAvailableGeneralCandidates(state: GameState) {
   for (const definition of GENERALS) {
     const instance = state.generals[definition.id];
     if (instance?.faction) assignedNames.add(definition.name);
-    if (instance?.alive && !instance.faction && !instance.capturedBy
-      && isGeneralAvailable(definition, year)) available.push(definition);
+    const eligible = state.eternalRoster ? isCanonicalGeneral(definition) : isGeneralAvailable(definition, year);
+    if (instance?.alive && !instance.faction && !instance.capturedBy && eligible) available.push(definition);
   }
 
   return assignedNames.size ? available.filter((definition) => !assignedNames.has(definition.name)) : available;

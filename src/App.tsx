@@ -11,6 +11,7 @@ import type { ModalKind } from './components/StrategyModals';
 import { GameScreen } from './components/GameScreen';
 import { Landing } from './components/Landing';
 import { executeAutomationCommands } from './engine/automation';
+import { encodeChallengeCode, encodeVictorySeal } from './engine/challenge-code';
 import { encodeSaveShareCode } from './engine/share-code';
 import { usePrefersReducedMotion } from './hooks/use-prefers-reduced-motion';
 import type { Settings } from './app-types';
@@ -52,6 +53,7 @@ export default function App() {
   const [scenarioId, setScenarioId] = useState('three-kingdoms-214');
   const [factionId, setFactionId] = useState<FactionId>('cao-wei');
   const [difficultyId, setDifficultyId] = useState<GameDifficulty>('standard');
+  const [eternalRoster, setEternalRoster] = useState(false);
   const [modal, setModal] = useState<ModalKind>(null);
   const [cheatOpen, setCheatOpen] = useState(false);
   const [automationOpen, setAutomationOpen] = useState(false);
@@ -225,7 +227,7 @@ export default function App() {
     if (!chosen.activeFactions.includes(factionId)) { setFactionId(chosen.activeFactions[0]); return; }
     if (resumeSave && !window.confirm('新战役将覆盖自动存档；手动存档不会受影响。仍要开始吗？')) return;
     try {
-      const initial = createGameState(chosen, factionId, Date.now(), difficultyId);
+      const initial = createGameState(chosen, factionId, Date.now(), difficultyId, eternalRoster ? { eternalRoster: true } : undefined);
       activateGame(initial);
       setToast(`${chosen.name} · ${factionOf(factionId).name}，战局已开。`);
     } catch (error) { setToast(error instanceof Error ? error.message : '无法创建战役。'); }
@@ -315,7 +317,8 @@ export default function App() {
       help: () => [
         'open()', 'state()', 'gold(amount)', 'food(amount)', 'troops(amount, cityId)', 'renown(amount)', 'ap()',
         'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'pacify()', 'capture(cityId)',
-        'battleMorale()', 'battleReinforce()', 'battleWin()', 'win()', 'shareCode()',
+        'battleMorale()', 'battleReinforce()', 'battleWin()', 'win()', 'eternal()', 'challengeCode(title, maxTurns)',
+        'victorySeal()', 'shareCode()',
       ],
       open: () => {
         if (!gameRef.current) return false;
@@ -355,6 +358,9 @@ export default function App() {
       battleReinforce: () => dispatch({ type: 'BATTLE_CHEAT', effect: 'reinforce' }),
       battleWin: () => dispatch({ type: 'BATTLE_CHEAT', effect: 'instant-win' }),
       win: () => dispatch({ type: 'CHEAT', effect: 'instant-victory' }),
+      eternal: () => dispatch({ type: 'CHEAT', effect: 'toggle-eternal' }),
+      challengeCode: (title = '群雄限时战帖', maxTurns = 12) => (gameRef.current ? encodeChallengeCode(gameRef.current, title, maxTurns) : null),
+      victorySeal: () => (gameRef.current ? encodeVictorySeal(gameRef.current) : null),
       shareCode: () => (gameRef.current ? encodeSaveShareCode(gameRef.current) : null),
     };
     return () => {
@@ -372,6 +378,7 @@ export default function App() {
     modal={modal} saves={saves} saveToSlot={saveToSlot} loadSlot={loadSlot}
     exportCurrent={exportCurrent} importSaveFile={importSaveFile} isSaving={isSaving}
     settings={settings} setSettings={setSettings} systemReducedMotion={systemReducedMotion} setToast={setToast}
+    onStartChallenge={activateGame}
     />
     {game.phase === 'battle' && <BattleOverlay state={game} dispatch={dispatch} reducedMotion={reducedMotion} />}
   </>;
@@ -384,6 +391,9 @@ export default function App() {
     saveListError={saveListError}
     onLoadSave={loadSlot}
     settings={settings} setSettings={setSettings} systemReducedMotion={systemReducedMotion} toast={toast} setToast={setToast}
+    eternalRoster={eternalRoster} setEternalRoster={setEternalRoster}
+    onChallenges={() => changeModal('challenges')}
+    onStartChallenge={activateGame}
   />;
 }
 

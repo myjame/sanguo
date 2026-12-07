@@ -28,6 +28,9 @@ export interface SanguoCheatBridge {
   battleReinforce: () => boolean;
   battleWin: () => boolean;
   win: () => boolean;
+  eternal: () => boolean;
+  challengeCode: (title?: string, maxTurns?: number) => string | null;
+  victorySeal: () => string | null;
   shareCode: () => string | null;
 }
 

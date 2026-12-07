@@ -151,6 +151,10 @@ export interface GameState {
   campaignEffects?: CampaignEffect[];
   /** Records whether cheat commands intervened in this campaign. */
   cheatUsed?: boolean;
+  /** Cross-era hero gathering mode: all canonical officers remain immortal & recruitable. */
+  eternalRoster?: boolean;
+  /** Optional Web challenge contract with turn deadline. */
+  challengeGoal?: { title: string; maxTurns: number; startTurn: number };
 }
 export type GameCommand =
   | { type: 'HISTORICAL_EVENT_CHOICE'; eventId: string; choice: HistoricalEventChoice; cityId?: string }
@@ -171,6 +175,7 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'pacify-all' }
   | { type: 'CHEAT'; effect: 'instant-victory' }
   | { type: 'CHEAT'; effect: 'grant-all-treasures' }
+  | { type: 'CHEAT'; effect: 'toggle-eternal' }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
   | { type: 'TRAIN_TROOPS'; cityId: string }
   | { type: 'TRADE_SUPPLIES'; action: 'buy-food' | 'sell-food'; amount: number }

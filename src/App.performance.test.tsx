@@ -856,7 +856,7 @@ describe('campaign navigation, city actions and endgame accessibility', () => {
     expect(dialog.querySelector('.objective-city-list')?.textContent).toContain('永安已控制');
 
     const buttons = [...dialog.querySelectorAll<HTMLButtonElement>('button')];
-    expect(buttons).toHaveLength(2);
+    expect(buttons).toHaveLength(3);
     const firstButton = buttons[0];
     const lastButton = buttons[buttons.length - 1];
     const forwardTab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
