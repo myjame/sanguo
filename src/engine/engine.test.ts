@@ -2784,4 +2784,73 @@ describe('strategy engine', () => {
     expect(debated.state.factions['sun-wu'].gold).toBe(1900);
     expect(debated.state.factions['sun-wu'].treaties['cao-wei']).toContain('ceasefire');
   });
+
+  it('applies v1.0.0 PUK general forge, unlock-all-puk, pacify-all, instant-victory and battle cheats while preserving valid saves', () => {
+    const state = createGameState('three-kingdoms-214', 'cao-wei', 1001);
+    const minStat = (g: (typeof GENERALS)[number]) => Math.min(g.stats.warfare, g.stats.strategy, g.stats.governance, g.stats.charisma);
+    const lowStatDef = GENERALS.reduce((lowest, item) => (minStat(item) < minStat(lowest) ? item : lowest));
+    state.generals[lowStatDef.id].faction = 'cao-wei';
+    state.generals[lowStatDef.id].capturedBy = null;
+    state.generals[lowStatDef.id].alive = true;
+    if (!state.factions['cao-wei'].roster.includes(lowStatDef.id)) state.factions['cao-wei'].roster.push(lowStatDef.id);
+    state.generals[lowStatDef.id].loyalty = 40;
+    state.generals[lowStatDef.id].injury = 25;
+
+    const buffed = executeCommand(state, { type: 'CHEAT', effect: 'buff-general', generalId: lowStatDef.id });
+    expect(buffed.error).toBeUndefined();
+    const buffedGeneral = buffed.state.generals[lowStatDef.id];
+    expect(buffedGeneral.loyalty).toBe(100);
+    expect(buffedGeneral.injury).toBe(0);
+    expect(buffedGeneral.customTrait).toBeTruthy();
+    expect(Object.values(buffedGeneral.statBonuses ?? {}).every((bonus) => bonus! >= 1 && bonus! <= 75)).toBe(true);
+    expect(() => parseImportedSave(exportSave(buffed.state))).not.toThrow();
+
+    const puked = executeCommand(buffed.state, { type: 'CHEAT', effect: 'unlock-all-puk' });
+    expect(puked.error).toBeUndefined();
+    expect(puked.state.factions['cao-wei'].unlockedTraits).toHaveLength(6);
+    expect(getOwnedCities(puked.state, 'cao-wei').every((city) => Boolean(city.specialty))).toBe(true);
+    expect(() => parseImportedSave(exportSave(puked.state))).not.toThrow();
+
+    const pacified = executeCommand(puked.state, { type: 'CHEAT', effect: 'pacify-all' });
+    expect(pacified.error).toBeUndefined();
+    for (const [otherId, other] of Object.entries(pacified.state.factions)) {
+      const otherFactionId = otherId as FactionId;
+      if (otherFactionId === 'cao-wei' || !other.active) continue;
+      expect(pacified.state.factions['cao-wei'].relations[otherFactionId]).toBe(100);
+      expect(pacified.state.factions['cao-wei'].treaties[otherFactionId]).toContain('alliance');
+      expect(other.treaties['cao-wei']).toContain('ceasefire');
+    }
+    expect(() => parseImportedSave(exportSave(pacified.state))).not.toThrow();
+
+    // Battle cheats: morale-max, reinforce, instant-win
+    const combatBase = createGameState('three-kingdoms-214', 'cao-wei', 1002);
+    combatBase.cities.xuchang.owner = 'cao-wei';
+    combatBase.cities.xuchang.troops = 5000;
+    combatBase.cities.wan.owner = 'shu-han';
+    combatBase.cities.wan.troops = 1800;
+    const combatStart = executeCommand(combatBase, {
+      type: 'START_ATTACK', fromId: 'xuchang', toId: 'wan', amount: 1800, commanderId: combatBase.factions['cao-wei'].roster[0],
+    });
+    expect(combatStart.error).toBeUndefined();
+    const moraleMax = executeCommand(combatStart.state, { type: 'BATTLE_CHEAT', effect: 'morale-max' });
+    expect(moraleMax.error).toBeUndefined();
+    expect(moraleMax.state.battle!.attacker.morale).toBe(100);
+    expect(moraleMax.state.battle!.attacker.skillCooldown).toBe(0);
+
+    const reinforced = executeCommand(moraleMax.state, { type: 'BATTLE_CHEAT', effect: 'reinforce' });
+    expect(reinforced.error).toBeUndefined();
+    expect(reinforced.state.battle!.attacker.troops).toBe(combatStart.state.battle!.attacker.troops + 5000);
+
+    const won = executeCommand(reinforced.state, { type: 'BATTLE_CHEAT', effect: 'instant-win' });
+    expect(won.error).toBeUndefined();
+    expect(won.state.phase).toBe('planning');
+    expect(won.state.battle).toBeNull();
+    expect(won.state.cities.wan.owner).toBe('cao-wei');
+
+    const victorious = executeCommand(won.state, { type: 'CHEAT', effect: 'instant-victory' });
+    expect(victorious.error).toBeUndefined();
+    expect(victorious.state.phase).toBe('ended');
+    expect(victorious.state.outcome).toBe('victory');
+    expect(() => parseImportedSave(exportSave(victorious.state))).not.toThrow();
+  });
 });

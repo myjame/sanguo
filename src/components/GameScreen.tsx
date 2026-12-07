@@ -238,11 +238,17 @@ export const GameScreen = memo(function GameScreen({
     dispatch({ type: 'END_TURN' });
   };
   useEffect(() => {
-    if (state.phase !== 'planning' || modal !== null || cheatOpen || automationOpen || cityDetails || confirmEnd || state.pendingEvent) return;
+    if (state.phase !== 'planning' || modal !== null || automationOpen || cityDetails || confirmEnd || state.pendingEvent) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target;
       if (target instanceof HTMLElement && (target.matches('input, select, textarea') || target.isContentEditable)) return;
+      if (event.key === 'F2' || event.key === '`') {
+        event.preventDefault();
+        setCheatOpen(!cheatOpen);
+        return;
+      }
+      if (cheatOpen) return;
       const key = event.key.toLowerCase();
       if (key === 'c') openCityOverview('cities');
       else if (key === 'g') openModal('generals');

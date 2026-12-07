@@ -494,4 +494,24 @@ describe('manual battle commander controls', () => {
     expect(disabledTactic.disabled).toBe(true);
     expect(disabledTactic.textContent).toBe('奇策已用');
   });
+
+  it('toggles the collapsible battle cheat quickbar and dispatches BATTLE_CHEAT actions', async () => {
+    const state = battleState({ fromId: 'lujiang', toId: 'shouchun', targetOwner: 'cao-wei' });
+    const dispatch = await mount(state);
+    expect(host!.querySelector('.battle-cheat-bar')).toBeNull();
+
+    const toggle = host!.querySelector<HTMLButtonElement>('.battle-cheat-toggle')!;
+    await act(async () => toggle.click());
+    expect(host!.querySelector('.battle-cheat-bar')).not.toBeNull();
+    expect(host!.querySelectorAll('[role="status"]')).toHaveLength(1);
+
+    const findCheatBtn = (label: string) => [...host!.querySelectorAll<HTMLButtonElement>('.battle-cheat-bar button')]
+      .find((btn) => btn.textContent === label)!;
+    await act(async () => findCheatBtn('军心战法全满').click());
+    expect(dispatch).toHaveBeenCalledWith({ type: 'BATTLE_CHEAT', effect: 'morale-max' });
+    await act(async () => findCheatBtn('神兵 +5000').click());
+    expect(dispatch).toHaveBeenCalledWith({ type: 'BATTLE_CHEAT', effect: 'reinforce' });
+    await act(async () => findCheatBtn('一键破敌').click());
+    expect(dispatch).toHaveBeenCalledWith({ type: 'BATTLE_CHEAT', effect: 'instant-win' });
+  });
 });

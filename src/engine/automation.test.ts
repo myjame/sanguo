@@ -1701,5 +1701,21 @@ describe('campaign automation planner', () => {
       useStratagems: true, expansion: false,
     });
     expect(planStrat.commands.some((command) => command.type === 'STRATAGEM')).toBe(true);
+
+    const pukState = createGameState('three-kingdoms-214', 'cao-wei', 743);
+    pukState.factions['cao-wei'].gold = 4000;
+    pukState.factions['cao-wei'].technology = { logistics: 2, warfare: 2, administration: 2 };
+    pukState.cities.xuchang.owner = 'cao-wei';
+    pukState.cities.xuchang.buildings.farm = 3;
+    pukState.cities.xuchang.specialty = undefined;
+    const planPuk = buildAutomationPlan(pukState, {
+      ...DEFAULT_AUTOMATION_OPTIONS,
+      turns: 1,
+      governors: false, patrolLowOrder: false, research: true, recruitGenerals: false,
+      construction: true, recruitTroops: false, reinforceFronts: false, diplomacy: false,
+      useStratagems: false, developSpecialties: true, expansion: false,
+    });
+    expect(planPuk.commands.some((command) => command.type === 'ABSORB_CITY_FACILITY')).toBe(true);
+    expect(planPuk.commands.some((command) => command.type === 'RESEARCH_PUK_TRAIT')).toBe(true);
   });
 });

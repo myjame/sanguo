@@ -562,4 +562,27 @@ describe('campaign loading concurrency', () => {
     expect(canvasContext.drawImage).toHaveBeenCalledTimes(3);
     expect(host!.querySelector('.battle-status')?.textContent).toContain('3 刻');
   });
+
+  it('opens cheat tools with F2 hotkey and exposes window.__SANGUO_CHEAT__ console bridge', async () => {
+    const initial = savedCampaign(5);
+    const goldBefore = initial.factions['cao-wei'].gold;
+    await mount(initial);
+    await act(async () => host!.querySelector<HTMLButtonElement>('.hero-actions .button')!.click());
+
+    expect(window.__SANGUO_CHEAT__).toBeDefined();
+    expect(window.__SANGUO_CHEAT__!.help().length).toBeGreaterThan(10);
+    expect(window.__SANGUO_CHEAT__!.shareCode()).toMatch(/^QXZ1:/);
+
+    await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true })));
+    expect(host!.querySelector('[aria-label="秘籍增量"]')).not.toBeNull();
+
+    await act(async () => {
+      expect(window.__SANGUO_CHEAT__!.gold(8888)).toBe(true);
+    });
+    expect((window.__SANGUO_CHEAT__!.state() as GameState).factions['cao-wei'].gold).toBe(goldBefore + 8888);
+
+    await act(async () => root!.unmount());
+    root = undefined;
+    expect(window.__SANGUO_CHEAT__).toBeUndefined();
+  });
 });

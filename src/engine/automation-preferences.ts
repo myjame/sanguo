@@ -59,6 +59,7 @@ export function normalizeAutomationOptions(value: unknown): AutomationOptions {
     reinforceFronts: flag('reinforceFronts'),
     diplomacy: flag('diplomacy'),
     useStratagems: flag('useStratagems'),
+    developSpecialties: flag('developSpecialties'),
     breakTreatiesForObjectives: flag('breakTreatiesForObjectives'),
     expansion: flag('expansion'),
   };

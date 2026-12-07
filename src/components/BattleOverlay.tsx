@@ -404,6 +404,7 @@ export function BattleOverlay({ state, dispatch, reducedMotion }: BattleOverlayP
   const rallyHelpId = useId();
   const skillHelpId = useId();
   const [duelStance, setDuelStance] = useState<'' | DuelStance>('');
+  const [cheatOpen, setCheatOpen] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const backgroundCacheRef = useRef<BattleBackgroundCache | null>(null);
   const lastCanvasModeRef = useRef<{ battleId: string; reducedMotion: boolean } | null>(null);
@@ -453,6 +454,20 @@ export function BattleOverlay({ state, dispatch, reducedMotion }: BattleOverlayP
       window.removeEventListener('resize', redrawAfterResize);
     };
   }, [battle?.id]);
+  useEffect(() => {
+    if (!battle || battle.outcome) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.matches('input, select, textarea') || target.isContentEditable)) return;
+      if (event.key === 'F2' || event.key === '`') {
+        event.preventDefault();
+        setCheatOpen((previous) => !previous);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [battle?.id, battle?.outcome]);
   if (!battle) return null;
   const attackerFaction = getFaction(battle.attacker.faction);
   const defenderFaction = battle.defender.faction ? getFaction(battle.defender.faction) : undefined;
@@ -642,8 +657,20 @@ export function BattleOverlay({ state, dispatch, reducedMotion }: BattleOverlayP
             <button className="button button-ghost" onClick={() => dispatch({ type: 'BATTLE_PAUSE' })}>{battle.paused ? '▶ 继续战斗' : 'Ⅱ 暂停'}</button>
             <button className="button button-ghost" onClick={() => dispatch({ type: 'BATTLE_SPEED' })}>{battle.speed}× 速度</button>
             <button className="button button-ghost" onClick={() => dispatch({ type: 'BATTLE_AUTO_RESOLVE' })}>快速结算</button>
+            <button
+              className="button button-ghost battle-cheat-toggle"
+              aria-expanded={cheatOpen}
+              onClick={() => setCheatOpen((previous) => !previous)}
+            >神策秘籍</button>
             <button className="button button-danger" onClick={() => dispatch({ type: 'BATTLE_RETREAT' })}>撤退</button>
           </div>
+          {!battle.outcome && cheatOpen && (
+            <div className="battle-cheat-bar" role="group" aria-label="战场秘籍">
+              <button className="button button-ghost" onClick={() => dispatch({ type: 'BATTLE_CHEAT', effect: 'morale-max' })}>军心战法全满</button>
+              <button className="button button-ghost" onClick={() => dispatch({ type: 'BATTLE_CHEAT', effect: 'reinforce' })}>神兵 +5000</button>
+              <button className="button button-ghost" onClick={() => dispatch({ type: 'BATTLE_CHEAT', effect: 'instant-win' })}>一键破敌</button>
+            </div>
+          )}
         </div>
         <div className="battle-bottom">
           <div className="battle-action-guidance">

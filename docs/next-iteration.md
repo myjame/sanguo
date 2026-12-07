@@ -2,13 +2,24 @@
 
 本文件记录已核实的问题和验证结果，持续优化目标仍在进行。
 
+## v1.0.0：三层立体秘籍体系、威力加强自动方略与 1.0 正式发布
+
+2026-12-07 完成里程碑收官版本发布（`v1.0.0`）：
+
+- **三层立体作弊与秘籍体系**：
+  1. **可视化秘籍工具（`CheatModal`）与快捷键**：[GameScreen.tsx](file:///C:/Users/13286/ai/sanguo/src/components/GameScreen.tsx) 新增战略阶段 `F2` / `` ` `` 一键开关秘籍面板；[CheatModal.tsx](file:///C:/Users/13286/ai/sanguo/src/components/CheatModal.tsx) 与 [engine.ts](file:///C:/Users/13286/ai/sanguo/src/engine/engine.ts) 新增「威力加强 · 神将秘传」（`神将锻造`：选定在阵武将四维补齐至满值、`statBonuses` 严格限制在 `1..75` 并领悟秘传特技；`秘传督府全开`：全解锁六大秘传并为麾下城池落成督府）与「天命霸业 · 全局终局」（`四海盟好`：与在世诸侯双向缔结停战+同盟并亲善满值+解除围城；`一键一统天下`：直取全境触发胜利结局）。
+  2. **战场神策快捷条（`BattleOverlay`）**：[BattleOverlay.tsx](file:///C:/Users/13286/ai/sanguo/src/components/BattleOverlay.tsx) 与 [styles.css](file:///C:/Users/13286/ai/sanguo/src/styles.css) 在战斗操作区新增可折叠「神策秘籍」快捷条（支持点击或 `F2` / `` ` `` 热键开关），提供 `军心战法全满`、`神兵 +5000`、`一键破敌` 三项 `BATTLE_CHEAT` 实时战场干预。
+  3. **Web 开发者控制台接口（`window.__SANGUO_CHEAT__`）**：[app-types.ts](file:///C:/Users/13286/ai/sanguo/src/app-types.ts) 与 [App.tsx](file:///C:/Users/13286/ai/sanguo/src/App.tsx) 在前端挂载并按生命周期清理全局控制台对象，暴露 `help()` / `open()` / `state()` / `gold()` / `food()` / `troops()` / `renown()` / `ap()` / `buffGeneral()` / `unlockPuk()` / `pacify()` / `capture()` / `battleMorale()` / `battleReinforce()` / `battleWin()` / `win()` / `shareCode()` 等完整脚本接口。
+- **威力加强自动方略联动**：[automation.ts](file:///C:/Users/13286/ai/sanguo/src/engine/automation.ts)、[automation-preferences.ts](file:///C:/Users/13286/ai/sanguo/src/engine/automation-preferences.ts) 与 [AutomationModal.tsx](file:///C:/Users/13286/ai/sanguo/src/components/AutomationModal.tsx) 新增 `developSpecialties` 选项（默认 `false`，不干扰既有 96 季战役确定性基线）与「威力加强霸业流」一键模板，开启后多季自动推演可自动规划 `ABSORB_CITY_FACILITY` 与 `RESEARCH_PUK_TRAIT`。
+- **正式版文档完善**：更新 [README.md](file:///C:/Users/13286/ai/sanguo/README.md) 汇总全套水墨视觉、三国志 11 威力加强版玩法、Web 交换玩法与三层作弊说明，升级版本号至 `1.0.0`。
+
 ## v0.5.0：水墨舆图升级、繁荣度数据图层与威力加强督府城徽
 
 2026-12-07 完成面向水墨画风舆图与大城标识的迭代（`v0.5.0`）：
 
 - **重绘群雄水墨舆图**：优化 [strategic-map.svg](file:///C:/Users/13286/ai/sanguo/src/assets/strategic-map.svg)，在保留原有山川、水系与州域的基础上，新增远山青绿淡墨层（`distant-ridge-2`）、洞庭/鄱阳水墨湖晕（`lake-wash`）、潼关/剑阁/赤壁/逍遥津关隘剪影（`#pass-gate`）、双线古典卷轴外框与「群雄舆图」朱砂印鉴。
-- **繁荣度地图数据图层**：[WorldMap.tsx](file:///C:/C:/Users/13286/ai/sanguo/src/components/WorldMap.tsx) 新增「繁荣」信息图层（`prosperity`，低档 `0-54%`、中档 `55-79%`、高档 `80%及以上`），同步支持阶梯节点半径、无障碍朗读标签与色阶图例。
-- **督府金环与大城内环徽记**：[WorldMap.tsx](file:///C:/C:/Users/13286/ai/sanguo/src/components/WorldMap.tsx) 与 [styles.css](file:///C:/Users/13286/ai/sanguo/src/styles.css) 为已建督府城池渲染鎏金虚环（`.specialty-ring`），为繁荣度 `>= 85%` 的都会渲染大城墨金内环（`.metropolis-ring`），并在悬停简报卡补充「繁荣」与「督府」条目。
+- **繁荣度地图数据图层**：[WorldMap.tsx](file:///C:/Users/13286/ai/sanguo/src/components/WorldMap.tsx) 新增「繁荣」信息图层（`prosperity`，低档 `0-54%`、中档 `55-79%`、高档 `80%及以上`），同步支持阶梯节点半径、无障碍朗读标签与色阶图例。
+- **督府金环与大城内环徽记**：[WorldMap.tsx](file:///C:/Users/13286/ai/sanguo/src/components/WorldMap.tsx) 与 [styles.css](file:///C:/Users/13286/ai/sanguo/src/styles.css) 为已建督府城池渲染鎏金虚环（`.specialty-ring`），为繁荣度 `>= 85%` 的都会渲染大城墨金内环（`.metropolis-ring`），并在悬停简报卡补充「繁荣」与「督府」条目。
 
 ## v0.4.0：Web交互与交换玩法（军资战俘交换、文臣舌战与策令分享码）
 

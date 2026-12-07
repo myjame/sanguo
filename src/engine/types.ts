@@ -155,6 +155,10 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'capture-city'; cityId: string }
   | { type: 'CHEAT'; effect: 'weaken-city'; cityId: string }
   | { type: 'CHEAT'; effect: 'add-renown'; amount: number }
+  | { type: 'CHEAT'; effect: 'buff-general'; generalId: string }
+  | { type: 'CHEAT'; effect: 'unlock-all-puk' }
+  | { type: 'CHEAT'; effect: 'pacify-all' }
+  | { type: 'CHEAT'; effect: 'instant-victory' }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
   | { type: 'TRAIN_TROOPS'; cityId: string }
   | { type: 'TRADE_SUPPLIES'; action: 'buy-food' | 'sell-food'; amount: number }
@@ -185,6 +189,7 @@ export type GameCommand =
   | { type: 'BATTLE_TICK' }
   | { type: 'BATTLE_RETREAT' }
   | { type: 'BATTLE_AUTO_RESOLVE' }
+  | { type: 'BATTLE_CHEAT'; effect: 'morale-max' | 'reinforce' | 'instant-win' }
   | { type: 'END_TURN' }
   | { type: 'SELECT_CITY'; cityId: string };
 export interface CommandResult {

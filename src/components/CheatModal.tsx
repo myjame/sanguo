@@ -1,5 +1,5 @@
 import { memo, useEffect, useId, useMemo, useState } from 'react';
-import { CITIES, CITY_BY_ID, FACTION_IDS } from '../data/content';
+import { CITIES, CITY_BY_ID, FACTION_IDS, GENERAL_BY_ID, PUK_SECRET_TRAITS } from '../data/content';
 import { getAvailableGenerals, getFaction, getOwnedCities, isCityAtDevelopmentLimit } from '../engine/engine';
 import { ACTIONS_PER_TURN, CHEAT_INCREMENT_LIMIT, CHEAT_STOCK_LIMIT, type GameCommand, type GameState } from '../engine/types';
 import { Frame } from './ModalFrame';
@@ -47,6 +47,7 @@ export function CheatModal({ state, close, dispatch }: CheatModalProps) {
   const [amountInput, setAmountInput] = useState('10000');
   const [feedback, setFeedback] = useState({ message: '', version: 0 });
   const [generalId, setGeneralId] = useState('');
+  const [buffGeneralId, setBuffGeneralId] = useState('');
   const [captureCityId, setCaptureCityId] = useState('');
   const helpId = useId();
   const recruitable = useMemo(() => getAvailableGenerals(state), [state]);
@@ -60,6 +61,13 @@ export function CheatModal({ state, close, dispatch }: CheatModalProps) {
     [state],
   );
   const captureTarget = unownedCities.find((definition) => definition.id === captureCityId) ?? unownedCities[0];
+  const rosterGenerals = useMemo(() => state.factions[state.playerFaction].roster
+    .map((id) => ({ person: state.generals[id], def: GENERAL_BY_ID[id] }))
+    .filter((entry) => Boolean(entry.person?.alive && !entry.person.capturedBy && entry.def)),
+  [state]);
+  const buffTarget = rosterGenerals.find((entry) => entry.def.id === buffGeneralId) ?? rosterGenerals[0];
+  const pukAlreadyUnlocked = (state.factions[state.playerFaction].unlockedTraits?.length ?? 0) >= PUK_SECRET_TRAITS.length
+    && ownedCities.every((owned) => Boolean(owned.specialty));
   const targetCity = ownedCities.find((city) => city.id === cityId);
   const cityName = targetCity ? CITY_BY_ID[targetCity.id].name : '城池';
   const amount = Number(amountInput);
@@ -296,6 +304,55 @@ export function CheatModal({ state, close, dispatch }: CheatModalProps) {
             >立即占领</button>
           </div>
           {relationLimitHint && <small id={relationLimitHint} className="cheat-block-reason">与在世诸侯关系已达上限。</small>}
+        </section>
+        <section className="cheat-tool-card">
+          <h3>威力加强 · 神将秘传</h3>
+          <p>一键将指定我方武将锻造为四维满值无双神将，或解锁全套秘传特技与督府建制。</p>
+          <label className="form-field">
+            <span>培养对象</span>
+            <select
+              value={buffTarget?.def.id ?? ''}
+              disabled={!buffTarget}
+              aria-label="秘籍强化武将"
+              onChange={(event) => setBuffGeneralId(event.target.value)}
+            >
+              {!buffTarget && <option value="">暂无在阵武将</option>}
+              {rosterGenerals.map(({ def }) => (
+                <option key={def.id} value={def.id}>{def.name} · 武 {def.stats.warfare} / 智 {def.stats.strategy}</option>
+              ))}
+            </select>
+          </label>
+          <div className="cheat-action-row">
+            <button
+              className="button button-ghost"
+              disabled={!buffTarget}
+              onClick={() => {
+                if (!buffTarget) return;
+                apply({ type: 'CHEAT', effect: 'buff-general', generalId: buffTarget.def.id }, `已将${buffTarget.def.name}锻造为无双神将。`);
+              }}
+            >神将锻造</button>
+            <button
+              className="button button-ghost"
+              disabled={pukAlreadyUnlocked}
+              onClick={() => apply({ type: 'CHEAT', effect: 'unlock-all-puk' }, '已解锁全套秘传特技与城池督府。')}
+            >秘传督府全开</button>
+          </div>
+        </section>
+        <section className="cheat-tool-card">
+          <h3>天命霸业 · 全局终局</h3>
+          <p>促成在世诸侯全境同盟停战并解除围城，或直接天命一统天下完成通关。</p>
+          <div className="cheat-action-row">
+            <button
+              className="button button-ghost"
+              onClick={() => apply({ type: 'CHEAT', effect: 'pacify-all' }, '已与在世诸侯缔结盟好并解除围城。')}
+            >四海盟好</button>
+            <button
+              className="button button-ghost"
+              onClick={() => {
+                if (dispatch({ type: 'CHEAT', effect: 'instant-victory' })) close();
+              }}
+            >一键一统天下</button>
+          </div>
         </section>
       </div>
     </div>

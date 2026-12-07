@@ -32,6 +32,8 @@ describe('automation preferences and named schemes', () => {
   it('keeps treaty breaking disabled for old preferences and accepts the explicit strategy choice', () => {
     expect(normalizeAutomationOptions({ preset: 'balanced', diplomacy: true }).breakTreatiesForObjectives).toBe(false);
     expect(normalizeAutomationOptions({ breakTreatiesForObjectives: true }).breakTreatiesForObjectives).toBe(true);
+    expect(normalizeAutomationOptions({ preset: 'balanced' }).developSpecialties).toBe(false);
+    expect(normalizeAutomationOptions({ developSpecialties: true }).developSpecialties).toBe(true);
   });
 
   it('defaults new and older schemes to cautious expansion while preserving an explicit risk choice', () => {

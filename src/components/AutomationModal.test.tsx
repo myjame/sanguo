@@ -497,5 +497,10 @@ describe('multi-season automation dialog', () => {
     expect(host.querySelector('.automation-footer [role="status"]')?.textContent).toContain('火攻破城流');
     expect(host.querySelector<HTMLSelectElement>('.automation-toolbar select')!.value).toBe('24');
     expect(host.querySelector<HTMLSelectElement>('[aria-label="自动方案单城集结上限"]')!.value).toBe('60000');
+
+    const pukBtn = [...host.querySelectorAll<HTMLButtonElement>('.automation-templates button')]
+      .find((button) => button.textContent === '威力加强霸业流')!;
+    await act(async () => pukBtn.click());
+    expect(host.querySelector('.automation-footer [role="status"]')?.textContent).toContain('威力加强霸业流');
   });
 });

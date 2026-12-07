@@ -11,6 +11,7 @@ import type { ModalKind } from './components/StrategyModals';
 import { GameScreen } from './components/GameScreen';
 import { Landing } from './components/Landing';
 import { executeAutomationCommands } from './engine/automation';
+import { encodeSaveShareCode } from './engine/share-code';
 import { usePrefersReducedMotion } from './hooks/use-prefers-reduced-motion';
 import type { Settings } from './app-types';
 import './styles.css';
@@ -309,6 +310,55 @@ export default function App() {
   }, []);
   const onSave = useCallback(() => setModal('saves'), []);
   const onSettings = useCallback(() => setModal('settings'), []);
+  useEffect(() => {
+    window.__SANGUO_CHEAT__ = {
+      help: () => [
+        'open()', 'state()', 'gold(amount)', 'food(amount)', 'troops(amount, cityId)', 'renown(amount)', 'ap()',
+        'buffGeneral(generalId)', 'unlockPuk()', 'pacify()', 'capture(cityId)',
+        'battleMorale()', 'battleReinforce()', 'battleWin()', 'win()', 'shareCode()',
+      ],
+      open: () => {
+        if (!gameRef.current) return false;
+        setCheatOpen(true);
+        return true;
+      },
+      state: () => gameRef.current,
+      gold: (amount = 50000) => dispatch({ type: 'CHEAT', effect: 'supplies', resource: 'gold', amount }),
+      food: (amount = 50000) => dispatch({ type: 'CHEAT', effect: 'supplies', resource: 'food', amount }),
+      troops: (amount = 10000, cityId) => {
+        const current = gameRef.current;
+        if (!current) return false;
+        const ownedCityId = cityId ?? (current.cities[current.selectedCityId]?.owner === current.playerFaction
+          ? current.selectedCityId
+          : Object.values(current.cities).find((city) => city.owner === current.playerFaction)?.id);
+        return ownedCityId ? dispatch({ type: 'CHEAT', effect: 'troops', cityId: ownedCityId, amount }) : false;
+      },
+      renown: (amount = 500) => dispatch({ type: 'CHEAT', effect: 'add-renown', amount }),
+      ap: () => dispatch({ type: 'CHEAT', effect: 'restore-actions' }),
+      buffGeneral: (generalId) => {
+        const current = gameRef.current;
+        if (!current) return false;
+        const targetId = generalId ?? current.factions[current.playerFaction]?.roster[0];
+        return targetId ? dispatch({ type: 'CHEAT', effect: 'buff-general', generalId: targetId }) : false;
+      },
+      unlockPuk: () => dispatch({ type: 'CHEAT', effect: 'unlock-all-puk' }),
+      pacify: () => dispatch({ type: 'CHEAT', effect: 'pacify-all' }),
+      capture: (cityId) => {
+        const current = gameRef.current;
+        if (!current) return false;
+        const targetId = cityId ?? Object.values(current.cities).find((city) => city.owner !== current.playerFaction)?.id;
+        return targetId ? dispatch({ type: 'CHEAT', effect: 'capture-city', cityId: targetId }) : false;
+      },
+      battleMorale: () => dispatch({ type: 'BATTLE_CHEAT', effect: 'morale-max' }),
+      battleReinforce: () => dispatch({ type: 'BATTLE_CHEAT', effect: 'reinforce' }),
+      battleWin: () => dispatch({ type: 'BATTLE_CHEAT', effect: 'instant-win' }),
+      win: () => dispatch({ type: 'CHEAT', effect: 'instant-victory' }),
+      shareCode: () => (gameRef.current ? encodeSaveShareCode(gameRef.current) : null),
+    };
+    return () => {
+      delete window.__SANGUO_CHEAT__;
+    };
+  }, [dispatch]);
 
   if (booting) return <div className="boot-screen"><div className="boot-seal">群</div><b>正在点检军务与存档…</b><span className="boot-line" /></div>;
   if (game) return <>

@@ -1658,5 +1658,13 @@ html.large-text :is(.diplomacy-subnote, .debate-card-field, .debate-card-field s
 .legend-dot.overlay-prosperity-high, .map-city.map-overlay-prosperity-high .city-dot { background: #48795f; fill: #48795f; }
 .legend-dot.overlay-prosperity-low { width: 5px; height: 5px; }
 .legend-dot.overlay-prosperity-high { width: 9px; height: 9px; }
+
+/* v1.0.0: Three-layer battle cheat quickbar */
+.battle-cheat-toggle { border-color: rgba(198,167,109,.55); color: #edd79e; }
+.battle-cheat-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; border: 1px dashed rgba(198,167,109,.55); padding: 6px 8px; background: rgba(197,164,98,.08); }
+.battle-cheat-bar button { min-height: 44px; border-color: rgba(198,167,109,.45); color: #f4dfac; font-size: 12px; }
+.high-contrast .battle-cheat-bar { border-color: rgba(255,248,232,.6); background: rgba(255,248,232,.08); }
+.high-contrast :is(.battle-cheat-toggle, .battle-cheat-bar button) { border-color: rgba(255,248,232,.65); color: #fff5dc; }
+html.large-text .battle-cheat-bar button { font-size: max(12px, 1em); }
 .specialty-ring, .metropolis-ring { pointer-events: none; }
 .high-contrast .specialty-ring { stroke: #f2d58f; stroke-width: .52; }

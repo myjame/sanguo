@@ -1096,6 +1096,106 @@ function applyCheat(state: GameState, command: Extract<GameCommand, { type: 'CHE
       addLog(state, `秘籍工具使${factionName(factionId)}声望提升 ${command.amount} 点。`, 'system');
       return undefined;
     }
+    case 'buff-general': {
+      if (typeof command.generalId !== 'string' || !Object.hasOwn(state.generals, command.generalId) || !Object.hasOwn(GENERAL_BY_ID, command.generalId)) {
+        return '找不到该武将。';
+      }
+      const person = state.generals[command.generalId];
+      const def = GENERAL_BY_ID[command.generalId];
+      if (!person.alive || person.faction !== factionId || person.capturedBy || !faction.roster.includes(command.generalId)) {
+        return '只能强化我方在阵武将。';
+      }
+      const nextBonuses: Partial<Record<GeneralStatKey, number>> = {};
+      let bonusChanged = false;
+      for (const key of ['warfare', 'strategy', 'governance', 'charisma'] as const) {
+        const current = person.statBonuses?.[key] ?? 0;
+        const targetBonus = Math.min(75, Math.max(current, 100 - def.stats[key]));
+        if (targetBonus >= 1) {
+          nextBonuses[key] = targetBonus;
+          if (targetBonus !== current) bonusChanged = true;
+        }
+      }
+      const preferredOrder = def.stats.warfare >= def.stats.strategy
+        ? ['飞将', '霸王', '神算', '名声']
+        : ['神算', '名声', '飞将', '霸王'];
+      const grantedTrait = preferredOrder.find((trait) => !def.traits.includes(trait)) ?? preferredOrder[0];
+      const needsHeal = person.loyalty < 100 || person.injury > 0;
+      const needsTrait = !person.customTrait;
+      if (!bonusChanged && !needsHeal && !needsTrait) return '该武将已臻神将之境。';
+      if (Object.keys(nextBonuses).length > 0) person.statBonuses = nextBonuses;
+      person.loyalty = 100;
+      person.injury = 0;
+      if (needsTrait) person.customTrait = grantedTrait;
+      addLog(state, `秘籍工具将${def.name}锻造为无双神将，四维暴涨并领悟秘传特技。`, 'system');
+      return undefined;
+    }
+    case 'unlock-all-puk': {
+      const allTraits = PUK_SECRET_TRAITS.map((item) => item.id);
+      const owned = ownedCities(state, factionId);
+      const alreadyTraitsFull = (faction.unlockedTraits?.length ?? 0) === allTraits.length
+        && allTraits.every((trait) => faction.unlockedTraits?.includes(trait));
+      const pendingCities = owned.filter((city) => !city.specialty);
+      if (alreadyTraitsFull && pendingCities.length === 0) return '秘传特技与城池督府均已全开。';
+      faction.unlockedTraits = allTraits;
+      const specialtyOrder: CitySpecialty[] = ['granary', 'mint', 'armory', 'citadel', 'academy_hall'];
+      pendingCities.forEach((city, index) => {
+        const spec = specialtyOrder[index % specialtyOrder.length];
+        city.buildings[CITY_SPECIALTIES[spec].building] = 3;
+        city.specialty = spec;
+        city.development = Math.min(6, city.development + 1);
+        city.prosperity = Math.min(100, city.prosperity + 6);
+      });
+      addLog(state, '秘籍工具已解锁全部六大秘传特技，并为麾下城池落成督府建制。', 'system');
+      return undefined;
+    }
+    case 'pacify-all': {
+      let changed = 0;
+      for (const otherId of FACTION_IDS) {
+        if (otherId === factionId || !state.factions[otherId]?.active) continue;
+        const other = state.factions[otherId];
+        const missingTreaty = !(faction.treaties[otherId]?.includes('ceasefire') && faction.treaties[otherId]?.includes('alliance'))
+          || !(other.treaties[factionId]?.includes('ceasefire') && other.treaties[factionId]?.includes('alliance'));
+        const lowerRelations = (faction.relations[otherId] ?? 0) < MAX_DIPLOMATIC_RELATION
+          || (other.relations[factionId] ?? 0) < MAX_DIPLOMATIC_RELATION;
+        if (missingTreaty || lowerRelations) {
+          faction.relations[otherId] = MAX_DIPLOMATIC_RELATION;
+          other.relations[factionId] = MAX_DIPLOMATIC_RELATION;
+          faction.treaties[otherId] = [...new Set([...(faction.treaties[otherId] ?? []), ...(['ceasefire', 'alliance'] as const)])];
+          other.treaties[factionId] = [...new Set([...(other.treaties[factionId] ?? []), ...(['ceasefire', 'alliance'] as const)])];
+          changed += 1;
+        }
+      }
+      for (const city of ownedCities(state, factionId)) {
+        if (city.siege > 0) {
+          city.siege = 0;
+          changed += 1;
+        }
+      }
+      if (!changed) return '天下诸侯均已缔结盟好。';
+      addLog(state, '秘籍工具促成四海盟好，诸侯尽皆亲善缔盟并解除围城。', 'diplomacy');
+      return undefined;
+    }
+    case 'instant-victory': {
+      for (const cityDef of CITIES) {
+        const city = state.cities[cityDef.id];
+        if (city.owner !== factionId) {
+          if (city.governorId) clearGovernorship(state, city.governorId);
+          city.owner = factionId;
+          city.siege = 0;
+          city.troops = Math.max(city.troops, 3000);
+          city.order = Math.max(city.order, 80);
+          city.morale = Math.max(city.morale, 85);
+        } else if (city.siege > 0) {
+          city.siege = 0;
+        }
+      }
+      for (const otherId of FACTION_IDS) {
+        if (otherId !== factionId) state.factions[otherId].active = false;
+      }
+      addLog(state, `秘籍工具天命所归，${factionName(factionId)}一统天下！`, 'event');
+      checkOutcome(state);
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -2179,6 +2279,35 @@ function handleBattleCommand(state: GameState, command: GameCommand): string | u
     case 'BATTLE_AUTO_RESOLVE':
       runAutoBattle(state, battle);
       return undefined;
+    case 'BATTLE_CHEAT': {
+      if (battle.outcome) return '战斗已分胜负。';
+      if (command.effect === 'morale-max') {
+        battle.attacker.morale = 100;
+        battle.attacker.skillCooldown = 0;
+        battle.attacker.rallyCooldown = 0;
+        battle.logs.unshift('神策秘籍发动：全军士气沸腾，主将战法与鼓舞立即就绪！');
+        battle.logs.length = Math.min(battle.logs.length, 8);
+        return undefined;
+      }
+      if (command.effect === 'reinforce') {
+        const added = Math.min(5000, CHEAT_STOCK_LIMIT - battle.attacker.troops);
+        if (added <= 0) return '战场兵力已达上限。';
+        battle.attacker.troops += added;
+        battle.originalAttacker = Math.max(battle.originalAttacker, battle.attacker.troops);
+        battle.logs.unshift(`神策秘籍发动：${added.toLocaleString()} 名神兵驰援战场！`);
+        battle.logs.length = Math.min(battle.logs.length, 8);
+        return undefined;
+      }
+      if (command.effect === 'instant-win') {
+        battle.defender.troops = 0;
+        battle.defender.morale = 0;
+        battle.logs.unshift('神策秘籍发动：雷霆破城，敌军顷刻溃散！');
+        battle.logs.length = Math.min(battle.logs.length, 8);
+        finishBattle(state, 'attacker');
+        return undefined;
+      }
+      return '无法识别该战场秘籍。';
+    }
     default:
       return '当前战斗中不能执行这项操作。';
   }

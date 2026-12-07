@@ -1,11 +1,11 @@
-import { CITIES, CITY_BY_ID, FACTIONS, GENERAL_BY_ID as GENERAL_STATS, type FactionId, type GeneralDefinition } from '../data/content';
+import { CITIES, CITY_BY_ID, FACTIONS, GENERAL_BY_ID as GENERAL_STATS, PUK_SECRET_TRAITS, type FactionId, type GeneralDefinition } from '../data/content';
 import { HISTORICAL_EVENT_PROFILES_BY_ID } from '../data/historical-events';
 import {
   applyCommandToDraft, estimateStratagemSuccess, getAvailableCommanders, getAvailableGeneralCandidates, getCityIncome, getCityIncomeWithGovernor, getEndTurnBlockReason, getTroopTotal,
   AUTOMATED_ALLIANCE_ACCEPTANCE_THRESHOLD, getDiplomacyAcceptanceChance, getOwnedCities, getRecruitablePrisoners, getRecruitTroopCost, getScenarioObjectiveProgress, isTreatyProtected,
   applyAutoAttackToDraft, simulateCommands,
 } from './engine';
-import { ACTIONS_PER_TURN, BUILDING_COSTS, GENERAL_RECRUIT_COST, PATROL_COST, STRATAGEM_COSTS, type CityBuilding, type CityState, type GameCommand, type GameState } from './types';
+import { ACTIONS_PER_TURN, BUILDING_COSTS, CITY_SPECIALTIES, GENERAL_RECRUIT_COST, PATROL_COST, STRATAGEM_COSTS, type CityBuilding, type CitySpecialty, type CityState, type GameCommand, type GameState } from './types';
 
 export type AutomationPreset = 'balanced' | 'stewardship' | 'defense' | 'unification';
 export type AutomationExpansionRisk = 'cautious' | 'balanced' | 'bold';
@@ -83,6 +83,7 @@ export interface AutomationOptions {
   reinforceFronts: boolean;
   diplomacy: boolean;
   useStratagems: boolean;
+  developSpecialties: boolean;
   breakTreatiesForObjectives: boolean;
   expansion: boolean;
 }
@@ -185,6 +186,7 @@ export const DEFAULT_AUTOMATION_OPTIONS: AutomationOptions = {
   reinforceFronts: true,
   diplomacy: false,
   useStratagems: false,
+  developSpecialties: false,
   breakTreatiesForObjectives: false,
   expansion: true,
 };
@@ -293,7 +295,17 @@ function proposeStratagem(state: GameState, attempted: Set<string>, distances: T
   return { type: 'STRATAGEM', fromId: bestChoice.fromId, targetId: bestChoice.targetId, kind: bestChoice.kind, commanderId: commander.id };
 }
 
-function proposeResearch(state: GameState, preset: AutomationPreset): GameCommand | undefined {
+function proposePukTraitResearch(state: GameState): GameCommand | undefined {
+  const faction = state.factions[state.playerFaction];
+  const unlocked = faction.unlockedTraits ?? [];
+  const maxTech = Math.max(faction.technology.logistics, faction.technology.warfare, faction.technology.administration);
+  const candidate = PUK_SECRET_TRAITS.find((trait) => !unlocked.includes(trait.id)
+    && (faction.renown >= trait.renownRequired || maxTech >= 2)
+    && faction.gold >= trait.goldCost + 240);
+  return candidate ? { type: 'RESEARCH_PUK_TRAIT', trait: candidate.id } : undefined;
+}
+
+function proposeResearch(state: GameState, preset: AutomationPreset, developSpecialties: boolean): GameCommand | undefined {
   const faction = state.factions[state.playerFaction];
   const order: Array<keyof typeof faction.technology> = preset === 'defense'
     ? ['logistics', 'warfare', 'administration']
@@ -303,6 +315,10 @@ function proposeResearch(state: GameState, preset: AutomationPreset): GameComman
         ? ['administration', 'logistics', 'warfare']
         : ['logistics', 'administration', 'warfare'];
   const branch = order.find((key) => faction.technology[key] < 3 && faction.gold >= 480 + faction.technology[key] * 360);
+  if (developSpecialties) {
+    const pukCommand = proposePukTraitResearch(state);
+    if (pukCommand && (!branch || (faction.unlockedTraits?.length ?? 0) < 2)) return pukCommand;
+  }
   return branch ? { type: 'RESEARCH_TECH', branch } : undefined;
 }
 
@@ -361,11 +377,25 @@ function buildingCityScore(state: GameState, cityId: string, building: CityBuild
   return 200 + Math.max(0, 85 - city.order) * 2;
 }
 
-function proposeConstruction(state: GameState, preset: AutomationPreset, foodReserve: AutomationFoodReserve): GameCommand | undefined {
+function proposeConstruction(state: GameState, preset: AutomationPreset, foodReserve: AutomationFoodReserve,
+  developSpecialties: boolean): GameCommand | undefined {
   const faction = state.factions[state.playerFaction];
   const cities = getOwnedCities(state);
   const troopTotal = getTroopTotal(cities);
   const upkeep = Math.ceil(troopTotal * (0.024 - faction.technology.logistics * 0.003));
+  if (developSpecialties) {
+    const specialtyOrder: CitySpecialty[] = ['granary', 'mint', 'armory', 'citadel', 'academy_hall'];
+    for (const city of [...cities].sort((a, b) => b.prosperity - a.prosperity)) {
+      if (city.specialty) continue;
+      const specialty = specialtyOrder.find((spec) => {
+        const info = CITY_SPECIALTIES[spec];
+        return city.buildings[info.building] >= 3
+          && faction.gold >= info.gold + 240
+          && faction.food >= info.food + foodReserve + Math.max(120, upkeep);
+      });
+      if (specialty) return { type: 'ABSORB_CITY_FACILITY', cityId: city.id, specialty };
+    }
+  }
   const reserve = Math.max(650, foodReserve, upkeep * 2.5);
   const buildings = buildingOrder(state, preset, foodReserve, upkeep);
   for (const building of buildings) {
@@ -725,9 +755,9 @@ function propose(policy: AutomationPolicy, state: GameState, options: Automation
   protectedObjectiveOnly = false): GameCommand | GameCommand[] | SimulatedExpansionProposal | undefined {
   if (policy === 'governors') return proposeGovernor(state);
   if (policy === 'patrol') return proposePatrol(state);
-  if (policy === 'research') return proposeResearch(state, options.preset);
+  if (policy === 'research') return proposeResearch(state, options.preset, options.developSpecialties);
   if (policy === 'generals') return proposeGeneralRecruitment(state, options.preset);
-  if (policy === 'construction') return proposeConstruction(state, options.preset, options.foodReserve);
+  if (policy === 'construction') return proposeConstruction(state, options.preset, options.foodReserve, options.developSpecialties);
   if (policy === 'troops') return proposeTroopRecruitment(state, options, distances);
   if (policy === 'reinforcements') return proposeReinforcements(state, options, distances);
   if (policy === 'stratagem') return proposeStratagem(state, attemptedExpansion, distances);
@@ -751,8 +781,10 @@ function describeCommand(command: GameCommand, state: GameState) {
     return `为${cityName}安排${generalName}为太守`;
   }
   if (command.type === 'RESEARCH_TECH') return `研究${({ logistics: '军需调度', warfare: '阵法演练', administration: '政务制度' })[command.branch]}`;
+  if (command.type === 'RESEARCH_PUK_TRAIT') return `研习秘传特技「${command.trait}」`;
   if (command.type === 'RECRUIT_GENERAL') return `招揽${GENERAL_STATS[command.generalId]?.name ?? '武将'}`;
   if (command.type === 'DEVELOP_CITY') return `${CITY_BY_ID[command.cityId]?.name ?? '城池'}建设${BUILDING_NAME[command.building]}`;
+  if (command.type === 'ABSORB_CITY_FACILITY') return `${CITY_BY_ID[command.cityId]?.name ?? '城池'}合建${CITY_SPECIALTIES[command.specialty].name}`;
   if (command.type === 'PATROL_CITY') return `${CITY_BY_ID[command.cityId]?.name ?? '城池'}巡查安民`;
   if (command.type === 'STRATAGEM') return `对${CITY_BY_ID[command.targetId]?.name ?? '敌城'}施展${STRATAGEM_COSTS[command.kind].name}`;
   if (command.type === 'RAISE_TROOPS') return `${CITY_BY_ID[command.cityId]?.name ?? '城池'}补充 ${command.amount.toLocaleString()} 名士卒`;

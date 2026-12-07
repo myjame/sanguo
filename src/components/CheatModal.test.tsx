@@ -302,5 +302,20 @@ describe('cheat amount feedback', () => {
 
     await act(async () => findBtn('声望 +100').click());
     expect(dispatch).toHaveBeenCalledWith({ type: 'CHEAT', effect: 'add-renown', amount: 100 });
+
+    const buffSelect = host!.querySelector<HTMLSelectElement>('[aria-label="秘籍强化武将"]')!;
+    const expectedOfficerId = buffSelect.value;
+    await act(async () => findBtn('神将锻造').click());
+    expect(dispatch).toHaveBeenCalledWith({ type: 'CHEAT', effect: 'buff-general', generalId: expectedOfficerId });
+
+    await act(async () => findBtn('秘传督府全开').click());
+    expect(dispatch).toHaveBeenCalledWith({ type: 'CHEAT', effect: 'unlock-all-puk' });
+
+    await act(async () => findBtn('四海盟好').click());
+    expect(dispatch).toHaveBeenCalledWith({ type: 'CHEAT', effect: 'pacify-all' });
+
+    await act(async () => findBtn('一键一统天下').click());
+    expect(dispatch).toHaveBeenCalledWith({ type: 'CHEAT', effect: 'instant-victory' });
+    expect(host!.querySelectorAll('[role="status"]')).toHaveLength(1);
   });
 });

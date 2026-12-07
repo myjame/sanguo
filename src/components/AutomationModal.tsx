@@ -53,6 +53,17 @@ const AUTOMATION_TEMPLATES: ReadonlyArray<{
       useStratagems: true, expansion: true, expansionRisk: 'bold',
     },
   },
+  {
+    id: 'puk-hegemony',
+    name: '威力加强霸业流',
+    summary: '24 季优先合建督府、研习秘传特技，并用计略与平衡出征推进霸业。',
+    patch: {
+      preset: 'unification', turns: 24, foodReserve: 900, troopCap: 60_000,
+      governors: true, patrolLowOrder: true, research: true, recruitGenerals: true,
+      construction: true, recruitTroops: true, reinforceFronts: true, diplomacy: false,
+      useStratagems: true, developSpecialties: true, expansion: true, expansionRisk: 'balanced',
+    },
+  },
 ];
 const POLICY_LABELS = [
   ['governors', '安排太守', '优先任命能提高金钱产出的武将。'],
@@ -64,6 +75,7 @@ const POLICY_LABELS = [
   ['reinforceFronts', '调兵支援', '留守后方守军，沿道路支援边防与出征集结。'],
   ['diplomacy', '经营外交', `先改善关系，预计接受率达到 ${AUTOMATED_ALLIANCE_ACCEPTANCE_THRESHOLD}% 后提议结盟。`],
   ['useStratagems', '计略辅助', '出征前对高防敌城施展火计或流言（预计成功率 ≥ 60%）。'],
+  ['developSpecialties', '合建督府与研习秘传', '满 3 级设施城池自动吸收合并督府，并自动研习秘传特技。'],
   ['expansion', '自动扩张', '只进攻预计能取胜且战损可接受的相邻城池，战斗自动结算。'],
 ] as const;
 
