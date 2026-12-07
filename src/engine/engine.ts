@@ -1,5 +1,5 @@
 import {
-  CITIES, CITY_BY_ID, FACTIONS, FACTION_IDS, GENERALS, GENERAL_BY_ID, SCENARIOS,
+  CITIES, CITY_BY_ID, FACTIONS, FACTION_IDS, GENERALS, GENERAL_BY_ID, PUK_SECRET_TRAITS, SCENARIOS,
   getGeneralRoster, getGeneralTraitEffects, isGeneralAvailable,
   type FactionId,
   type FactionTemperament,
@@ -12,11 +12,13 @@ import {
   HISTORICAL_EVENT_PROFILES_BY_TITLE,
 } from '../data/historical-events';
 import {
-  ACTIONS_PER_TURN, BUILDING_COSTS, CHEAT_INCREMENT_LIMIT, CHEAT_STOCK_LIMIT, DUEL_STANCES, GENERAL_RECRUIT_COST, MAX_CITY_RECRUITMENT_TROOPS,
-  PATROL_COST, PERSUADE_PRISONER_COST, REWARD_GENERAL_COST, STRATAGEM_COSTS, TRADE_AMOUNT_LIMIT, TRAIN_TROOPS_COST, TROOP_RECRUIT_COST, UNIT_FORMATIONS,
-  type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CityState, type CommandResult,
-  type DuelStance, type FactionState, type GameCommand, type GameDifficulty, type GameLogEntry, type GameState, type HistoricalEventChoice,
-  type Order, type PendingHistoricalEvent, type StratagemKind, type UnitFormation,
+  ACTIONS_PER_TURN, BUILDING_COSTS, CHEAT_INCREMENT_LIMIT, CHEAT_STOCK_LIMIT, CITY_SPECIALTIES, DUEL_STANCES,
+  GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST, MAX_CITY_RECRUITMENT_TROOPS,
+  PATROL_COST, PERSUADE_PRISONER_COST, REWARD_GENERAL_COST, STRATAGEM_COSTS, TRADE_AMOUNT_LIMIT,
+  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, TROOP_RECRUIT_COST, UNIT_FORMATIONS,
+  type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState, type CommandResult,
+  type DuelStance, type FactionState, type GameCommand, type GameDifficulty, type GameLogEntry, type GameState,
+  type GeneralStatKey, type HistoricalEventChoice, type Order, type PendingHistoricalEvent, type StratagemKind, type UnitFormation,
 } from './types';
 
 const MAX_LOG = 90;
@@ -47,9 +49,32 @@ const GENERAL_TRAIT_EFFECTS_BY_ID = new Map(
   GENERALS.map((general) => [general.id, Object.freeze(getGeneralTraitEffects(general.traits))] as const),
 );
 const EMPTY_GENERAL_TRAIT_EFFECTS = Object.freeze(getGeneralTraitEffects([]));
+const PUK_TRAIT_BY_ID = new Map<string, (typeof PUK_SECRET_TRAITS)[number]>(PUK_SECRET_TRAITS.map((item) => [item.id, item]));
 function getGeneralTraitEffectsById(generalId: string | undefined) {
   if (!generalId) return EMPTY_GENERAL_TRAIT_EFFECTS;
   return GENERAL_TRAIT_EFFECTS_BY_ID.get(generalId) ?? EMPTY_GENERAL_TRAIT_EFFECTS;
+}
+export function getEffectiveGeneralStats(state: Readonly<GameState>, general: GeneralDefinition): GeneralDefinition['stats'] {
+  const bonuses = state.generals[general.id]?.statBonuses;
+  if (!bonuses) return general.stats;
+  return {
+    warfare: Math.min(100, general.stats.warfare + (bonuses.warfare ?? 0)),
+    strategy: Math.min(100, general.stats.strategy + (bonuses.strategy ?? 0)),
+    governance: Math.min(100, general.stats.governance + (bonuses.governance ?? 0)),
+    charisma: Math.min(100, general.stats.charisma + (bonuses.charisma ?? 0)),
+  };
+}
+export function getEffectiveGeneralTraits(state: Readonly<GameState>, general: GeneralDefinition): string[] {
+  const custom = state.generals[general.id]?.customTrait;
+  if (!custom || general.traits.includes(custom)) return general.traits;
+  return [...general.traits, custom];
+}
+function getOfficerTraitEffects(state: Readonly<GameState>, generalId: string | undefined) {
+  if (!generalId) return EMPTY_GENERAL_TRAIT_EFFECTS;
+  const custom = state.generals[generalId]?.customTrait;
+  if (!custom) return getGeneralTraitEffectsById(generalId);
+  const general = GENERAL_BY_ID[generalId];
+  return general ? getGeneralTraitEffects(getEffectiveGeneralTraits(state, general)) : EMPTY_GENERAL_TRAIT_EFFECTS;
 }
 const FACTION_BY_ID = new Map(FACTIONS.map((faction) => [faction.id, faction]));
 const SCENARIO_BY_ID = new Map(SCENARIOS.map((scenario) => [scenario.id, scenario]));
@@ -72,7 +97,7 @@ function getCommander(state: GameState, faction: FactionId): string {
   for (const generalId of livingRoster(state, faction)) {
     const person = GENERAL_BY_ID[generalId];
     if (!person) continue;
-    const { warfare, strategy, charisma } = person.stats;
+    const { warfare, strategy, charisma } = getEffectiveGeneralStats(state, person);
     const injury = state.generals[person.id].injury;
     const score = warfare * 0.65 + strategy * 0.25 + charisma * 0.1 - injury * 0.32;
     if (score > bestScore) {
@@ -89,9 +114,9 @@ function generalLoyaltyFactor(state: GameState, generalId: string) {
 function getEffectiveGovernance(
   state: GameState,
   general: GeneralDefinition,
-  effects = getGeneralTraitEffectsById(general.id),
+  effects = getOfficerTraitEffects(state, general.id),
 ) {
-  return general.stats.governance * generalLoyaltyFactor(state, general.id) * (1 + effects.governanceBonus);
+  return getEffectiveGeneralStats(state, general).governance * generalLoyaltyFactor(state, general.id) * (1 + effects.governanceBonus);
 }
 
 function addLog(state: GameState, text: string, kind: GameLogEntry['kind'] = 'system') {
@@ -190,7 +215,10 @@ export const AUTOMATED_ALLIANCE_ACCEPTANCE_THRESHOLD = 60;
 
 export function getDiplomacyAcceptanceChance(state: GameState, actorFaction: FactionId, target: FactionId, offer: 'alliance' | 'ceasefire', relation: number) {
   const actorLeader = livingRoster(state, actorFaction)
-    .map((id) => GENERAL_BY_ID[id]?.stats.charisma ?? 50)
+    .map((id) => {
+      const def = GENERAL_BY_ID[id];
+      return def ? getEffectiveGeneralStats(state, def).charisma : 50;
+    })
     .sort((a, b) => b - a)[0] ?? 50;
   const strengthRatio = getFactionPower(state, actorFaction) / Math.max(1, getFactionPower(state, target));
   const strengthBonus = clamp((strengthRatio - 1) * 10, -10, 15);
@@ -266,6 +294,7 @@ export function getDefenderFormation(state: Readonly<GameState>, targetCityId: s
 
 export function getFormationOutfittingCost(state: Readonly<GameState>, cityId: string, formation: UnitFormation = 'standard'): number {
   if (formation === 'standard') return 0;
+  if (state.cities[cityId]?.specialty === 'armory') return 0;
   const baseGold = UNIT_FORMATIONS[formation]?.baseGold ?? 0;
   const barracks = state.cities[cityId]?.buildings.barracks ?? 0;
   const discount = Math.max(0.7, 1 - barracks * 0.1);
@@ -418,15 +447,17 @@ export function getSiegePressureMultiplier(pressure: number) {
 function sidePower(state: Readonly<GameState>, battle: BattleState, side: BattleSide, isDefender: boolean) {
   const general = GENERAL_BY_ID[side.commanderId];
   const factionTech = side.faction ? state.factions[side.faction]?.technology.warfare ?? 0 : 0;
-  const warfare = general?.stats.warfare ?? 42;
-  const strategy = general?.stats.strategy ?? 35;
+  const stats = general ? getEffectiveGeneralStats(state, general) : undefined;
+  const warfare = stats?.warfare ?? 42;
+  const strategy = stats?.strategy ?? 35;
   const targetTerrain = CITY_BY_ID[battle.targetCityId]?.terrain ?? 'plain';
   const opponent = isDefender ? battle.attacker : battle.defender;
   const formationPower = getFormationModifiers(side.formation, opponent.formation, targetTerrain, battle.isSiege).power;
   const terrainBoost = isDefender && battle.isSiege
     ? getSiegeDefenseMultiplier(state.cities[battle.targetCityId].fort)
     : targetTerrain === 'mountain' || targetTerrain === 'pass' ? 0.93 : 1;
-  const effects = getGeneralTraitEffectsById(general?.id);
+  const citadelDefense = isDefender && state.cities[battle.targetCityId].specialty === 'citadel' ? 1.22 : 1;
+  const effects = getOfficerTraitEffects(state, general?.id);
   const traitPower = 1 + effects.battlePowerBonus + (side.order === 'flank' ? effects.flankPowerBonus : 0);
   const loyalty = general ? generalLoyaltyFactor(state, general.id) : 1;
   const injury = general ? clamp(state.generals[general.id]?.injury ?? 0) : 0;
@@ -440,7 +471,7 @@ function sidePower(state: Readonly<GameState>, battle: BattleState, side: Battle
         ? sum + effect.amount
         : sum, 0))
     : 0;
-  return Math.max(0.2, (0.44 + warfare / 150 + strategy / 500 + factionTech * 0.055) * (side.morale / 100) * orderFactor(side.order, targetTerrain, isDefender, battle.isSiege) * terrainBoost * formationPower * (1 + side.skillBoost) * traitPower * loyalty * injuryFactor * siegePressureBonus * (1 + campaignDefenseBonus));
+  return Math.max(0.2, (0.44 + warfare / 150 + strategy / 500 + factionTech * 0.055) * (side.morale / 100) * orderFactor(side.order, targetTerrain, isDefender, battle.isSiege) * terrainBoost * citadelDefense * formationPower * (1 + side.skillBoost) * traitPower * loyalty * injuryFactor * siegePressureBonus * (1 + campaignDefenseBonus));
 }
 type BattlePowerCalculator = (side: BattleSide) => number;
 function createBattlePowerCalculator(state: Readonly<GameState>, battle: BattleState, side: BattleSide, isDefender: boolean): BattlePowerCalculator {
@@ -452,7 +483,9 @@ function createBattlePowerCalculator(state: Readonly<GameState>, battle: BattleS
   const terrainBoost = isDefender && battle.isSiege
     ? getSiegeDefenseMultiplier(state.cities[battle.targetCityId].fort)
     : terrain === 'mountain' || terrain === 'pass' ? 0.93 : 1;
-  const effects = getGeneralTraitEffectsById(general?.id);
+  const citadelDefense = isDefender && state.cities[battle.targetCityId].specialty === 'citadel' ? 1.22 : 1;
+  const effects = getOfficerTraitEffects(state, general?.id);
+  const stats = general ? getEffectiveGeneralStats(state, general) : undefined;
   const loyalty = general ? generalLoyaltyFactor(state, general.id) : 1;
   const injury = general ? clamp(state.generals[general.id]?.injury ?? 0) : 0;
   const siegePressureBonus = !isDefender && battle.isSiege
@@ -464,8 +497,9 @@ function createBattlePowerCalculator(state: Readonly<GameState>, battle: BattleS
         ? sum + effect.amount
         : sum, 0))
     : 0;
-  const basePower = (0.44 + (general?.stats.warfare ?? 42) / 150 + (general?.stats.strategy ?? 35) / 500 + factionTech * 0.055)
+  const basePower = (0.44 + (stats?.warfare ?? 42) / 150 + (stats?.strategy ?? 35) / 500 + factionTech * 0.055)
     * terrainBoost
+    * citadelDefense
     * formationPower
     * loyalty
     * (1 - injury * INJURY_BATTLE_PENALTY_PER_POINT)
@@ -620,8 +654,8 @@ function resolveBattleTick(state: Readonly<GameState>, battle: BattleState, auto
   const defenderLoss = casualties(
     attackPower, battle.attacker.troops, battle.defender.troops, battle.isSiege, true, battle.defender.order, defenderDamageTaken,
   );
-  const attackerMoraleResistance = getGeneralTraitEffectsById(battle.attacker.commanderId).moraleLossReduction;
-  const defenderMoraleResistance = getGeneralTraitEffectsById(battle.defender.commanderId).moraleLossReduction;
+  const attackerMoraleResistance = getOfficerTraitEffects(state, battle.attacker.commanderId).moraleLossReduction;
+  const defenderMoraleResistance = getOfficerTraitEffects(state, battle.defender.commanderId).moraleLossReduction;
   const attackerMoraleLoss = (0.28 + (attackerLoss / Math.max(1, battle.attacker.troops)) * 11) * (1 - attackerMoraleResistance);
   const defenderMoraleLoss = (0.28 + (defenderLoss / Math.max(1, battle.defender.troops)) * 11) * (1 - defenderMoraleResistance);
   battle.attacker.troops = Math.max(0, battle.attacker.troops - attackerLoss);
@@ -654,7 +688,7 @@ function activateSkill(state: Readonly<GameState>, battle: BattleState, side: Ba
     side.morale = clamp(side.morale + 14);
     side.skillBoost = 0.36;
   } else if (general.archetype === 'warrior') {
-    opponent.troops = Math.max(0, opponent.troops - Math.round(general.stats.warfare * 0.48));
+    opponent.troops = Math.max(0, opponent.troops - Math.round(getEffectiveGeneralStats(state, general).warfare * 0.48));
     opponent.morale = clamp(opponent.morale - 8);
     side.skillBoost = 0.42;
   } else if (general.archetype === 'strategist') {
@@ -668,7 +702,7 @@ function activateSkill(state: Readonly<GameState>, battle: BattleState, side: Ba
   } else {
     side.skillBoost = terrain === 'river' || terrain === 'coast' ? 0.72 : 0.35;
   }
-  side.skillCooldown = Math.max(1, 38 - getGeneralTraitEffectsById(general.id).skillCooldownReduction);
+  side.skillCooldown = Math.max(1, 38 - getOfficerTraitEffects(state, general.id).skillCooldownReduction);
   battle.logs.unshift(`${general.name}发动「${general.skill}」，士气与攻势为之一振。`);
   battle.logs.length = Math.min(battle.logs.length, 8);
 }
@@ -692,7 +726,8 @@ function runAutoBattle(state: GameState, battle: BattleState) {
 export function getRecruitTroopCost(state: GameState, cityId: string, amount: number) {
   const city = Object.hasOwn(state.cities, cityId) ? state.cities[cityId] : undefined;
   if (!city || !Number.isInteger(amount) || amount < 100 || amount > 1500 || amount % 100 !== 0) return { gold: 0, food: 0 };
-  const trainingDiscount = Math.max(0.7, 1 - city.buildings.barracks * 0.1);
+  const barracksDiscount = Math.max(0.7, 1 - city.buildings.barracks * 0.1);
+  const trainingDiscount = barracksDiscount * (city.specialty === 'armory' ? 0.8 : 1);
   return {
     gold: Math.ceil(TROOP_RECRUIT_COST.gold * amount / TROOP_RECRUIT_COST.amount * trainingDiscount),
     food: Math.ceil(TROOP_RECRUIT_COST.food * amount / TROOP_RECRUIT_COST.amount * trainingDiscount),
@@ -721,7 +756,7 @@ function calculateCityIncome(state: GameState, cityId: string, governorId: strin
   if (!city?.owner) return { gold: 0, food: 0 };
   const faction = state.factions[city.owner];
   const governor = governorId ? GENERAL_BY_ID[governorId] : undefined;
-  const governorEffects = getGeneralTraitEffectsById(governor?.id);
+  const governorEffects = getOfficerTraitEffects(state, governor?.id);
   const governance = governor ? getEffectiveGovernance(state, governor, governorEffects) : 40;
   const governanceBonus = Math.max(0, governance - 40) * 0.0012;
   const orderEfficiency = getCityOrderEfficiency(city.order);
@@ -732,6 +767,8 @@ function calculateCityIncome(state: GameState, cityId: string, governorId: strin
     * orderEfficiency;
   gold *= 1 + governorEffects.goldIncomeBonus;
   food *= 1 + governorEffects.foodIncomeBonus;
+  if (city.specialty === 'mint') gold *= 1.32;
+  if (city.specialty === 'granary') food *= 1.32;
   return { gold: gold * (1 + faction.technology.administration * 0.08), food };
 }
 
@@ -1084,11 +1121,13 @@ function trainTroops(state: GameState, cityId: string, factionId: FactionId) {
   if (!canAfford(actor, TRAIN_TROOPS_COST.gold)) return `金钱不足，练兵整训需 ${TRAIN_TROOPS_COST.gold} 金。`;
   if (!spendAction(state, factionId)) return '本回合行动点不足。';
   actor.gold -= TRAIN_TROOPS_COST.gold;
-  let warfare = city.governorId ? (GENERAL_BY_ID[city.governorId]?.stats.warfare ?? 0) : 0;
+  const governorDef = city.governorId ? GENERAL_BY_ID[city.governorId] : undefined;
+  let warfare = governorDef ? getEffectiveGeneralStats(state, governorDef).warfare : 0;
   if (!warfare) {
     warfare = 50;
     for (const id of livingRoster(state, factionId)) {
-      const value = GENERAL_BY_ID[id]?.stats.warfare ?? 0;
+      const def = GENERAL_BY_ID[id];
+      const value = def ? getEffectiveGeneralStats(state, def).warfare : 0;
       if (value > warfare) warfare = value;
     }
   }
@@ -1128,18 +1167,22 @@ export function estimateStratagemSuccess(
   commanderId: string,
 ) {
   const target = state.cities[targetId];
-  const cmdStrategy = GENERAL_BY_ID[commanderId]?.stats.strategy ?? 55;
-  const defStrategy = target?.governorId ? (GENERAL_BY_ID[target.governorId]?.stats.strategy ?? 50) : 42;
+  const cmdDef = GENERAL_BY_ID[commanderId];
+  const defGovernor = target?.governorId ? GENERAL_BY_ID[target.governorId] : undefined;
+  const cmdStrategy = cmdDef ? getEffectiveGeneralStats(state, cmdDef).strategy : 55;
+  const defStrategy = defGovernor ? getEffectiveGeneralStats(state, defGovernor).strategy : 42;
   const adminTech = state.factions[state.playerFaction]?.technology.administration ?? 0;
   const fort = target?.fort ?? 1;
   const base = kind === 'rumor' ? 56 : kind === 'fire' ? 52 : 58;
   const seasonBonus = kind === 'fire' && (state.season === 2 || state.season === 3) ? 8 : 0;
-  return clamp(Math.round(base + (cmdStrategy - defStrategy) * 0.45 + adminTech * 6 - fort * 4 + seasonBonus), 15, 92);
+  const citadelPenalty = target?.specialty === 'citadel' ? 18 : 0;
+  return clamp(Math.round(base + (cmdStrategy - defStrategy) * 0.45 + adminTech * 6 - fort * 4 + seasonBonus - citadelPenalty), 15, 92);
 }
 export function estimatePersuadeSuccess(state: Readonly<GameState>, generalId: string) {
   let bestCharisma = 50;
   for (const id of livingRoster(state, state.playerFaction)) {
-    const charisma = GENERAL_BY_ID[id]?.stats.charisma ?? 0;
+    const def = GENERAL_BY_ID[id];
+    const charisma = def ? getEffectiveGeneralStats(state, def).charisma : 0;
     if (charisma > bestCharisma) bestCharisma = charisma;
   }
   const loyalty = state.generals[generalId]?.loyalty ?? 60;
@@ -1155,11 +1198,13 @@ function patrolCity(state: GameState, cityId: string, factionId: FactionId) {
   if (!canAfford(actor, PATROL_COST.gold)) return `金钱不足，巡查安民需 ${PATROL_COST.gold} 金。`;
   if (!spendAction(state, factionId)) return '本回合行动点不足。';
   actor.gold -= PATROL_COST.gold;
-  let charisma = city.governorId ? (GENERAL_BY_ID[city.governorId]?.stats.charisma ?? 0) : 0;
+  const governorDef = city.governorId ? GENERAL_BY_ID[city.governorId] : undefined;
+  let charisma = governorDef ? getEffectiveGeneralStats(state, governorDef).charisma : 0;
   if (!charisma) {
     charisma = 50;
     for (const id of livingRoster(state, factionId)) {
-      const value = GENERAL_BY_ID[id]?.stats.charisma ?? 0;
+      const def = GENERAL_BY_ID[id];
+      const value = def ? getEffectiveGeneralStats(state, def).charisma : 0;
       if (value > charisma) charisma = value;
     }
   }
@@ -1228,12 +1273,84 @@ function executeStratagem(
     target.morale = clamp(target.morale - 12);
     target.siege = Math.min(MAX_SIEGE_PRESSURE, target.siege + 1) as CityState['siege'];
     let foodLost = 0;
-    if (target.owner && state.factions[target.owner]) {
+    if (target.owner && state.factions[target.owner] && target.specialty !== 'granary') {
       foodLost = Math.min(state.factions[target.owner].food, 120 + Math.round(nextRandom(state) * 120));
       state.factions[target.owner].food -= foodLost;
     }
-    addLog(state, `${commanderName}夜袭${targetName}，敌军士气受挫${foodLost > 0 ? `且损粮 ${foodLost}` : ''}。`, 'battle');
+    addLog(state, `${commanderName}夜袭${targetName}，敌军士气受挫${foodLost > 0 ? `且损粮 ${foodLost}` : target.specialty === 'granary' ? '（敌军军屯大仓防备严密，粮草未损）' : ''}。`, 'battle');
   }
+  return undefined;
+}
+function absorbCityFacility(state: GameState, cityId: string, specialty: CitySpecialty, factionId: FactionId) {
+  if (typeof specialty !== 'string' || !Object.hasOwn(CITY_SPECIALTIES, specialty)) return '请选择有效的督府建制。';
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能在己方城池合建督府。';
+  if (city.specialty) return `该城已建有「${CITY_SPECIALTIES[city.specialty].name}」。`;
+  const spec = CITY_SPECIALTIES[specialty];
+  if (city.buildings[spec.building] < 3) return `需先将${BUILDING_COSTS[spec.building].name}升至 3 级。`;
+  if (!canAfford(actor, spec.gold, spec.food)) {
+    return `资源不足：合建${spec.name}需要 ${spec.gold} 金${spec.food ? `、${spec.food} 粮` : ''}。`;
+  }
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= spec.gold;
+  actor.food -= spec.food;
+  city.specialty = specialty;
+  city.development = Math.min(6, city.development + 1);
+  city.prosperity = Math.min(100, city.prosperity + 6);
+  addLog(state, `${CITY_BY_ID[cityId].name}吸收合并设施建成「${spec.name}」督府，城池底蕴大增。`, 'economy');
+  return undefined;
+}
+function researchPukTrait(state: GameState, trait: string, factionId: FactionId) {
+  if (typeof trait !== 'string' || !PUK_TRAIT_BY_ID.has(trait)) return '请选择有效的秘传特技。';
+  const actor = state.factions[factionId];
+  const def = PUK_TRAIT_BY_ID.get(trait)!;
+  const unlocked = actor.unlockedTraits ?? [];
+  if (unlocked.includes(trait)) return `秘传特技「${trait}」已研究完毕。`;
+  const maxTech = Math.max(actor.technology.logistics, actor.technology.warfare, actor.technology.administration);
+  if (actor.renown < def.renownRequired && maxTech < 2) {
+    return `声望需达 ${def.renownRequired}（或任一科技达 2 级）方可研习秘传「${trait}」。`;
+  }
+  if (!canAfford(actor, def.goldCost)) return `金钱不足，研习秘传「${trait}」需 ${def.goldCost} 金。`;
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= def.goldCost;
+  actor.unlockedTraits = [...unlocked, trait];
+  addLog(state, `${factionName(factionId)}研习秘传兵法成功，解锁特技「${trait}」。`, 'economy');
+  return undefined;
+}
+function grantGeneralTrait(state: GameState, generalId: string, trait: string, factionId: FactionId) {
+  if (typeof trait !== 'string' || !PUK_TRAIT_BY_ID.has(trait)) return '请选择有效的秘传特技。';
+  if (typeof generalId !== 'string' || !Object.hasOwn(state.generals, generalId) || !Object.hasOwn(GENERAL_BY_ID, generalId)) return '找不到该武将。';
+  const person = state.generals[generalId];
+  const def = GENERAL_BY_ID[generalId];
+  const actor = state.factions[factionId];
+  if (!person.alive || person.faction !== factionId || person.capturedBy || !actor.roster.includes(generalId)) return '只能向我方在阵武将授印特技。';
+  if (!(actor.unlockedTraits ?? []).includes(trait)) return `尚未研习解锁秘传特技「${trait}」。`;
+  if (def.traits.includes(trait) || person.customTrait === trait) return `${def.name}已掌握「${trait}」特技。`;
+  if (!canAfford(actor, GRANT_TRAIT_COST)) return `金钱不足，授印特技需 ${GRANT_TRAIT_COST} 金。`;
+  actor.gold -= GRANT_TRAIT_COST;
+  person.customTrait = trait;
+  person.loyalty = clamp(person.loyalty + 5);
+  addLog(state, `授印秘传「${trait}」予${def.name}，其统御才略更进一步。`, 'economy');
+  return undefined;
+}
+function trainGeneral(state: GameState, generalId: string, stat: GeneralStatKey, factionId: FactionId) {
+  if (typeof stat !== 'string' || !Object.hasOwn(GENERAL_STAT_LABELS, stat)) return '请选择要历练的能力属性。';
+  if (typeof generalId !== 'string' || !Object.hasOwn(state.generals, generalId) || !Object.hasOwn(GENERAL_BY_ID, generalId)) return '找不到该武将。';
+  const person = state.generals[generalId];
+  const def = GENERAL_BY_ID[generalId];
+  const actor = state.factions[factionId];
+  if (!person.alive || person.faction !== factionId || person.capturedBy || !actor.roster.includes(generalId)) return '只能历练我方在阵武将。';
+  const effective = getEffectiveGeneralStats(state, def);
+  if (effective[stat] >= 100) return `${def.name}的${GENERAL_STAT_LABELS[stat]}已达百点极境。`;
+  if (!canAfford(actor, TRAIN_GENERAL_COST)) return `金钱不足，武将历练需 ${TRAIN_GENERAL_COST} 金。`;
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= TRAIN_GENERAL_COST;
+  const gain = Math.min(3, 100 - effective[stat]);
+  person.statBonuses = { ...(person.statBonuses ?? {}), [stat]: (person.statBonuses?.[stat] ?? 0) + gain };
+  person.loyalty = clamp(person.loyalty + 4);
+  addLog(state, `${def.name}闭门历练，${GENERAL_STAT_LABELS[stat]}提升至 ${effective[stat] + gain}。`, 'economy');
   return undefined;
 }
 function rewardGeneral(state: GameState, generalId: string, factionId: FactionId) {
@@ -1350,16 +1467,19 @@ function settleEconomy(state: GameState, factionId: FactionId) {
   const economy = calculateFactionEconomy(state, factionId, cities);
   for (const city of cities) {
     const governor = city.governorId ? GENERAL_BY_ID[city.governorId] : undefined;
-    const governorEffects = getGeneralTraitEffectsById(governor?.id);
+    const governorEffects = getOfficerTraitEffects(state, governor?.id);
     const governance = governor ? getEffectiveGovernance(state, governor, governorEffects) : 40;
     const campaignOrderRecovery = (state.campaignEffects ?? []).reduce((sum, effect) =>
       effect.kind === 'order-recovery' && effect.factionId === factionId && effect.cityIds.includes(city.id)
         ? sum + effect.amount
         : sum, 0);
-    city.order = clamp(city.order + (governor ? 1.5 + governance / 90 + governorEffects.orderRecovery : 0.7) + city.buildings.academy + campaignOrderRecovery);
-    city.morale = clamp(city.morale + (governor ? 1.1 + governorEffects.cityMoraleRecovery : 0.55));
+    const academyOrderBonus = city.specialty === 'academy_hall' ? 2.5 : 0;
+    const academyMoraleBonus = city.specialty === 'academy_hall' ? 1.5 : 0;
+    const mintProsperityBonus = city.specialty === 'mint' ? 1.2 : 0;
+    city.order = clamp(city.order + (governor ? 1.5 + governance / 90 + governorEffects.orderRecovery : 0.7) + city.buildings.academy + campaignOrderRecovery + academyOrderBonus);
+    city.morale = clamp(city.morale + (governor ? 1.1 + governorEffects.cityMoraleRecovery : 0.55) + academyMoraleBonus);
     if (governor && state.generals[governor.id]) state.generals[governor.id].loyalty = clamp(state.generals[governor.id].loyalty + 1);
-    city.prosperity = clamp(city.prosperity + 0.25 + city.order / 250, 10, 100);
+    city.prosperity = clamp(city.prosperity + 0.25 + city.order / 250 + mintProsperityBonus, 10, 100);
   }
   faction.gold = economy.projectedGold;
   faction.food = economy.projectedFood;
@@ -1743,6 +1863,11 @@ function advanceCalendar(state: GameState, scenario: ScenarioDefinition) {
   state.season = ((state.season + 1) % 4) as GameState['season'];
   if (previousSeason === 3) {
     state.year += 1;
+    for (const city of Object.values(state.cities)) {
+      if (city.owner && city.specialty === 'academy_hall' && state.factions[city.owner]?.active) {
+        state.factions[city.owner].renown = safeIncrease(state.factions[city.owner].renown, 15);
+      }
+    }
     if (state.pendingEvent) resolveHistoricalEventByDefault(state);
     for (const [id, person] of Object.entries(state.generals)) {
       const definition = GENERAL_BY_ID[id];
@@ -1844,8 +1969,8 @@ function handleBattleCommand(state: GameState, command: GameCommand): string | u
           stanceNote = `双方皆使「${DUEL_STANCES[command.stance].name}」拆招，`;
         }
       }
-      const attackerScore = attackerGeneral.stats.warfare - attackerInjury * 0.35 + stanceBonus + (nextRandom(state) - 0.5) * 20;
-      const defenderScore = defenderGeneral.stats.warfare - defenderInjury * 0.35 + (nextRandom(state) - 0.5) * 20;
+      const attackerScore = getEffectiveGeneralStats(state, attackerGeneral).warfare - attackerInjury * 0.35 + stanceBonus + (nextRandom(state) - 0.5) * 20;
+      const defenderScore = getEffectiveGeneralStats(state, defenderGeneral).warfare - defenderInjury * 0.35 + (nextRandom(state) - 0.5) * 20;
       const attackerWon = attackerScore >= defenderScore;
       const winnerSide = attackerWon ? battle.attacker : battle.defender;
       const loserSide = attackerWon ? battle.defender : battle.attacker;
@@ -1874,7 +1999,9 @@ function handleBattleCommand(state: GameState, command: GameCommand): string | u
       const terrain = CITY_BY_ID[battle.targetCityId]?.terrain ?? 'plain';
       const tactic = getBattlefieldTacticInfo(terrain);
       const defenderGeneral = GENERAL_BY_ID[battle.defender.commanderId];
-      const strategyDiff = attackerGeneral.stats.strategy - (defenderGeneral?.stats.strategy ?? 42);
+      const attackerStrategy = getEffectiveGeneralStats(state, attackerGeneral).strategy;
+      const defenderStrategy = defenderGeneral ? getEffectiveGeneralStats(state, defenderGeneral).strategy : 42;
+      const strategyDiff = attackerStrategy - defenderStrategy;
       const damageRate = clamp(0.09 + strategyDiff * 0.0014 + nextRandom(state) * 0.04, 0.05, 0.16);
       const loss = Math.min(battle.defender.troops, Math.max(1, Math.round(battle.defender.troops * damageRate)));
       const moraleDrop = clamp(Math.round(10 + strategyDiff * 0.12 + nextRandom(state) * 4), 6, 18);
@@ -1942,10 +2069,13 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'TRAIN_TROOPS': return trainTroops(state, command.cityId, faction);
     case 'TRADE_SUPPLIES': return tradeSupplies(state, command.action, command.amount, faction);
     case 'DEVELOP_CITY': return doDevelop(state, command.cityId, command.building, faction);
+    case 'ABSORB_CITY_FACILITY': return absorbCityFacility(state, command.cityId, command.specialty, faction);
     case 'PATROL_CITY': return patrolCity(state, command.cityId, faction);
     case 'STRATAGEM': return executeStratagem(state, command.fromId, command.targetId, command.kind, command.commanderId, faction);
     case 'RECRUIT_GENERAL': return recruitGeneral(state, command.cityId, command.generalId, faction);
     case 'REWARD_GENERAL': return rewardGeneral(state, command.generalId, faction);
+    case 'GRANT_GENERAL_TRAIT': return grantGeneralTrait(state, command.generalId, command.trait, faction);
+    case 'TRAIN_GENERAL': return trainGeneral(state, command.generalId, command.stat, faction);
     case 'PERSUADE_PRISONER': return persuadePrisoner(state, command.generalId, faction);
     case 'RELEASE_PRISONER': return releasePrisoner(state, command.generalId, faction);
     case 'APPOINT_GOVERNOR': return appointGovernor(state, command.cityId, command.generalId, faction);
@@ -1953,6 +2083,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'START_ATTACK': return startPlayerAttack(state, command).error;
     case 'DIPLOMACY': return doDiplomacy(state, command.target, command.offer);
     case 'RESEARCH_TECH': return doResearch(state, command.branch, faction);
+    case 'RESEARCH_PUK_TRAIT': return researchPukTrait(state, command.trait, faction);
     case 'END_TURN': return endTurn(state);
     default: return '当前阶段不能执行这项操作。';
   }
@@ -1989,7 +2120,7 @@ export function simulateCommands(current: GameState, commands: GameCommand[]): C
 }
 
 const PLANNING_ORDERS_WITHOUT_OFFICER_WRITES = new Set<GameCommand['type']>([
-  'RAISE_TROOPS', 'TRAIN_TROOPS', 'TRADE_SUPPLIES', 'DEVELOP_CITY', 'PATROL_CITY', 'MOVE_TROOPS', 'RESEARCH_TECH', 'DIPLOMACY',
+  'RAISE_TROOPS', 'TRAIN_TROOPS', 'TRADE_SUPPLIES', 'DEVELOP_CITY', 'ABSORB_CITY_FACILITY', 'PATROL_CITY', 'MOVE_TROOPS', 'RESEARCH_TECH', 'RESEARCH_PUK_TRAIT', 'DIPLOMACY',
 ]);
 
 /** Applies a command without mutating the input and shares unchanged officer data. */

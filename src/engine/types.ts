@@ -8,6 +8,8 @@ export type Order = 'charge' | 'hold' | 'flank' | 'rally';
 export type UnitFormation = 'standard' | 'spear' | 'halberd' | 'cavalry' | 'crossbow' | 'siege';
 export type DuelStance = 'power' | 'swift' | 'feint';
 export type CityBuilding = 'farm' | 'market' | 'barracks' | 'wall' | 'academy';
+export type CitySpecialty = 'granary' | 'mint' | 'armory' | 'citadel' | 'academy_hall';
+export type GeneralStatKey = 'warfare' | 'strategy' | 'governance' | 'charisma';
 export type SiegePressure = 0 | 1 | 2 | 3;
 export type Treaty = 'alliance' | 'ceasefire';
 export type StratagemKind = 'rumor' | 'fire' | 'raid';
@@ -24,6 +26,8 @@ export interface CityState {
   governorId: string | null;
   buildings: Record<CityBuilding, number>;
   siege: SiegePressure;
+  /** Optional SAN11 PUK absorbed regional district specialty. */
+  specialty?: CitySpecialty;
 }
 export interface GeneralState {
   id: string;
@@ -34,6 +38,10 @@ export interface GeneralState {
   governorCityId: string | null;
   usedThisBattle: boolean;
   alive: boolean;
+  /** Optional SAN11 PUK secret trait granted via ability research. */
+  customTrait?: string;
+  /** Optional SAN11 PUK stat training bonuses. */
+  statBonuses?: Partial<Record<GeneralStatKey, number>>;
 }
 export interface FactionState {
   id: FactionId;
@@ -46,6 +54,8 @@ export interface FactionState {
   technology: { logistics: number; warfare: number; administration: number };
   renown: number;
   active: boolean;
+  /** Optional SAN11 PUK secret traits unlocked for officer granting. */
+  unlockedTraits?: string[];
 }
 export interface BattleSide {
   faction: FactionId | null;
@@ -148,10 +158,13 @@ export type GameCommand =
   | { type: 'TRAIN_TROOPS'; cityId: string }
   | { type: 'TRADE_SUPPLIES'; action: 'buy-food' | 'sell-food'; amount: number }
   | { type: 'DEVELOP_CITY'; cityId: string; building: CityBuilding }
+  | { type: 'ABSORB_CITY_FACILITY'; cityId: string; specialty: CitySpecialty }
   | { type: 'PATROL_CITY'; cityId: string }
   | { type: 'STRATAGEM'; fromId: string; targetId: string; kind: StratagemKind; commanderId: string }
   | { type: 'RECRUIT_GENERAL'; generalId: string; cityId: string }
   | { type: 'REWARD_GENERAL'; generalId: string }
+  | { type: 'GRANT_GENERAL_TRAIT'; generalId: string; trait: string }
+  | { type: 'TRAIN_GENERAL'; generalId: string; stat: GeneralStatKey }
   | { type: 'PERSUADE_PRISONER'; generalId: string }
   | { type: 'RELEASE_PRISONER'; generalId: string }
   | { type: 'MOVE_TROOPS'; fromId: string; toId: string; amount: number }
@@ -159,6 +172,7 @@ export type GameCommand =
   | { type: 'APPOINT_GOVERNOR'; cityId: string; generalId: string | null }
   | { type: 'DIPLOMACY'; target: FactionId; offer: 'improve' | 'alliance' | 'ceasefire' | 'break' }
   | { type: 'RESEARCH_TECH'; branch: 'logistics' | 'warfare' | 'administration' }
+  | { type: 'RESEARCH_PUK_TRAIT'; trait: string }
   | { type: 'BATTLE_ORDER'; order: Order }
   | { type: 'BATTLE_SKILL' }
   | { type: 'BATTLE_DUEL'; stance?: DuelStance }
@@ -216,4 +230,19 @@ export const DUEL_STANCES: Record<DuelStance, { name: string; summary: string }>
   power: { name: '全力一击', summary: '以力破巧，克制疾风连刺。' },
   swift: { name: '疾风连刺', summary: '快攻抢先，克制诱敌伪退。' },
   feint: { name: '诱敌伪退', summary: '虚招反制，克制全力一击。' },
+};
+export const CITY_SPECIALTIES: Record<CitySpecialty, { name: string; glyph: string; building: CityBuilding; gold: number; food: number; description: string }> = {
+  granary: { name: '军屯大仓', glyph: '仓', building: 'farm', gold: 420, food: 0, description: '需 3 级屯田：本城粮草产出 +32%，且免受敌军夜袭损粮。' },
+  mint: { name: '大商铸币局', glyph: '铸', building: 'market', gold: 480, food: 0, description: '需 3 级街市：本城金钱产出 +32%，每季繁荣额外 +1.2。' },
+  armory: { name: '神机武库', glyph: '武', building: 'barracks', gold: 460, food: 160, description: '需 3 级营地：募兵花费再降 20%，出征五兵科整备免费。' },
+  citadel: { name: '瓮城巨垣', glyph: '垣', building: 'wall', gold: 520, food: 0, description: '需 3 级城防：守城战力额外 +22%，敌方对本城计略成功率 −18%。' },
+  academy_hall: { name: '稷下大书院', glyph: '院', building: 'academy', gold: 450, food: 0, description: '需 3 级学舍：每季民心 +2.5、士气 +1.5，每年冬入春声望 +15。' },
+};
+export const GRANT_TRAIT_COST = 180;
+export const TRAIN_GENERAL_COST = 220;
+export const GENERAL_STAT_LABELS: Record<GeneralStatKey, string> = {
+  warfare: '武力',
+  strategy: '智力',
+  governance: '政务',
+  charisma: '魅力',
 };

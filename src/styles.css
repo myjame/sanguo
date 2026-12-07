@@ -1603,3 +1603,32 @@ html.large-text :is(.overview-tabs button, .almanac-head b, .almanac-head small,
 .high-contrast .battle-duel-stance { border-color: rgba(255,248,232,.48); color: #fff5dc; background: #1d2220; }
 html.large-text :is(.formation-choices legend, .formation-card b, .formation-card span, .formation-card small, .formation-card em, .formation-status, .battle-duel-stance, .battle-tactic-button) { font-size: max(12px, 1em); }
 @media (max-width: 600px) { .formation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* v0.3.0: SAN11 PUK city specialties, ability trait research & officer cultivation */
+.city-specialty-badge { display: flex; align-items: center; gap: 7px; margin-top: 8px; border: 1px solid rgba(198,167,109,.45); border-radius: 4px; padding: 5px 9px; background: rgba(197,164,98,.08); }
+.city-specialty-badge span { display: grid; width: 20px; height: 20px; place-items: center; border-radius: 3px; background: rgba(168,59,40,.85); color: #fff4d8; font: 700 11px var(--serif); }
+.city-specialty-badge b { color: #e6d19a; font: 600 11px var(--serif); }
+.specialty-section { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+.specialty-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.specialty-section-head h3 { margin: 0; color: #e8d5a2; font: 600 14px var(--serif); }
+.specialty-section-head small { color: #b5ae9d; font-size: 11px; }
+.specialty-list, .puk-trait-list { display: grid; gap: 8px; margin-top: 10px; }
+.specialty-card, .puk-trait-card { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 10px; border: 1px solid var(--line); padding: 10px; background: #222725; }
+.specialty-card.specialty-built, .puk-trait-card.trait-unlocked { border-color: rgba(198,167,109,.55); background: rgba(197,164,98,.07); }
+.specialty-glyph { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid rgba(198,167,109,.45); color: #edd79e; background: rgba(154,89,61,.2); font: 700 15px var(--serif); }
+.specialty-copy { display: grid; gap: 3px; min-width: 0; }
+.specialty-copy > div { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.specialty-copy b { color: #eae0cd; font: 600 13px var(--serif); }
+.specialty-copy span { color: #d6bc7f; font-size: 11px; }
+.specialty-copy p { margin: 0; color: #bfb8a6; font: 11px/1.55 var(--serif); }
+.specialty-block-reason { color: #d1a18a; font-size: 10px; }
+.roster-puk-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.roster-puk-control { display: inline-flex; align-items: center; gap: 4px; }
+.roster-puk-control select { min-height: 36px; border: 1px solid var(--line); padding: 0 6px; color: #ddd4c0; background: #1d2220; font-size: 11px; }
+.roster-puk-control .button-small { min-height: 36px; white-space: nowrap; }
+.high-contrast .specialty-card, .high-contrast .puk-trait-card { border-color: rgba(255,248,232,.42); }
+.high-contrast .specialty-copy p, .high-contrast .specialty-section-head small { color: #e2dccb; }
+.high-contrast .specialty-block-reason { color: #ffb598; }
+.high-contrast .roster-puk-control select { border-color: rgba(255,248,232,.48); color: #fff5dc; }
+html.large-text :is(.city-specialty-badge b, .specialty-section-head h3, .specialty-section-head small, .specialty-copy b, .specialty-copy span, .specialty-copy p, .specialty-block-reason, .roster-puk-control select, .roster-puk-control .button-small) { font-size: max(12px, 1em); }
+@media (max-width: 600px) { .specialty-card, .puk-trait-card { grid-template-columns: 32px minmax(0, 1fr); } .specialty-card button, .puk-trait-card button { grid-column: 1 / -1; } }

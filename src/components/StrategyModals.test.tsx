@@ -798,4 +798,44 @@ describe('general roster search accessibility', () => {
     await act(async () => rewardBtn.click());
     expect(dispatch).toHaveBeenCalledWith({ type: 'REWARD_GENERAL', generalId: officerId });
   });
+
+  it('supports SAN11 PUK facility absorption, secret trait research and officer cultivation UI', async () => {
+    const state = createGameState('three-kingdoms-214', 'cao-wei', 931);
+    const cityId = state.selectedCityId;
+    state.cities[cityId].buildings.farm = 3;
+    state.factions['cao-wei'].gold = 10_000;
+    state.factions['cao-wei'].renown = 50;
+    state.factions['cao-wei'].unlockedTraits = ['神算'];
+    const dispatch = vi.fn((_command: GameCommand) => true);
+    const close = vi.fn();
+
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+
+    await act(async () => root!.render(createElement(BuildModal, { state, close, dispatch })));
+    const granaryButton = [...host.querySelectorAll<HTMLElement>('.specialty-card')]
+      .find((card) => card.textContent?.includes('军屯大仓'))!
+      .querySelector<HTMLButtonElement>('button')!;
+    expect(granaryButton.disabled).toBe(false);
+    await act(async () => granaryButton.click());
+    expect(dispatch).toHaveBeenCalledWith({ type: 'ABSORB_CITY_FACILITY', cityId, specialty: 'granary' });
+
+    dispatch.mockClear();
+    await act(async () => root!.render(createElement(TechnologyModal, { state, close, dispatch })));
+    const traitTab = [...host.querySelectorAll<HTMLButtonElement>('.overview-tabs button')]
+      .find((btn) => btn.textContent?.includes('秘传特技研究'))!;
+    await act(async () => traitTab.click());
+    const flyingCard = [...host.querySelectorAll<HTMLElement>('.puk-trait-card')]
+      .find((card) => card.textContent?.includes('飞将'))!;
+    await act(async () => flyingCard.querySelector<HTMLButtonElement>('button')!.click());
+    expect(dispatch).toHaveBeenCalledWith({ type: 'RESEARCH_PUK_TRAIT', trait: '飞将' });
+
+    dispatch.mockClear();
+    await act(async () => root!.render(createElement(GeneralRosterModal, { state, close, dispatch })));
+    await act(async () => host!.querySelector<HTMLButtonElement>('.roster-train-btn')!.click());
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'TRAIN_GENERAL', stat: 'warfare' }));
+    await act(async () => host!.querySelector<HTMLButtonElement>('.roster-grant-btn')!.click());
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'GRANT_GENERAL_TRAIT', trait: '神算' }));
+  });
 });

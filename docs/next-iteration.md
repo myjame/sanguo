@@ -2,6 +2,15 @@
 
 本文件记录已核实的问题和验证结果，持续优化目标仍在进行。
 
+## v0.3.0：威力加强版内政（吸收合并督府、秘传特技研究与武将授印历练）
+
+2026-12-07 完成《三国志11威力加强版》核心内政与育成体系迭代（`v0.3.0`）：
+
+- **吸收合并五大督府**：[types.ts](file:///C:/Users/13286/ai/sanguo/src/engine/types.ts)、[engine.ts](file:///C:/Users/13286/ai/sanguo/src/engine/engine.ts)、[StrategyModals.tsx](file:///C:/Users/13286/ai/sanguo/src/components/StrategyModals.tsx) 与 [GameScreen.tsx](file:///C:/Users/13286/ai/sanguo/src/components/GameScreen.tsx) 新增「军屯大仓 / 大商铸币局 / 神机武库 / 瓮城巨垣 / 稷下大书院」五大特化督府（分别前置 3 级屯田/街市/营地/城防/学舍），提供粮食+32%兼防夜袭损粮、金钱+32%兼繁荣加速、募兵再八折且兵科免费整备、守城战力+22%兼抗敌计略，以及每季民心士气与年度声望加成。
+- **秘传特技研究、授印与武将历练**：[content.ts](file:///C:/Users/13286/ai/sanguo/src/data/content.ts) 新增「飞将」「神算」「霸王」「富豪」「米道」「名声」六项秘传特技；研习解锁后可在名将录免军令「授印」授予在阵武将，并支持消耗 1 军令与金钱进行武/智/政/魅四维闭门历练（`+3`，上限 `100`）；[storage.ts](file:///C:/Users/13286/ai/sanguo/src/engine/storage.ts) 完成向后兼容与白名单越界校验。
+
+全量测试通过 34 个文件、714 项；TypeScript 检查无错误；生产构建 JS 为 549.31 kB（gzip 175.47 kB），CSS 为 115.62 kB（gzip 24.34 kB），离线单文件 `dist/play.html` 为 650 kB。
+
 ## v0.2.0：兵装五科相克、三式单挑、战场奇策与水墨战场长卷
 
 2026-12-07 完成面向《三国志11威力加强版》战斗体系的首轮版本迭代（`v0.2.0`）：

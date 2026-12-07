@@ -198,7 +198,21 @@ export const GENERAL_TRAIT_DESCRIPTIONS: Record<string, string> = {
   统御: '所部战力提高 4%。',
   远见: '任职城池金钱产出提高 5%。',
   凝聚: '任职城池每季额外恢复 0.5 士气。',
+  飞将: '所部战力提高 14%，执行侧袭军令战力额外提高 10%。',
+  神算: '主将技冷却缩短 10 刻，所部承受的士气损失降低 15%。',
+  霸王: '所部战力提高 16%，任职城池每季额外恢复 1 士气。',
+  富豪: '任职城池金钱产出提高 18%。',
+  米道: '任职城池粮草产出提高 18%。',
+  名声: '任职城池每季额外恢复 1.5 民心与 1 士气。',
 };
+export const PUK_SECRET_TRAITS = [
+  { id: '飞将', category: '战法', goldCost: 520, renownRequired: 35, summary: '战力 +14%，侧袭额外 +10%' },
+  { id: '神算', category: '智谋', goldCost: 520, renownRequired: 35, summary: '主将技冷却 −10 刻，抗士气衰减 15%' },
+  { id: '霸王', category: '统御', goldCost: 520, renownRequired: 35, summary: '战力 +16%，守城每季士气 +1' },
+  { id: '富豪', category: '财计', goldCost: 520, renownRequired: 35, summary: '任太守时城池金钱产出 +18%' },
+  { id: '米道', category: '农政', goldCost: 520, renownRequired: 35, summary: '任太守时城池粮草产出 +18%' },
+  { id: '名声', category: '德望', goldCost: 520, renownRequired: 35, summary: '任太守时每季民心 +1.5、士气 +1' },
+] as const;
 export interface GeneralTraitEffects {
   battlePowerBonus: number;
   flankPowerBonus: number;
@@ -223,6 +237,12 @@ const GENERAL_TRAIT_EFFECTS: Record<string, Partial<GeneralTraitEffects>> = {
   统御: { battlePowerBonus: 0.04 },
   远见: { goldIncomeBonus: 0.05 },
   凝聚: { cityMoraleRecovery: 0.5 },
+  飞将: { battlePowerBonus: 0.14, flankPowerBonus: 0.1 },
+  神算: { skillCooldownReduction: 10, moraleLossReduction: 0.15 },
+  霸王: { battlePowerBonus: 0.16, cityMoraleRecovery: 1 },
+  富豪: { goldIncomeBonus: 0.18 },
+  米道: { foodIncomeBonus: 0.18 },
+  名声: { orderRecovery: 1.5, cityMoraleRecovery: 1 },
 };
 export function getGeneralTraitEffects(traits: readonly string[]): GeneralTraitEffects {
   const effects: GeneralTraitEffects = {

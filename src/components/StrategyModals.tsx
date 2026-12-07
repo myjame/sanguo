@@ -1,14 +1,15 @@
 import type { CSSProperties } from 'react';
 import { useId, useMemo, useState } from 'react';
-import { CITIES, CITY_BY_ID, FACTIONS, GENERAL_TRAIT_DESCRIPTIONS, type FactionId } from '../data/content';
+import { CITIES, CITY_BY_ID, FACTIONS, GENERAL_TRAIT_DESCRIPTIONS, PUK_SECRET_TRAITS, type FactionId } from '../data/content';
 import {
   estimatePersuadeSuccess, estimateStratagemSuccess, getAdjacentAttackTargets, getAvailableCommanders, getAvailableGenerals,
-  getCapturedPrisoners, getDefenderFormation, getDiplomacyRelationCapReason, getFaction, getFormationModifiers,
-  getFormationOutfittingCost, getGeneral, getGeneralRecruitmentBlockReason, relationLabel,
+  getCapturedPrisoners, getDefenderFormation, getDiplomacyRelationCapReason, getEffectiveGeneralStats, getEffectiveGeneralTraits,
+  getFaction, getFormationModifiers, getFormationOutfittingCost, getGeneral, getGeneralRecruitmentBlockReason, relationLabel,
 } from '../engine/engine';
 import {
-  BUILDING_COSTS, GENERAL_RECRUIT_COST, PERSUADE_PRISONER_COST, REWARD_GENERAL_COST, STRATAGEM_COSTS, UNIT_FORMATIONS,
-  type CityBuilding, type GameCommand, type GameState, type StratagemKind, type UnitFormation,
+  BUILDING_COSTS, CITY_SPECIALTIES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST, PERSUADE_PRISONER_COST,
+  REWARD_GENERAL_COST, STRATAGEM_COSTS, TRAIN_GENERAL_COST, UNIT_FORMATIONS,
+  type CityBuilding, type CitySpecialty, type GameCommand, type GameState, type GeneralStatKey, type StratagemKind, type UnitFormation,
 } from '../engine/types';
 import { Frame } from './ModalFrame';
 import { AttackPreviewPanel } from './AttackPreviewPanel';
@@ -388,9 +389,10 @@ export function BuildModal({ state, close, dispatch }: BaseModalProps) {
   const reasonIdPrefix = useId();
   const city = state.cities[state.selectedCityId];
   const buildings = Object.entries(BUILDING_COSTS) as [CityBuilding, (typeof BUILDING_COSTS)[CityBuilding]][];
+  const specialties = Object.entries(CITY_SPECIALTIES) as [CitySpecialty, (typeof CITY_SPECIALTIES)[CitySpecialty]][];
   const faction = state.factions[state.playerFaction];
 
-  return <Frame title="城建 · 兴业固本" subtitle={`${CITIES.find((item) => item.id === city.id)?.name} · 建设消耗行动点，设施最多三级。`} close={close}>
+  return <Frame title="城建 · 兴业固本" subtitle={`${CITIES.find((item) => item.id === city.id)?.name} · 建设消耗行动点，设施最多三级，满级后可吸收合并督府。`} close={close} wide>
     <div className="building-list">
       {buildings.map(([id, building]) => {
         const level = city.buildings[id];
@@ -423,6 +425,40 @@ export function BuildModal({ state, close, dispatch }: BaseModalProps) {
         </article>;
       })}
     </div>
+    <section className="specialty-section" aria-label="吸收合并督府">
+      <div className="specialty-section-head">
+        <h3>威力加强 · 吸收合并督府</h3>
+        <small>{city.specialty ? `已建成：${CITY_SPECIALTIES[city.specialty].name}` : '每城限立一座特化督府'}</small>
+      </div>
+      <div className="specialty-list">
+        {specialties.map(([id, spec]) => {
+          const isBuilt = city.specialty === id;
+          let disabledReason: string | undefined;
+          if (city.specialty) disabledReason = isBuilt ? '本城已建成该督府。' : `已建有「${CITY_SPECIALTIES[city.specialty].name}」。`;
+          else if (city.buildings[spec.building] < 3) disabledReason = `需${BUILDING_COSTS[spec.building].name}达 Lv.3。`;
+          else if (faction.actionPoints < 1) disabledReason = '本回合军令已用完。';
+          else if (faction.gold < spec.gold) disabledReason = `金钱不足，需 ${spec.gold} 金。`;
+          else if (faction.food < spec.food) disabledReason = `粮草不足，需 ${spec.food} 粮。`;
+          return <article className={`specialty-card ${isBuilt ? 'specialty-built' : ''}`} key={id}>
+            <div className="specialty-glyph">{spec.glyph}</div>
+            <div className="specialty-copy">
+              <div><b>{spec.name}</b><span>{spec.gold} 金{spec.food ? ` · ${spec.food} 粮` : ''}</span></div>
+              <p>{spec.description}</p>
+              {disabledReason && <small className="specialty-block-reason">{disabledReason}</small>}
+            </div>
+            <button
+              type="button"
+              className="button button-small button-gold"
+              disabled={Boolean(disabledReason)}
+              title={disabledReason}
+              onClick={() => {
+                if (dispatch({ type: 'ABSORB_CITY_FACILITY', cityId: city.id, specialty: id })) close();
+              }}
+            >{isBuilt ? '已建成' : '合建督府'}</button>
+          </article>;
+        })}
+      </div>
+    </section>
   </Frame>;
 }
 
@@ -490,14 +526,21 @@ export function DiplomacyModal({ state, close, dispatch }: BaseModalProps) {
 
 export function TechnologyModal({ state, close, dispatch }: BaseModalProps) {
   const reasonIdPrefix = useId();
+  const [tab, setTab] = useState<'tech' | 'traits'>('tech');
   const faction = state.factions[state.playerFaction];
+  const unlockedTraits = faction.unlockedTraits ?? [];
+  const maxTech = Math.max(faction.technology.logistics, faction.technology.warfare, faction.technology.administration);
   const tracks: { id: 'logistics' | 'warfare' | 'administration'; title: string; icon: string; desc: string[] }[] = [
     { id: 'logistics', title: '军需调度', icon: '粮', desc: ['单季军粮消耗率 −0.3 个百分点', '消耗率再降 0.3 个百分点', '消耗率再降 0.3 个百分点'] },
     { id: 'warfare', title: '阵法演练', icon: '阵', desc: ['交战双方的战力系数 +0.055', '战力系数再增 0.055', '战力系数再增 0.055'] },
     { id: 'administration', title: '政务制度', icon: '政', desc: ['城池金钱收入 +8%', '金钱收入再增 8%', '金钱收入再增 8%'] },
   ];
-  return <Frame title="研习 · 经略天下" subtitle="每项科技最多三级；投入金钱与 1 点行动，逐步强化势力底蕴。" close={close}>
-    <div className="tech-list">{tracks.map((track) => {
+  return <Frame title="研习 · 经略天下" subtitle="军国科技与威力加强版秘传特技研究；研习后可在名将录为武将授印秘传。" close={close} wide>
+    <div className="overview-tabs" role="tablist" aria-label="研习分页">
+      <button type="button" role="tab" aria-selected={tab === 'tech'} className={tab === 'tech' ? 'tab-active' : ''} onClick={() => setTab('tech')}>军国科技</button>
+      <button type="button" role="tab" aria-selected={tab === 'traits'} className={tab === 'traits' ? 'tab-active' : ''} onClick={() => setTab('traits')}>秘传特技研究</button>
+    </div>
+    {tab === 'tech' ? <div className="tech-list">{tracks.map((track) => {
       const level = faction.technology[track.id];
       const cost = 480 + level * 360;
       let disabledReason: string | undefined;
@@ -521,7 +564,31 @@ export function TechnologyModal({ state, close, dispatch }: BaseModalProps) {
           onClick={() => dispatch({ type: 'RESEARCH_TECH', branch: track.id })}
         >{level >= 3 ? '已完成' : `研习 · ${cost}金`}</button>
       </article>;
-    })}</div>
+    })}</div> : <div className="puk-trait-list">
+      {PUK_SECRET_TRAITS.map((item) => {
+        const unlocked = unlockedTraits.includes(item.id);
+        let disabledReason: string | undefined;
+        if (unlocked) disabledReason = '已解锁，可在武将名录授印。';
+        else if (faction.renown < item.renownRequired && maxTech < 2) disabledReason = `需声望 ≥ ${item.renownRequired} 或任一科技达 2 级。`;
+        else if (faction.actionPoints < 1) disabledReason = '本回合军令已用完。';
+        else if (faction.gold < item.goldCost) disabledReason = `金钱不足，需 ${item.goldCost} 金。`;
+        return <article className={`puk-trait-card ${unlocked ? 'trait-unlocked' : ''}`} key={item.id}>
+          <div className="tech-medallion">{item.category.slice(0, 1)}</div>
+          <div className="tech-copy">
+            <div><b>{item.id}</b><span>{item.category}</span></div>
+            <p>{GENERAL_TRAIT_DESCRIPTIONS[item.id] ?? item.summary}</p>
+            {disabledReason && <small className="tech-block-reason">{disabledReason}</small>}
+          </div>
+          <button
+            type="button"
+            className="button button-small button-gold"
+            disabled={Boolean(disabledReason)}
+            title={disabledReason}
+            onClick={() => dispatch({ type: 'RESEARCH_PUK_TRAIT', trait: item.id })}
+          >{unlocked ? '已掌握' : `研习 · ${item.goldCost}金`}</button>
+        </article>;
+      })}
+    </div>}
   </Frame>;
 }
 
@@ -627,8 +694,11 @@ export function StratagemModal({ state, close, dispatch, initialTargetId }: Base
 
 export function GeneralRosterModal({ state, close, dispatch }: Pick<BaseModalProps, 'state' | 'close'> & { dispatch?: Dispatch }) {
   const [query, setQuery] = useState('');
+  const [statSelection, setStatSelection] = useState<Partial<Record<string, GeneralStatKey>>>({});
+  const [traitSelection, setTraitSelection] = useState<Partial<Record<string, string>>>({});
   const faction = state.factions[state.playerFaction];
   const rosterIds = faction.roster;
+  const unlockedTraits = faction.unlockedTraits ?? [];
   const roster = useMemo(
     () => rosterIds.map((id) => getGeneral(id)).filter((item) => item && item.name.includes(query)).sort((a, b) => b!.stats.warfare - a!.stats.warfare),
     [rosterIds, query],
@@ -643,7 +713,7 @@ export function GeneralRosterModal({ state, close, dispatch }: Pick<BaseModalPro
   );
   const noMatches = roster.length === 0 && visiblePrisoners.length === 0;
   const isPlanning = state.phase === 'planning';
-  return <Frame title="武将 · 名将录" subtitle={`${FACTIONS.find((item) => item.id === state.playerFaction)?.name}麾下 ${rosterIds.length} 位将领 · 特性影响治政与领军，褒奖可升忠诚并疗伤。`} close={close} wide>
+  return <Frame title="武将 · 名将录" subtitle={`${FACTIONS.find((item) => item.id === state.playerFaction)?.name}麾下 ${rosterIds.length} 位将领 · 支持褒奖、能力历练与秘传特技授印。`} close={close} wide>
     <label className="search-field"><span aria-hidden="true">⌕</span><input aria-label="搜索武将姓名" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索武将姓名" /></label>
     {noMatches && <p className="roster-empty-state" role="status">{query ? '没有找到符合条件的武将。' : '当前没有可查看的武将。'}</p>}
     {visiblePrisoners.length > 0 && <><h3 className="roster-group-heading">战俘</h3><div className="general-roster-list">{visiblePrisoners.map((general) => {
@@ -679,17 +749,64 @@ export function GeneralRosterModal({ state, close, dispatch }: Pick<BaseModalPro
       const person = state.generals[general!.id];
       const injury = person?.injury ?? 0;
       const loyalty = person?.loyalty ?? 0;
+      const effectiveStats = getEffectiveGeneralStats(state, general!);
+      const effectiveTraits = getEffectiveGeneralTraits(state, general!);
       const needsReward = Boolean(person?.alive && !person.capturedBy && (loyalty < 100 || injury > 0));
       const rewardDisabled = !dispatch || !isPlanning || !needsReward || faction.gold < REWARD_GENERAL_COST;
+      const selectedStat = statSelection[general!.id] ?? 'warfare';
+      const trainDisabled = !dispatch || !isPlanning || faction.actionPoints < 1 || faction.gold < TRAIN_GENERAL_COST || effectiveStats[selectedStat] >= 100;
+      const grantableTraits = unlockedTraits.filter((trait) => !general!.traits.includes(trait) && person?.customTrait !== trait);
+      const selectedTrait = traitSelection[general!.id] && grantableTraits.includes(traitSelection[general!.id]!)
+        ? traitSelection[general!.id]!
+        : grantableTraits[0] ?? '';
+      const grantDisabled = !dispatch || !isPlanning || !selectedTrait || faction.gold < GRANT_TRAIT_COST;
       return <article className="roster-row" key={general!.id}>
         <div className={`general-seal archetype-${general!.archetype}`}><span>{general!.name.slice(-1)}</span></div>
         <div className="general-copy">
-          <div className="general-name"><b>{general!.name}</b><span>{general!.archetype}</span></div>
-          <GeneralTraits traits={general!.traits} skill={general!.skill}/>
+          <div className="general-name"><b>{general!.name}</b><span>{person?.customTrait ? `秘传·${person.customTrait}` : general!.archetype}</span></div>
+          <GeneralTraits traits={effectiveTraits} skill={general!.skill}/>
+          {dispatch && isPlanning && person?.alive && !person.capturedBy && (
+            <div className="roster-puk-actions">
+              <div className="roster-puk-control">
+                <select
+                  aria-label={`${general!.name}历练属性`}
+                  value={selectedStat}
+                  onChange={(event) => setStatSelection((prev) => ({ ...prev, [general!.id]: event.target.value as GeneralStatKey }))}
+                >
+                  {(Object.entries(GENERAL_STAT_LABELS) as [GeneralStatKey, string][]).map(([key, label]) => (
+                    <option key={key} value={key}>{label} {effectiveStats[key]}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="button button-small button-ghost roster-train-btn"
+                  disabled={trainDisabled}
+                  title={`花费 ${TRAIN_GENERAL_COST} 金与 1 点军令，${GENERAL_STAT_LABELS[selectedStat]} +3、忠诚 +4`}
+                  onClick={() => dispatch({ type: 'TRAIN_GENERAL', generalId: general!.id, stat: selectedStat })}
+                >历练 · {TRAIN_GENERAL_COST}金</button>
+              </div>
+              {grantableTraits.length > 0 && <div className="roster-puk-control">
+                <select
+                  aria-label={`${general!.name}授印特技`}
+                  value={selectedTrait}
+                  onChange={(event) => setTraitSelection((prev) => ({ ...prev, [general!.id]: event.target.value }))}
+                >
+                  {grantableTraits.map((trait) => <option key={trait} value={trait}>{trait}</option>)}
+                </select>
+                <button
+                  type="button"
+                  className="button button-small button-gold roster-grant-btn"
+                  disabled={grantDisabled}
+                  title={`花费 ${GRANT_TRAIT_COST} 金（免军令），授予秘传特技并升忠 5 点`}
+                  onClick={() => dispatch({ type: 'GRANT_GENERAL_TRAIT', generalId: general!.id, trait: selectedTrait })}
+                >授印 · {GRANT_TRAIT_COST}金</button>
+              </div>}
+            </div>
+          )}
         </div>
         <div className="roster-stats">
-          <b>武 {general!.stats.warfare}</b><span>智 {general!.stats.strategy}</span>
-          <span>政 {general!.stats.governance}</span><span>忠 {loyalty}</span>
+          <b>武 {effectiveStats.warfare}</b><span>智 {effectiveStats.strategy}</span>
+          <span>政 {effectiveStats.governance}</span><span>忠 {loyalty}</span>
         </div>
         <small
           className="roster-status"

@@ -7,7 +7,7 @@ import {
 } from '../engine/engine';
 import type { SaveMetadata, SaveSlot } from '../engine/storage';
 import {
-  ACTIONS_PER_TURN, BUILDING_COSTS, MAX_CITY_RECRUITMENT_TROOPS, PATROL_COST, SEASONS, TRAIN_TROOPS_COST,
+  ACTIONS_PER_TURN, BUILDING_COSTS, CITY_SPECIALTIES, MAX_CITY_RECRUITMENT_TROOPS, PATROL_COST, SEASONS, TRAIN_TROOPS_COST,
   type CityBuilding, type GameCommand, type GameState,
 } from '../engine/types';
 import type { Settings, SettingsSetter } from '../app-types';
@@ -309,6 +309,10 @@ export const GameScreen = memo(function GameScreen({
               </span>;
             })}
           </div>
+          {city.specialty && <div className="city-specialty-badge" title={CITY_SPECIALTIES[city.specialty].description}>
+            <span>{CITY_SPECIALTIES[city.specialty].glyph}</span>
+            <b>督府 · {CITY_SPECIALTIES[city.specialty].name}</b>
+          </div>}
           {city.owner === state.playerFaction ? <div className="city-actions">
             {!actionEnabled && <p className="city-action-status" id="city-action-status" role="status">{actionDisabledMessage}</p>}
             <div className="action-row">
@@ -444,6 +448,7 @@ function CityDetails({ state, cityId, income, close, onSelectCity }: {
       <div><dt>民心与繁荣</dt><dd>{Math.round(city.order)} · {Math.round(city.prosperity)}%</dd></div>
       <div><dt>民心对产出</dt><dd>{city.order < 60 ? `金钱与粮草 −${Math.round((1 - getCityOrderEfficiency(city.order)) * 100)}%` : '当前没有减产'}</dd></div>
       <div><dt>城防与地势</dt><dd>{city.fort} 级 · {terrain[definition.terrain]}</dd></div>
+      {city.specialty && <div><dt>威力督府</dt><dd>{CITY_SPECIALTIES[city.specialty].name} · {CITY_SPECIALTIES[city.specialty].description}</dd></div>}
       {city.siege > 0 && <div><dt>围城压力</dt><dd>{city.siege}/3 · 下次攻城战战力 +{city.siege * 8}%</dd></div>}
       <div><dt>守将</dt><dd>{city.governorId ? getGeneral(city.governorId)?.name ?? '暂无' : '暂无'}</dd></div>
     </dl>

@@ -1,4 +1,4 @@
-import { CITIES, FACTION_IDS, GENERALS, GENERAL_BY_ID, SCENARIOS, type FactionId } from '../data/content';
+import { CITIES, FACTION_IDS, GENERALS, GENERAL_BY_ID, PUK_SECRET_TRAITS, SCENARIOS, type FactionId } from '../data/content';
 import { HISTORICAL_EVENT_PROFILES_BY_TITLE, isHistoricalEventProfileId } from '../data/historical-events';
 import { ACTIONS_PER_TURN, type GameState, type HistoricalEventChoice } from './types';
 
@@ -11,6 +11,9 @@ const SAVE_SLOTS = ['autosave', 'slot-1', 'slot-2', 'slot-3'] as const;
 const BUILDINGS = ['farm', 'market', 'barracks', 'wall', 'academy'] as const;
 const ORDERS = ['charge', 'hold', 'flank', 'rally'] as const;
 const FORMATIONS = ['standard', 'spear', 'halberd', 'cavalry', 'crossbow', 'siege'] as const;
+const SPECIALTIES = ['granary', 'mint', 'armory', 'citadel', 'academy_hall'] as const;
+const GENERAL_STAT_KEYS = ['warfare', 'strategy', 'governance', 'charisma'] as const;
+const PUK_TRAIT_IDS: readonly string[] = PUK_SECRET_TRAITS.map((trait) => trait.id);
 const HISTORICAL_EVENT_CHOICES = ['relief', 'mobilize', 'diplomacy'] as const;
 const TECHNOLOGY_BRANCHES = ['logistics', 'warfare', 'administration'] as const;
 const MAX_SAVE_IDENTIFIER_LENGTH = 128;
@@ -20,9 +23,9 @@ const SAVE_STATE_KEYS = [
   'schemaVersion', 'scenarioId', 'scenarioName', 'playerFaction', 'difficulty', 'turn', 'year', 'season', 'phase', 'outcome',
   'cities', 'factions', 'generals', 'battle', 'selectedCityId', 'log', 'eventIndex', 'rngSeed', 'pendingEvent', 'campaignEffects',
 ];
-const CITY_STATE_KEYS = ['id', 'owner', 'troops', 'morale', 'fort', 'prosperity', 'order', 'development', 'governorId', 'buildings', 'siege'];
-const FACTION_STATE_KEYS = ['id', 'gold', 'food', 'actionPoints', 'roster', 'relations', 'treaties', 'technology', 'renown', 'active'];
-const GENERAL_STATE_KEYS = ['id', 'faction', 'loyalty', 'injury', 'capturedBy', 'governorCityId', 'usedThisBattle', 'alive'];
+const CITY_STATE_KEYS = ['id', 'owner', 'troops', 'morale', 'fort', 'prosperity', 'order', 'development', 'governorId', 'buildings', 'siege', 'specialty'];
+const FACTION_STATE_KEYS = ['id', 'gold', 'food', 'actionPoints', 'roster', 'relations', 'treaties', 'technology', 'renown', 'active', 'unlockedTraits'];
+const GENERAL_STATE_KEYS = ['id', 'faction', 'loyalty', 'injury', 'capturedBy', 'governorCityId', 'usedThisBattle', 'alive', 'customTrait', 'statBonuses'];
 const BATTLE_STATE_KEYS = [
   'id', 'sourceCityId', 'targetCityId', 'attacker', 'defender', 'originalAttacker', 'originalDefender', 'elapsedTicks',
   'isSiege', 'paused', 'speed', 'outcome', 'logs', 'duelUsed', 'tacticUsed',
@@ -150,6 +153,8 @@ export function validateSave(value: unknown): value is GameState {
       || !isInteger(instance.development) || instance.development < 0 || instance.development > 6
       || !(instance.siege === undefined || Number.isInteger(instance.siege) && Number(instance.siege) >= 0 && Number(instance.siege) <= 3)) return true;
     if (!(instance.governorId === null || isBoundedString(instance.governorId, MAX_SAVE_IDENTIFIER_LENGTH))) return true;
+    if (instance.specialty !== undefined && (typeof instance.specialty !== 'string'
+      || !(SPECIALTIES as readonly string[]).includes(instance.specialty))) return true;
     const buildings = instance.buildings;
     if (!isRecord(buildings) || !hasOnlyKeys(buildings, BUILDINGS)) return true;
     return BUILDINGS.some((building) => !isInteger(buildings[building])
@@ -163,6 +168,9 @@ export function validateSave(value: unknown): value is GameState {
       || !isSafeInteger(faction.food) || faction.food < 0) return true;
     if (!Number.isInteger(faction.actionPoints) || Number(faction.actionPoints) < 0 || Number(faction.actionPoints) > ACTIONS_PER_TURN) return true;
     if (!isSafeInteger(faction.renown) || faction.renown < 0 || typeof faction.active !== 'boolean') return true;
+    if (faction.unlockedTraits !== undefined && (!Array.isArray(faction.unlockedTraits)
+      || faction.unlockedTraits.some((trait) => typeof trait !== 'string' || !PUK_TRAIT_IDS.includes(trait))
+      || new Set(faction.unlockedTraits).size !== faction.unlockedTraits.length)) return true;
     const technology = faction.technology;
     if (!isRecord(technology) || !hasOnlyKeys(technology, TECHNOLOGY_BRANCHES)
       || !TECHNOLOGY_BRANCHES.every((key) => Number.isInteger(technology[key]) && Number(technology[key]) >= 0 && Number(technology[key]) <= 3)) return true;
@@ -187,6 +195,9 @@ export function validateSave(value: unknown): value is GameState {
       || typeof person.usedThisBattle !== 'boolean'
       || typeof person.alive !== 'boolean'
       || !(person.governorCityId === null || isBoundedString(person.governorCityId, MAX_SAVE_IDENTIFIER_LENGTH))
+      || (person.customTrait !== undefined && (typeof person.customTrait !== 'string' || !PUK_TRAIT_IDS.includes(person.customTrait)))
+      || (person.statBonuses !== undefined && (!isRecord(person.statBonuses) || !hasOnlyKeys(person.statBonuses, GENERAL_STAT_KEYS)
+        || Object.values(person.statBonuses).some((bonus) => !isSafeInteger(bonus) || bonus < 1 || bonus > 75)))
       || person.alive && person.faction !== null && !state.factions?.[person.faction]?.roster?.includes(general.id);
   })) return false;
   if (CITIES.some(({ id }) => {

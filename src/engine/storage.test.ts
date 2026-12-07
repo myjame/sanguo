@@ -760,4 +760,32 @@ describe('versioned local saves', () => {
     (invalidFormation.battle!.attacker as unknown as Record<string, unknown>).formation = 'tank';
     expect(validateSave(invalidFormation)).toBe(false);
   });
+
+  it('validates optional SAN11 PUK specialty, unlockedTraits, customTrait and statBonuses fields', () => {
+    const valid = makeSave();
+    const cityId = valid.selectedCityId;
+    const officerId = valid.factions[valid.playerFaction].roster[0];
+    valid.cities[cityId].specialty = 'citadel';
+    valid.factions[valid.playerFaction].unlockedTraits = ['飞将', '神算'];
+    valid.generals[officerId].customTrait = '飞将';
+    valid.generals[officerId].statBonuses = { warfare: 6, strategy: 3 };
+    expect(validateSave(valid)).toBe(true);
+    expect(parseImportedSave(exportSave(valid))).toEqual(valid);
+
+    const badSpecialty = makeSave();
+    (badSpecialty.cities[cityId] as unknown as Record<string, unknown>).specialty = 'invalid';
+    expect(validateSave(badSpecialty)).toBe(false);
+
+    const badUnlocked = makeSave();
+    (badUnlocked.factions[badUnlocked.playerFaction] as unknown as Record<string, unknown>).unlockedTraits = ['飞将', '飞将'];
+    expect(validateSave(badUnlocked)).toBe(false);
+
+    const badCustomTrait = makeSave();
+    (badCustomTrait.generals[officerId] as unknown as Record<string, unknown>).customTrait = '未知特技';
+    expect(validateSave(badCustomTrait)).toBe(false);
+
+    const badBonus = makeSave();
+    (badBonus.generals[officerId] as unknown as Record<string, unknown>).statBonuses = { warfare: 999 };
+    expect(validateSave(badBonus)).toBe(false);
+  });
 });

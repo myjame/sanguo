@@ -4,7 +4,7 @@ import { HISTORICAL_EVENT_PROFILES_BY_ID, HISTORICAL_EVENT_PROFILES_BY_TITLE } f
 import {
   applyCommandToDraft, createGameState, estimatePersuadeSuccess, estimateStratagemSuccess, executeCommand, getAIConstructionPlan, getAvailableCommanders,
   getAvailableGeneralCandidates, getAvailableGeneralCount, getAvailableGenerals, getCityDefinition, getCityIncome, getCityIncomeWithGovernor, getCityOrderEfficiency, getDiplomacyAcceptanceChance, getFactionEconomy,
-  getCapturedPrisoners, getDefenderFormation, getFactionPower, getFormationModifiers, getFormationOutfittingCost, getGeneral, getGeneralRecruitmentBlockReason, getOwnedCities, getRecruitablePrisoners, getRecruitTroopCost, getScenarioObjectiveProgress,
+  getCapturedPrisoners, getDefenderFormation, getEffectiveGeneralStats, getEffectiveGeneralTraits, getFactionPower, getFormationModifiers, getFormationOutfittingCost, getGeneral, getGeneralRecruitmentBlockReason, getOwnedCities, getRecruitablePrisoners, getRecruitTroopCost, getScenarioObjectiveProgress,
   getSeasonalGrainPrice, getTradeQuote, isTreatyProtected, simulateCommands,
 } from './engine';
 import { exportSave, parseImportedSave, validateSave } from './storage';
@@ -2647,5 +2647,76 @@ describe('strategy engine', () => {
     expect(hardStarted.error).toBeUndefined();
     expect(hardStarted.state.cities.shouchun.siege).toBe(2);
     expect(defeatedSiege.error).toBeUndefined();
+  });
+
+  it('supports SAN11 PUK facility absorption districts, secret trait research, trait granting and officer training', () => {
+    const state = start('three-kingdoms-214', 'cao-wei');
+    const cityId = 'xuchang';
+    state.selectedCityId = cityId;
+    state.factions['cao-wei'].gold = 10_000;
+    state.factions['cao-wei'].food = 10_000;
+    state.factions['cao-wei'].renown = 40;
+
+    // Missing Lv.3 prerequisite fails cleanly
+    expect(executeCommand(state, { type: 'ABSORB_CITY_FACILITY', cityId, specialty: 'mint' }).error).toContain('3 级');
+
+    const baseIncome = getCityIncome(state, cityId);
+    state.cities[cityId].buildings.market = 3;
+    const marketLv3Income = getCityIncome(state, cityId);
+    const mintResult = executeCommand(state, { type: 'ABSORB_CITY_FACILITY', cityId, specialty: 'mint' });
+    expect(mintResult.error).toBeUndefined();
+    expect(mintResult.state.cities[cityId].specialty).toBe('mint');
+    expect(getCityIncome(mintResult.state, cityId).gold).toBeGreaterThan(marketLv3Income.gold * 1.3);
+    expect(mintResult.state.generals).toBe(state.generals);
+
+    // Armory makes recruitment 20% cheaper and formation outfitting free
+    const armoryState = structuredClone(state);
+    armoryState.cities[cityId].buildings.barracks = 3;
+    const normalCost = getRecruitTroopCost(armoryState, cityId, 500);
+    const armoryBuilt = executeCommand(armoryState, { type: 'ABSORB_CITY_FACILITY', cityId, specialty: 'armory' });
+    expect(armoryBuilt.error).toBeUndefined();
+    expect(getRecruitTroopCost(armoryBuilt.state, cityId, 500).gold).toBeLessThan(normalCost.gold);
+    expect(getFormationOutfittingCost(armoryBuilt.state, cityId, 'cavalry')).toBe(0);
+
+    // Granary protects against raid food loss, Citadel lowers stratagem chance, Academy Hall grants winter renown
+    const granaryState = structuredClone(state);
+    granaryState.cities.xuchang.specialty = 'granary';
+    granaryState.cities.wan.owner = 'shu-han';
+    granaryState.factions['cao-wei'].treaties['shu-han'] = [];
+    granaryState.factions['shu-han'].treaties['cao-wei'] = [];
+    granaryState.playerFaction = 'shu-han';
+    const raidCmd = getAvailableCommanders(granaryState)[0].id;
+    const citadelState = structuredClone(granaryState);
+    citadelState.cities.xuchang.specialty = 'citadel';
+    expect(estimateStratagemSuccess(citadelState, 'wan', 'xuchang', 'raid', raidCmd))
+      .toBeLessThanOrEqual(estimateStratagemSuccess(granaryState, 'wan', 'xuchang', 'raid', raidCmd));
+
+    // Academy hall winter -> spring renown gain
+    const academyState = structuredClone(state);
+    academyState.cities[cityId].specialty = 'academy_hall';
+    academyState.season = 3;
+    const beforeRenown = academyState.factions['cao-wei'].renown;
+    const nextSpring = executeCommand(academyState, { type: 'END_TURN' });
+    expect(nextSpring.error).toBeUndefined();
+    expect(nextSpring.state.factions['cao-wei'].renown).toBeGreaterThanOrEqual(beforeRenown + 15);
+
+    // Secret trait research, granting (0 AP), and officer stat training
+    const traitRes = executeCommand(state, { type: 'RESEARCH_PUK_TRAIT', trait: '飞将' });
+    expect(traitRes.error).toBeUndefined();
+    expect(traitRes.state.factions['cao-wei'].unlockedTraits).toEqual(['飞将']);
+
+    const officerId = traitRes.state.factions['cao-wei'].roster[0];
+    const officerDef = getGeneral(officerId)!;
+    const apBeforeGrant = traitRes.state.factions['cao-wei'].actionPoints;
+    const granted = executeCommand(traitRes.state, { type: 'GRANT_GENERAL_TRAIT', generalId: officerId, trait: '飞将' });
+    expect(granted.error).toBeUndefined();
+    expect(granted.state.factions['cao-wei'].actionPoints).toBe(apBeforeGrant);
+    expect(getEffectiveGeneralTraits(granted.state, officerDef)).toContain('飞将');
+
+    const beforeStats = getEffectiveGeneralStats(granted.state, officerDef);
+    const trained = executeCommand(granted.state, { type: 'TRAIN_GENERAL', generalId: officerId, stat: 'warfare' });
+    expect(trained.error).toBeUndefined();
+    expect(getEffectiveGeneralStats(trained.state, officerDef).warfare).toBe(Math.min(100, beforeStats.warfare + 3));
+    expect(baseIncome.gold).toBeGreaterThan(0);
   });
 });
