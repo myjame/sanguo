@@ -1679,5 +1679,33 @@ html.large-text .battle-cheat-bar button { font-size: max(12px, 1em); }
 .officer-sworn-pill { border: 1px solid rgba(168,59,40,.6); color: #f4c6b8; background: rgba(168,59,40,.22); }
 .high-contrast :is(.officer-treasure-pill, .officer-sworn-pill, .treasure-in-vault) { color: #fff5dc; }
 html.large-text :is(.treasure-in-vault, .officer-treasure-pill, .officer-sworn-pill) { font-size: max(12px, 1em); }
+
+/* v1.2.0: Ink-wash city landmarks, seasonal poetics & Xuan-paper chronicle scroll */
+.map-city-tooltip-verse { margin: 4px 0 6px; color: #b8af99; font-style: italic; font-size: 11px; line-height: 1.45; }
+.chronicle-scroll { display: grid; gap: 12px; border: 1px solid rgba(120,96,54,.45); padding: 14px; background: linear-gradient(160deg, #efe4c6, #e2d4b0); color: #2b2419; box-shadow: inset 0 0 28px rgba(102,80,44,.14); }
+.chronicle-header { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 10px; border-bottom: 1px solid rgba(114,91,52,.35); padding-bottom: 10px; }
+.chronicle-vermilion-seal { display: grid; width: 36px; height: 36px; place-items: center; border: 2px solid #9d3826; border-radius: 3px; color: #fff6e0; background: #9d3826; font: 700 18px var(--serif); }
+.chronicle-meta { display: grid; gap: 2px; min-width: 0; }
+.chronicle-meta b { color: #241d12; font: 700 14px var(--serif); }
+.chronicle-meta small { color: #4d422f; font-size: 12px; }
+.chronicle-authenticity { padding: 3px 8px; border-radius: 3px; border: 1px solid #9d3826; font: 700 11px var(--serif); white-space: nowrap; }
+.chronicle-authenticity.is-canon { color: #8c2e1f; background: rgba(157,56,38,.09); }
+.chronicle-authenticity.is-sandbox { color: #5f4518; border-color: #7d5b20; background: rgba(164,124,48,.16); }
+.chronicle-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.chronicle-scroll .overview-tabs button { min-height: 44px; border-color: rgba(114,91,52,.45); color: #3a2f20; background: rgba(255,250,235,.55); }
+.chronicle-scroll .overview-tabs button.tab-active { border-color: #9d3826; color: #fff6e0; background: #9d3826; }
+.chronicle-export-btn { min-height: 44px; white-space: nowrap; }
+.chronicle-notice { margin: 0; padding: 6px 10px; border-left: 3px solid #9d3826; color: #3d2e1b; background: rgba(255,250,235,.65); font-size: 12px; }
+.chronicle-entries { display: grid; gap: 7px; max-height: 360px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.chronicle-entry { display: grid; grid-template-columns: 68px 46px minmax(0, 1fr); align-items: baseline; gap: 8px; border-bottom: 1px dashed rgba(105,86,52,.28); padding-bottom: 6px; }
+.chronicle-entry-turn { color: #5b4d37; font-size: 11px; font-variant-numeric: tabular-nums; }
+.chronicle-entry-seal { display: inline-grid; place-items: center; padding: 1px 4px; border: 1px solid #8c2e1f; color: #8c2e1f; font: 600 10px var(--serif); }
+.chronicle-entry p { margin: 0; color: #262015; font: 500 12px/1.6 var(--serif); }
+.chronicle-empty { padding: 18px 0; text-align: center; color: #594b35; font-size: 12px; }
+.high-contrast .map-city-tooltip-verse { color: #e2dccb; }
+.high-contrast .chronicle-scroll { background: #1e2321; color: #f6eedc; border-color: rgba(255,248,232,.55); }
+.high-contrast :is(.chronicle-meta b, .chronicle-meta small, .chronicle-entry p, .chronicle-entry-turn, .chronicle-empty, .chronicle-notice) { color: #f6eedc; }
+.high-contrast :is(.chronicle-entry-seal, .chronicle-authenticity) { border-color: #f4dfac; color: #f4dfac; }
+html.large-text :is(.map-city-tooltip-verse, .chronicle-meta small, .chronicle-entry p, .chronicle-entry-turn, .chronicle-notice) { font-size: max(12px, 1em); }
 .specialty-ring, .metropolis-ring { pointer-events: none; }
 .high-contrast .specialty-ring { stroke: #f2d58f; stroke-width: .52; }

@@ -1,5 +1,5 @@
 import { memo, useEffect, useId, useRef, useState } from 'react';
-import { CITY_BY_ID, type Terrain } from '../data/content';
+import { CITY_BY_ID, SEASONAL_POETICS, type Terrain } from '../data/content';
 import {
   getBattlefieldTacticInfo, getFaction, getFormationModifiers, getGeneral, getSiegeDefenseMultiplier,
   getSiegePressureMultiplier, MAX_SIEGE_PRESSURE,
@@ -570,7 +570,7 @@ export function BattleOverlay({ state, dispatch, reducedMotion }: BattleOverlayP
     <div className="battle-scrim" role="dialog" aria-modal="true" aria-labelledby={headingId}>
       <section ref={dialogRef} className="battle-modal" tabIndex={-1}>
         <header className="battle-titlebar">
-          <div><span className="eyebrow">实时战场 · {battle.isSiege ? '城池攻防' : '野外交锋'}</span><h2 id={headingId}>{targetDefinition?.name ?? '战场'} · 决胜时刻</h2></div>
+          <div><span className="eyebrow">实时战场 · {SEASONAL_POETICS[state.season]} · {battle.isSiege ? '城池攻防' : '野外交锋'}</span><h2 id={headingId}>{targetDefinition?.name ?? '战场'} · 决胜时刻</h2></div>
           <div className="battle-status">{battle.paused ? '战场暂停' : `交锋第 ${battle.elapsedTicks} 刻`}<span className="pulse-dot" /></div>
         </header>
         <div className="battle-roster-line">

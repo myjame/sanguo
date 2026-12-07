@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent } from 'react';
-import { CITIES, FACTIONS, SCENARIOS, type CityDefinition } from '../data/content';
+import { CITIES, CITY_LANDMARKS, FACTIONS, SCENARIOS, type CityDefinition } from '../data/content';
 import { getGeneral, MAX_SIEGE_PRESSURE } from '../engine/engine';
 import { CITY_SPECIALTIES, SEASONS, type CityState, type GameState } from '../engine/types';
 import campaignMap from '../assets/strategic-map.svg';
@@ -173,10 +173,12 @@ function CityMapTooltip({ state, hover, onDismiss }: {
   if (!definition || !city) return null;
   const faction = city.owner ? FACTIONS_BY_ID.get(city.owner) : undefined;
   const governorName = city.governorId ? getGeneral(city.governorId)?.name ?? '暂无' : '暂无';
+  const landmark = CITY_LANDMARKS[hover.cityId];
 
   return <div ref={cardRef} className="map-city-tooltip" aria-hidden="true">
-    <div className="map-city-tooltip-heading"><b>{definition.name}</b><small>{definition.region}</small></div>
+    <div className="map-city-tooltip-heading"><b>{definition.name}</b><small>{landmark?.seal ?? definition.region}</small></div>
     <p>{faction?.name ?? '中立'} · {TERRAIN_LABELS[definition.terrain]}</p>
+    {landmark && <p className="map-city-tooltip-verse">{landmark.verse}</p>}
     <dl>
       <div><dt>驻军</dt><dd>{Math.round(city.troops).toLocaleString()} 人</dd></div>
       <div><dt>士气</dt><dd>{Math.round(city.morale)}</dd></div>

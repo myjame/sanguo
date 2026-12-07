@@ -407,3 +407,24 @@ export const TREASURES: readonly TreasureDefinition[] = [
 ];
 
 export const TREASURE_BY_ID = Object.fromEntries(TREASURES.map((item) => [item.id, item])) as Record<string, TreasureDefinition>;
+
+export const SEASONAL_POETICS = ['春霖润野', '夏炎烁金', '秋熟丰穰', '冬凛凝霜'] as const;
+
+export const CITY_LANDMARKS: Partial<Record<string, { seal: string; verse: string }>> = {
+  luoyang: { seal: '帝都胜迹', verse: '伊阙龙门映嵩岳，洛水清波贯神州。' },
+  changan: { seal: '关中重镇', verse: '秦岭云横护函谷，八水绕城定雍岐。' },
+  xuchang: { seal: '颍川霸基', verse: '许下屯田千顷绿，颍水清风待风云。' },
+  ye: { seal: '铜雀霜台', verse: '漳河流水连邺城，高台秋风望九州。' },
+  chengdu: { seal: '天府锦官', verse: '锦江春色来天地，玉垒浮云变古今。' },
+  jianye: { seal: '虎踞龙盘', verse: '钟山龙盘石城虎踞，江天锁钥控东南。' },
+  xiangyang: { seal: '荆襄屏翰', verse: '汉水横流接岘山，铁城扼守九省咽喉。' },
+  jiangling: { seal: '南郡江津', verse: '大江东下通吴会，北顾荆襄控上游。' },
+  chaishang: { seal: '鄱阳水寨', verse: '庐山烟雨连蠡泽，舳舻千里蔽沧波。' },
+  hanzhong: { seal: '天汉咽喉', verse: '米仓蜀道连秦岭，南郑雄关锁益梁。' },
+  xuzhou: { seal: '彭城古风', verse: '泗水汴流汇下邳，千古霸王起兵处。' },
+  xiliang: { seal: '凉州铁马', verse: '祁连雪照金城道，西风牧马雁门秋。' },
+  beiping: { seal: '卢龙古塞', verse: '燕山苍莽接辽海，白马义从护北疆。' },
+  yunnan: { seal: '彩云古道', verse: '洱海苍山云雾深，藤甲奇兵隐翠微。' },
+  hongnong: { seal: '函谷雄关', verse: '一夫当关万夫莫，桃林险隘扼东都。' },
+  shouchun: { seal: '淮南都会', verse: '芍陂千秋润肥水，八公草木皆兵影。' },
+};

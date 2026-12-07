@@ -1332,5 +1332,7 @@ describe('world map interactions', () => {
     const tooltip = host.querySelector('.map-city-tooltip')!;
     expect(tooltip.textContent).toContain('88%');
     expect(tooltip.textContent).toContain('督府大商铸币局');
+    expect(tooltip.textContent).toContain('颍川霸基');
+    expect(tooltip.textContent).toContain('许下屯田千顷绿');
   });
 });

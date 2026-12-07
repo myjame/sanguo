@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { CITIES, CITY_BY_ID, FACTIONS, SCENARIOS, type FactionId } from '../data/content';
+import { CITIES, CITY_BY_ID, CITY_LANDMARKS, FACTIONS, SCENARIOS, SEASONAL_POETICS, type FactionId } from '../data/content';
 import {
   getAdjacentAttackTargets, getAvailableGeneralCount, getCityIncome, getCityOrderEfficiency,
   getFaction, getFactionEconomy, getFactionMaxActions, getGeneral, getNextImperialRank, getOwnedCities,
@@ -25,6 +25,7 @@ import { CheatModal } from './CheatModal';
 import { AutomationModal } from './AutomationModal';
 import { HistoricalEventModal } from './HistoricalEventModal';
 import { CampaignEffects } from './CampaignEffects';
+import { ChronicleModal } from './ChronicleModal';
 import { EconomyOverview } from './EconomyOverview';
 import { Frame, useDialogFocus } from './ModalFrame';
 
@@ -254,6 +255,7 @@ export const GameScreen = memo(function GameScreen({
       else if (key === 'g') openModal('generals');
       else if (key === 'd') openModal('diplomacy');
       else if (key === 't') openModal('technology');
+      else if (key === 'h') openModal('chronicle');
       else if (key === 'a') setAutomationOpen(true);
       else if (key === 'e') endTurn();
     };
@@ -280,11 +282,11 @@ export const GameScreen = memo(function GameScreen({
     <a className="skip-link" href="#game-main">跳至战略地图主内容</a>
     <header className="game-topbar">
       <div className="game-brand"><button className="brand-seal small" onClick={onHome} aria-label="返回主菜单">群</button><div><b>群雄志</b><small>天下 · 战略图</small></div></div>
-      <div className="campaign-date"><span className="date-year"><b>{state.year}</b> 年</span><span className="date-season"><i/>{SEASONS[state.season]}</span><span className="date-turn">第 {state.turn} 回合</span></div>
+      <div className="campaign-date"><span className="date-year"><b>{state.year}</b> 年</span><span className="date-season" title={SEASONAL_POETICS[state.season]}><i/>{SEASONS[state.season]} · {SEASONAL_POETICS[state.season]}</span><span className="date-turn">第 {state.turn} 回合</span></div>
       <div className="resource-strip"><Resource icon="金" label="金钱" value={currency(playerFactionState.gold)} /><Resource icon="粮" label="粮草" value={currency(playerFactionState.food)} /><div className="action-counter"><span>军令</span><b>{playerFactionState.actionPoints}<i>/{maxActions}</i></b><div>{Array.from({ length: maxActions }, (_, index) => <i key={index} className={index < playerFactionState.actionPoints ? 'action-lit' : ''}/>)}</div></div></div>
       <div className="topbar-buttons"><span className="save-indicator"><i/>{saveStatus}</span><button className="icon-button dark" onClick={onSave} aria-label="存档">册</button><button className="icon-button dark" onClick={onSettings} aria-label="设置" aria-haspopup="dialog">⚙</button><button ref={endTurnButtonRef} className="button button-gold end-turn" onClick={endTurn} disabled={state.phase !== 'planning'} aria-expanded={confirmEnd} aria-controls={confirmEnd ? 'end-turn-confirmation' : undefined}>结束回合 <span>→</span></button></div>
     </header>
-      <nav className="command-rail" aria-label="策略主菜单"><div className="rail-section"><span className="rail-caption">军政</span><RailButton glyph="城" label="城池" active={modal === 'cities'} onClick={() => openCityOverview('cities')}/><RailButton glyph="将" label="武将" badge={state.factions[state.playerFaction].roster.length} onClick={() => openModal('generals')}/><RailButton glyph="交" label="外交" onClick={() => openModal('diplomacy')}/><RailButton glyph="研" label="科技" onClick={() => openModal('technology')}/>{state.phase === 'planning' && <RailButton glyph="循" label="自动方案" onClick={() => setAutomationOpen(true)}/>}{state.phase === 'planning' && <RailButton glyph="策" label="秘籍工具" onClick={() => setCheatOpen(true)}/>}</div><div className="rail-bottom"><RailButton glyph="册" label="存档" onClick={onSave}/><RailButton glyph="⚙" label="设置" onClick={onSettings}/><button className="rail-version" onClick={onNewGame}>新战役</button></div></nav>
+      <nav className="command-rail" aria-label="策略主菜单"><div className="rail-section"><span className="rail-caption">军政</span><RailButton glyph="城" label="城池" active={modal === 'cities'} onClick={() => openCityOverview('cities')}/><RailButton glyph="将" label="武将" badge={state.factions[state.playerFaction].roster.length} onClick={() => openModal('generals')}/><RailButton glyph="交" label="外交" onClick={() => openModal('diplomacy')}/><RailButton glyph="研" label="科技" onClick={() => openModal('technology')}/><RailButton glyph="史" label="史册" active={modal === 'chronicle'} onClick={() => openModal('chronicle')}/>{state.phase === 'planning' && <RailButton glyph="循" label="自动方案" onClick={() => setAutomationOpen(true)}/>}{state.phase === 'planning' && <RailButton glyph="策" label="秘籍工具" onClick={() => setCheatOpen(true)}/>}</div><div className="rail-bottom"><RailButton glyph="册" label="存档" onClick={onSave}/><RailButton glyph="⚙" label="设置" onClick={onSettings}/><button className="rail-version" onClick={onNewGame}>新战役</button></div></nav>
     <main className="game-main" id="game-main" tabIndex={-1}>
       <div className="campaign-title"><div><span className="eyebrow">{state.scenarioName} · {faction.epithet} · {IMPERIAL_RANKS[currentRank].name}</span><h1>{faction.name}<small> · 战略总览</small></h1></div><div className="campaign-rank"><span>势力声望</span><b>{playerFactionState.renown}</b><i>✦</i>{nextRank && state.phase === 'planning' && <button type="button" className="button button-small button-gold promote-rank-btn" onClick={() => dispatch({ type: 'PROMOTE_RANK' })}>晋封{IMPERIAL_RANKS[nextRank].name}</button>}</div></div>
       <div className="play-area">
@@ -418,6 +420,7 @@ export const GameScreen = memo(function GameScreen({
     {modal === 'diplomacy' && <DiplomacyModal state={state} close={() => setModal(null)} dispatch={dispatchAndClose}/>}
     {modal === 'technology' && <TechnologyModal state={state} close={() => setModal(null)} dispatch={dispatchAndClose}/>}
     {modal === 'generals' && <GeneralRosterModal state={state} close={() => setModal(null)} dispatch={dispatchAndClose}/>}
+    {modal === 'chronicle' && <ChronicleModal state={state} ownedCount={owned.length} close={() => setModal(null)}/>}
     {modal === 'saves' && <SaveModal state={state} close={() => setModal(null)} saves={saves} saveListError={saveListError} onRefresh={onRefreshSaves} onSave={saveToSlot} onLoad={loadSlot} onExport={exportCurrent} onImport={importSaveFile}/>}
     {modal === 'settings' && <SettingsModal close={() => setModal(null)} settings={settings} setSettings={setSettings} systemReducedMotion={systemReducedMotion}/>}
     {cheatOpen && <CheatModal state={state} close={() => setCheatOpen(false)} dispatch={dispatch}/>}
@@ -461,6 +464,7 @@ function CityDetails({ state, cityId, income, close, onSelectCity }: {
       <div><dt>民心与繁荣</dt><dd>{Math.round(city.order)} · {Math.round(city.prosperity)}%</dd></div>
       <div><dt>民心对产出</dt><dd>{city.order < 60 ? `金钱与粮草 −${Math.round((1 - getCityOrderEfficiency(city.order)) * 100)}%` : '当前没有减产'}</dd></div>
       <div><dt>城防与地势</dt><dd>{city.fort} 级 · {terrain[definition.terrain]}</dd></div>
+      {CITY_LANDMARKS[cityId] && <div><dt>{CITY_LANDMARKS[cityId]!.seal}</dt><dd>{CITY_LANDMARKS[cityId]!.verse}</dd></div>}
       {city.specialty && <div><dt>威力督府</dt><dd>{CITY_SPECIALTIES[city.specialty].name} · {CITY_SPECIALTIES[city.specialty].description}</dd></div>}
       {city.siege > 0 && <div><dt>围城压力</dt><dd>{city.siege}/3 · 下次攻城战战力 +{city.siege * 8}%</dd></div>}
       <div><dt>守将</dt><dd>{city.governorId ? getGeneral(city.governorId)?.name ?? '暂无' : '暂无'}</dd></div>

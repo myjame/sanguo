@@ -2,6 +2,13 @@
 
 本文件记录已核实的问题和验证结果，持续优化目标仍在进行。
 
+## v1.2.0：名城题跋时令诗意与《群雄春秋》宣纸史卷
+
+2026-12-07 完成水墨画卷人文质感与编年史册系统迭代（`v1.2.0`）：
+
+- **九州名城风物题跋与四季时令诗意**：[content.ts](file:///C:/Users/13286/ai/sanguo/src/data/content.ts)、[WorldMap.tsx](file:///C:/Users/13286/ai/sanguo/src/components/WorldMap.tsx)、[GameScreen.tsx](file:///C:/Users/13286/ai/sanguo/src/components/GameScreen.tsx) 与 [BattleOverlay.tsx](file:///C:/Users/13286/ai/sanguo/src/components/BattleOverlay.tsx) 为 16 座核心名城/雄关配备水墨题跋印章（如「帝都胜迹」「虎踞龙盘」「天府锦官」），并在顶部历法栏与战场标题注入「春霖润野 / 夏炎烁金 / 秋熟丰穰 / 冬凛凝霜」四时意象。
+- **《群雄春秋》宣纸史卷模态窗**：[ChronicleModal.tsx](file:///C:/Users/13286/ai/sanguo/src/components/ChronicleModal.tsx) 与 [styles.css](file:///C:/Users/13286/ai/sanguo/src/styles.css) 以宣纸设色、朱砂印章及分卷检索打造实时编年史册，支持快捷键 `H` 开启、「全史 / 军争 / 盟策 / 国政史事」分卷过滤、`正统青史` / `神策推演` 朱印鉴别，以及一键「拓印史卷」复制或导出 Markdown 战纪。
+
 ## v1.1.0：三国十二名宝、桃园结义羁绊与官爵晋封体系
 
 2026-12-07 完成对齐《三国志 11 威力加强版》名宝与人际系统的深度迭代（`v1.1.0`）：
