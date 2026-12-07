@@ -1738,3 +1738,25 @@ html.large-text :is(.eternal-toggle-label, .challenge-preset-card b, .challenge-
 .vault-panel { margin-top: 12px; }
 .vault-actions-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .vault-actions-row button { min-height: 44px; }
+.custom-hero-setup-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 4px; }
+.custom-hero-link-btn { min-height: 44px; padding: 0 8px; }
+.custom-hero-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 14px; }
+.custom-hero-editor, .custom-hero-roster { display: grid; gap: 10px; align-content: start; border: 1px solid var(--line); padding: 12px; background: #222725; }
+.custom-hero-roster h3 { margin: 0; color: #e9d7a4; font: 600 13px var(--serif); }
+.custom-hero-templates { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #c7bfae; font-size: 12px; }
+.custom-hero-basics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.custom-hero-stats { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); background: #191e1c; }
+.custom-hero-stats-head { display: flex; justify-content: space-between; color: #e8dab7; font-size: 12px; }
+.custom-stat-slider { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 10px; color: #ddd6c7; font-size: 12px; }
+.custom-stat-slider input[type="range"] { width: 100%; accent-color: var(--gold); min-height: 32px; }
+.custom-hero-traits span { display: block; margin-bottom: 6px; color: #c7bfae; font-size: 12px; }
+.trait-chip-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.trait-chip { min-height: 44px; border: 1px solid var(--line); padding: 4px 10px; background: #191e1c; color: #ded7c7; font-size: 12px; cursor: pointer; }
+.trait-chip-active { border-color: rgba(212,175,98,.8); background: rgba(197,164,98,.2); color: #f6e7bd; font-weight: 600; }
+.custom-hero-cards { display: grid; gap: 8px; }
+.custom-hero-card { display: grid; gap: 8px; border: 1px solid var(--line); padding: 10px; background: #191e1c; }
+.custom-hero-card b { display: block; color: #efe3c8; font: 600 13px var(--serif); }
+.custom-hero-card small { display: block; margin-top: 2px; color: #bdb5a3; font-size: 11px; }
+.custom-hero-card-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.custom-hero-card-actions button { min-height: 44px; }
+@media (max-width: 820px) { .custom-hero-layout { grid-template-columns: 1fr; } }

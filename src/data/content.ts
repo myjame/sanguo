@@ -290,6 +290,7 @@ export const GENERALS: GeneralDefinition[] = Object.entries(ROSTERS).flatMap(([a
   };
 }));
 export const GENERAL_BY_ID = Object.fromEntries(GENERALS.map((general) => [general.id, general])) as Record<string, GeneralDefinition>;
+export const HISTORICAL_GENERAL_NAMES = new Set(GENERALS.map((general) => general.name));
 const CANONICAL_GENERAL_ID_BY_NAME = new Map<string, string>();
 for (const general of GENERALS) {
   if (!CANONICAL_GENERAL_ID_BY_NAME.has(general.name)) CANONICAL_GENERAL_ID_BY_NAME.set(general.name, general.id);
@@ -368,6 +369,7 @@ export function getScenarioLeader(scenario: ScenarioDefinition, faction: Faction
 }
 
 export function isCanonicalGeneral(general: GeneralDefinition): boolean {
+  if (general.id.startsWith('custom-')) return true;
   return CANONICAL_GENERAL_ID_BY_NAME.get(general.name) === general.id;
 }
 

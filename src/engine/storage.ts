@@ -1,6 +1,7 @@
-import { CITIES, FACTION_IDS, GENERALS, GENERAL_BY_ID, PUK_SECRET_TRAITS, SCENARIOS, TREASURES, type FactionId } from '../data/content';
+import { CITIES, FACTION_IDS, GENERALS, PUK_SECRET_TRAITS, SCENARIOS, TREASURES, type FactionId } from '../data/content';
 import { HISTORICAL_EVENT_PROFILES_BY_TITLE, isHistoricalEventProfileId } from '../data/historical-events';
 import { ACTIONS_PER_TURN, IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, type GameState, type HistoricalEventChoice, type ImperialRank } from './types';
+import { isValidCustomGeneral, MAX_CUSTOM_GENERALS, registerRuntimeCustomGenerals } from './custom-generals';
 
 const DB_NAME = 'qunxiong-zhi-saves';
 const DB_VERSION = 1;
@@ -23,7 +24,7 @@ const MAX_CAMPAIGN_EFFECTS = 64;
 const SAVE_STATE_KEYS = [
   'schemaVersion', 'scenarioId', 'scenarioName', 'playerFaction', 'difficulty', 'turn', 'year', 'season', 'phase', 'outcome',
   'cities', 'factions', 'generals', 'battle', 'selectedCityId', 'log', 'eventIndex', 'rngSeed', 'pendingEvent', 'campaignEffects', 'cheatUsed',
-  'eternalRoster', 'challengeGoal',
+  'eternalRoster', 'challengeGoal', 'customGenerals',
 ];
 const CITY_STATE_KEYS = ['id', 'owner', 'troops', 'morale', 'fort', 'prosperity', 'order', 'development', 'governorId', 'buildings', 'siege', 'specialty'];
 const FACTION_STATE_KEYS = ['id', 'gold', 'food', 'actionPoints', 'roster', 'relations', 'treaties', 'technology', 'renown', 'active', 'unlockedTraits', 'treasury', 'imperialRank'];
@@ -123,8 +124,22 @@ export function validateSave(value: unknown): value is GameState {
   if (!state.playerFaction || !FACTION_IDS.includes(state.playerFaction) || !scenario.activeFactions.includes(state.playerFaction)) return false;
   if (!isRecord(state.cities) || !isRecord(state.factions) || !isRecord(state.generals)) return false;
   if (Object.keys(state.cities).some((id) => !CITY_IDS.has(id))
-    || Object.keys(state.factions).some((id) => !isFactionId(id))
-    || Object.keys(state.generals).some((id) => !GENERAL_IDS.has(id))) return false;
+    || Object.keys(state.factions).some((id) => !isFactionId(id))) return false;
+  const customGenerals = state.customGenerals;
+  const customIds = new Set<string>();
+  const customNames = new Set<string>();
+  if (customGenerals !== undefined) {
+    if (!Array.isArray(customGenerals) || customGenerals.length > MAX_CUSTOM_GENERALS) return false;
+    for (const item of customGenerals) {
+      if (!isValidCustomGeneral(item) || customIds.has(item.id) || customNames.has(item.name)) return false;
+      customIds.add(item.id);
+      customNames.add(item.name);
+    }
+    registerRuntimeCustomGenerals(customGenerals);
+  }
+  const allGenerals = customGenerals?.length ? [...GENERALS, ...customGenerals] : GENERALS;
+  const isKnownGeneralId = (id: string) => GENERAL_IDS.has(id) || customIds.has(id);
+  if (Object.keys(state.generals).some((id) => !isKnownGeneralId(id))) return false;
   if (!['story', 'standard', 'veteran'].includes(state.difficulty ?? '')) return false;
   if (!isBoundedString(state.scenarioName, MAX_SAVE_TEXT_LENGTH) || !state.scenarioName) return false;
   if (!isSafeInteger(state.turn) || state.turn < 1 || state.turn >= Number.MAX_SAFE_INTEGER
@@ -172,7 +187,7 @@ export function validateSave(value: unknown): value is GameState {
   if (FACTION_IDS.some((id) => {
     const faction = state.factions?.[id];
     if (!isRecord(faction) || !hasOnlyKeys(faction, FACTION_STATE_KEYS)
-      || faction.id !== id || !Array.isArray(faction.roster) || faction.roster.length > GENERALS.length
+      || faction.id !== id || !Array.isArray(faction.roster) || faction.roster.length > allGenerals.length
       || !isSafeInteger(faction.gold) || faction.gold < 0
       || !isSafeInteger(faction.food) || faction.food < 0) return true;
     if (faction.imperialRank !== undefined && (typeof faction.imperialRank !== 'string'
@@ -203,7 +218,7 @@ export function validateSave(value: unknown): value is GameState {
       return treaties.some((treaty) => !Array.isArray(reciprocalTreaties) || !reciprocalTreaties.includes(treaty));
     });
   })) return false;
-  if (GENERALS.some((general) => {
+  if (allGenerals.some((general) => {
     const person = state.generals?.[general.id];
     return !isRecord(person) || !hasOnlyKeys(person, GENERAL_STATE_KEYS)
       || person.id !== general.id || !isNullableFactionId(person.faction) || !isNullableFactionId(person.capturedBy)
@@ -216,7 +231,7 @@ export function validateSave(value: unknown): value is GameState {
       || (person.statBonuses !== undefined && (!isRecord(person.statBonuses) || !hasOnlyKeys(person.statBonuses, GENERAL_STAT_KEYS)
         || Object.values(person.statBonuses).some((bonus) => !isSafeInteger(bonus) || bonus < 1 || bonus > 75)))
       || (person.treasureId !== undefined && (typeof person.treasureId !== 'string' || !TREASURE_IDS.includes(person.treasureId)))
-      || (person.swornId !== undefined && (typeof person.swornId !== 'string' || !GENERAL_IDS.has(person.swornId)
+      || (person.swornId !== undefined && (typeof person.swornId !== 'string' || !isKnownGeneralId(person.swornId)
         || person.swornId === general.id || state.generals?.[person.swornId]?.swornId !== general.id))
       || person.alive && person.faction !== null && !state.factions?.[person.faction]?.roster?.includes(general.id);
   })) return false;
@@ -227,7 +242,7 @@ export function validateSave(value: unknown): value is GameState {
       seenTreasures.add(treasureId);
     }
   }
-  for (const general of GENERALS) {
+  for (const general of allGenerals) {
     const equippedId = state.generals?.[general.id]?.treasureId;
     if (!equippedId) continue;
     if (seenTreasures.has(equippedId)) return false;
@@ -237,11 +252,11 @@ export function validateSave(value: unknown): value is GameState {
     const city = state.cities![id];
     if (city.governorId === null) return false;
     const officer = state.generals![city.governorId];
-    return !GENERAL_BY_ID[city.governorId] || !officer?.alive || officer.capturedBy !== null
+    return !isKnownGeneralId(city.governorId) || !officer?.alive || officer.capturedBy !== null
       || !city.owner || officer.faction !== city.owner || officer.governorCityId !== id
       || !state.factions![city.owner].roster.includes(city.governorId);
   })) return false;
-  if (GENERALS.some(({ id }) => {
+  if (allGenerals.some(({ id }) => {
     const officer = state.generals![id];
     if (officer.governorCityId === null) return false;
     return state.cities![officer.governorCityId]?.governorId !== id;
@@ -270,6 +285,8 @@ function isValidBattle(value: unknown, state: GameState) {
     || !isRecord(value.defender) || !hasOnlyKeys(value.defender, BATTLE_SIDE_KEYS)
     || value.attacker.faction !== playerFaction) return false;
   if (value.defender.faction !== target.owner) return false;
+  const customIds = new Set((state.customGenerals ?? []).map((item) => item.id));
+  const isKnownGeneralId = (id: string) => GENERAL_IDS.has(id) || customIds.has(id);
   const validCommander = (faction: FactionId | null, commanderId: string) => {
     if (!faction) return commanderId === '';
     if (!commanderId) return !state.factions[faction].roster.some((id) => {
@@ -277,7 +294,7 @@ function isValidBattle(value: unknown, state: GameState) {
       return officer?.alive && officer.faction === faction && !officer.capturedBy;
     });
     const officer = state.generals[commanderId];
-    return Boolean(GENERAL_BY_ID[commanderId] && officer?.alive && officer.faction === faction
+    return Boolean(isKnownGeneralId(commanderId) && officer?.alive && officer.faction === faction
       && !officer.capturedBy && state.factions[faction].roster.includes(commanderId));
   };
   const validLieutenant = (faction: FactionId | null, commanderId: string, lieutenantId: unknown) => {
@@ -285,7 +302,7 @@ function isValidBattle(value: unknown, state: GameState) {
     if (!faction || typeof lieutenantId !== 'string' || !isBoundedString(lieutenantId, MAX_SAVE_IDENTIFIER_LENGTH)) return false;
     if (!lieutenantId || lieutenantId === commanderId) return false;
     const officer = state.generals[lieutenantId];
-    return Boolean(GENERAL_BY_ID[lieutenantId] && officer?.alive && officer.faction === faction
+    return Boolean(isKnownGeneralId(lieutenantId) && officer?.alive && officer.faction === faction
       && !officer.capturedBy && state.factions[faction].roster.includes(lieutenantId));
   };
   const validSide = (side: Record<string, unknown>) => isNullableFactionId(side.faction)

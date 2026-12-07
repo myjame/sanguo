@@ -5,10 +5,12 @@ import {
 } from '../data/content';
 import type { SaveMetadata, SaveSlot } from '../engine/storage';
 import type { GameDifficulty, GameState } from '../engine/types';
+import type { CustomGeneralDefinition } from '../engine/custom-generals';
 import type { Settings, SettingsSetter } from '../app-types';
 import { decodeSaveShareCode } from '../engine/share-code';
 import { exportSave } from '../engine/storage';
 import { ChallengeModal } from './ChallengeModal';
+import { CustomHeroModal } from './CustomHeroModal';
 import type { ModalKind } from './StrategyModals';
 import { SettingsModal } from './SettingsModal';
 import { Frame } from './ModalFrame';
@@ -63,6 +65,7 @@ export function Landing({
   screen, setScreen, scenarioId, setScenarioId, factionId, setFactionId, difficultyId, setDifficultyId, activeFactions, selectedScenario,
   resumeSave, onContinue, onBegin, onManageSaves, onImport, modal, closeModal, onSettings, saves, refreshSaves, saveListError, onLoadSave,
   settings, setSettings, systemReducedMotion, toast, setToast, eternalRoster = false, setEternalRoster, onChallenges, onStartChallenge,
+  customHeroes = [], onSaveCustomHeroes, includeCustomHeroes = false, setIncludeCustomHeroes, onCustomHeroes,
 }: {
   screen: 'home' | 'setup'; setScreen: (value: 'home' | 'setup') => void; scenarioId: string; setScenarioId: (value: string) => void;
   factionId: FactionId; setFactionId: (value: FactionId) => void; difficultyId: GameDifficulty; setDifficultyId: (value: GameDifficulty) => void; activeFactions: (typeof FACTIONS)[number][];
@@ -72,6 +75,8 @@ export function Landing({
   settings: Settings; setSettings: SettingsSetter; systemReducedMotion: boolean;
   toast: string; setToast: (value: string) => void;
   eternalRoster?: boolean; setEternalRoster?: (value: boolean) => void; onChallenges?: () => void; onStartChallenge?: (state: GameState) => void;
+  customHeroes?: CustomGeneralDefinition[]; onSaveCustomHeroes?: (next: CustomGeneralDefinition[]) => void;
+  includeCustomHeroes?: boolean; setIncludeCustomHeroes?: (value: boolean) => void; onCustomHeroes?: () => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const active = activeFactions;
@@ -94,14 +99,15 @@ export function Landing({
         <div className="scenario-grid">{SCENARIOS.map((scenario) => <button key={scenario.id} onClick={() => selectScenario(scenario.id)} aria-pressed={scenarioId === scenario.id} className={`scenario-card ${scenarioId === scenario.id ? 'scenario-selected' : ''}`}><span className="scenario-year">{scenario.year}</span><span className="scenario-seal">{scenario.era.slice(-1)}</span><span className="scenario-copy"><b>{scenario.name}</b><small>{scenario.era}</small></span><span className="scenario-description">{scenario.description}</span><span className="scenario-underline"/></button>)}</div>
         <div className="section-heading faction-heading"><div><h2>选择势力</h2></div><span className="muted-label">{selectedScenario.year} 年 · {active.length} 方势力</span></div>
         <div className="faction-grid">{active.map((faction) => { const selected = faction.id === factionId; return <button key={faction.id} className={`faction-card ${selected ? 'faction-selected' : ''}`} style={{ '--faction-color': faction.color } as CSSProperties} aria-pressed={selected} onClick={() => setFactionId(faction.id)}><span className="faction-banner">{faction.name.slice(0,1)}</span><span className="faction-card-copy"><b>{faction.name}</b><small>{faction.epithet}</small><i>主公 · {getScenarioLeader(selectedScenario, faction.id)?.name ?? faction.leader}</i><i>AI 倾向 · {FACTION_TEMPERAMENT_LABELS[faction.temperament]}</i></span>{selected && <span className="selected-mark">✓</span>}</button>; })}</div>
-        <div className="difficulty-row"><div><b>战局难度</b><small>不同难度调整 AI 战略审慎度，不额外修改资源或兵力。</small>{setEternalRoster && <label className="eternal-toggle-label"><input type="checkbox" checked={eternalRoster} onChange={(event) => setEternalRoster(event.target.checked)}/>跨时空英雄集结（全部名将不限生卒登场）</label>}</div><DifficultyPicker difficultyId={difficultyId} setDifficultyId={setDifficultyId}/></div>
+        <div className="difficulty-row"><div><b>战局难度</b><small>不同难度调整 AI 战略审慎度，不额外修改资源或兵力。</small>{setEternalRoster && <label className="eternal-toggle-label"><input type="checkbox" checked={eternalRoster} onChange={(event) => setEternalRoster(event.target.checked)}/>跨时空英雄集结（全部名将不限生卒登场）</label>}{setIncludeCustomHeroes && <div className="custom-hero-setup-row"><label className="eternal-toggle-label"><input type="checkbox" checked={includeCustomHeroes} onChange={(event) => setIncludeCustomHeroes(event.target.checked)}/>携自建新武将入局（已收录 {customHeroes.length} 位）</label>{onCustomHeroes && <button type="button" className="text-button custom-hero-link-btn" onClick={onCustomHeroes}>打开自建武将阁 →</button>}</div>}</div><DifficultyPicker difficultyId={difficultyId} setDifficultyId={setDifficultyId}/></div>
         <div className="setup-footer"><div><b>{selectedScenario.name} · {selectedFaction.name}</b><span>{selectedScenario.objective}</span></div><button className="button button-gold button-large" onClick={onBegin}>开始征途 <span>→</span></button></div>
       </section> : <section className="campaign-intro"><div className="intro-card"><span className="eyebrow">本局可体验</span><div className="intro-features"><span><i>城</i><b>{CITIES.length} 座城池</b><small>经营 · 建设 · 调度</small></span><span><i>将</i><b>{new Set(GENERALS.map((general) => general.name)).size} 位武将</b><small>招贤 · 任命 · 养成</small></span><span><i>战</i><b>即时战场</b><small>亲自指挥或速决</small></span><span><i>史</i><b>{SCENARIOS.length} 段剧本</b><small>局势随你改写</small></span></div></div><div className="intro-callout"><span className="callout-seal">策</span><div><b>每一回合，天下都在变。</b><p>善用有限的军令，平衡钱粮、民心与前线。大军能破城，也会拖垮粮道。</p></div></div></section>}
-      <footer className="landing-footer"><span>群雄志 · 网页策略战役</span><button onClick={onManageSaves}>存档管理</button>{onChallenges && <button onClick={onChallenges} aria-haspopup="dialog">战帖擂台</button>}<button onClick={() => fileRef.current?.click()}>导入存档</button><button onClick={onSettings} aria-haspopup="dialog">设置</button></footer>
+      <footer className="landing-footer"><span>群雄志 · 网页策略战役</span><button onClick={onManageSaves}>存档管理</button>{onCustomHeroes && <button onClick={onCustomHeroes} aria-haspopup="dialog">自建武将</button>}{onChallenges && <button onClick={onChallenges} aria-haspopup="dialog">战帖擂台</button>}<button onClick={() => fileRef.current?.click()}>导入存档</button><button onClick={onSettings} aria-haspopup="dialog">设置</button></footer>
       <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) onImport(file); event.target.value = ''; }} />
     </main>
     {modal === 'saves' && <LandingSaveManager close={closeModal} saves={saves} saveListError={saveListError} onLoad={onLoadSave} onRefresh={refreshSaves} onImport={onImport} />}
     {modal === 'challenges' && <ChallengeModal state={null} close={closeModal} onStartChallenge={onStartChallenge} />}
+    {modal === 'custom-heroes' && onSaveCustomHeroes && <CustomHeroModal state={null} heroes={customHeroes} onSaveHeroes={onSaveCustomHeroes} close={closeModal} />}
     {modal === 'settings' && <SettingsModal close={closeModal} settings={settings} setSettings={setSettings} systemReducedMotion={systemReducedMotion} />}
     {toast && <div className="toast-notice" role="status">{toast}<button aria-label="关闭提示" onClick={() => setToast('')}>×</button></div>}
   </div>;

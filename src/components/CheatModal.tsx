@@ -352,6 +352,10 @@ export function CheatModal({ state, close, dispatch }: CheatModalProps) {
               className="button button-ghost"
               onClick={() => apply({ type: 'CHEAT', effect: 'swear-top-generals' }, '已为前排两位未结义名将缔结桃园金兰！')}
             >桃园结义配对</button>
+            <button
+              className="button button-ghost"
+              onClick={() => apply({ type: 'CHEAT', effect: 'spawn-custom-god' }, '天降四维全 100 绝代神将已投效麾下！')}
+            >天降本命神将</button>
           </div>
         </section>
         <section className="cheat-tool-card">

@@ -12,6 +12,7 @@ import { GameScreen } from './components/GameScreen';
 import { Landing } from './components/Landing';
 import { executeAutomationCommands } from './engine/automation';
 import { encodeChallengeCode, encodeVictorySeal } from './engine/challenge-code';
+import { loadStoredCustomGenerals, registerRuntimeCustomGenerals, type CustomGeneralDefinition } from './engine/custom-generals';
 import { encodeSaveShareCode } from './engine/share-code';
 import { usePrefersReducedMotion } from './hooks/use-prefers-reduced-motion';
 import type { Settings } from './app-types';
@@ -54,6 +55,8 @@ export default function App() {
   const [factionId, setFactionId] = useState<FactionId>('cao-wei');
   const [difficultyId, setDifficultyId] = useState<GameDifficulty>('standard');
   const [eternalRoster, setEternalRoster] = useState(false);
+  const [customHeroes, setCustomHeroes] = useState<CustomGeneralDefinition[]>(() => loadStoredCustomGenerals());
+  const [includeCustomHeroes, setIncludeCustomHeroes] = useState(() => loadStoredCustomGenerals().length > 0);
   const [modal, setModal] = useState<ModalKind>(null);
   const [cheatOpen, setCheatOpen] = useState(false);
   const [automationOpen, setAutomationOpen] = useState(false);
@@ -117,6 +120,7 @@ export default function App() {
   const activateGame = useCallback((state: GameState) => {
     campaignRequest.current += 1;
     campaignGeneration.current += 1;
+    registerRuntimeCustomGenerals(state.customGenerals);
     clearUndoHistory();
     gameRef.current = state;
     setGame(state);
@@ -244,7 +248,13 @@ export default function App() {
     if (!chosen.activeFactions.includes(factionId)) { setFactionId(chosen.activeFactions[0]); return; }
     if (resumeSave && !window.confirm('新战役将覆盖自动存档；手动存档不会受影响。仍要开始吗？')) return;
     try {
-      const initial = createGameState(chosen, factionId, Date.now(), difficultyId, eternalRoster ? { eternalRoster: true } : undefined);
+      const options = eternalRoster || (includeCustomHeroes && customHeroes.length > 0)
+        ? {
+          ...(eternalRoster ? { eternalRoster: true } : {}),
+          ...(includeCustomHeroes && customHeroes.length > 0 ? { customGenerals: customHeroes } : {}),
+        }
+        : undefined;
+      const initial = createGameState(chosen, factionId, Date.now(), difficultyId, options);
       activateGame(initial);
       setToast(`${chosen.name} · ${factionOf(factionId).name}，战局已开。`);
     } catch (error) { setToast(error instanceof Error ? error.message : '无法创建战役。'); }
@@ -367,6 +377,13 @@ export default function App() {
   const onQuickLoad = useCallback(() => {
     void quickLoad();
   }, [quickLoad]);
+  const handleSaveCustomHeroes = useCallback((next: CustomGeneralDefinition[]) => {
+    setCustomHeroes((prev) => {
+      if (prev.length === 0 && next.length > 0) setIncludeCustomHeroes(true);
+      if (next.length === 0) setIncludeCustomHeroes(false);
+      return next;
+    });
+  }, []);
   const changeModal = useCallback((nextModal: ModalKind) => {
     if (nextModal !== 'saves') campaignRequest.current += 1;
     setModal(nextModal);
@@ -377,7 +394,7 @@ export default function App() {
     window.__SANGUO_CHEAT__ = {
       help: () => [
         'open()', 'state()', 'undo()', 'quickSave()', 'gold(amount)', 'food(amount)', 'troops(amount, cityId)', 'renown(amount)', 'ap()',
-        'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'swear()', 'pacify()', 'capture(cityId)',
+        'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'swear()', 'spawnHero(name)', 'pacify()', 'capture(cityId)',
         'battleMorale()', 'battleReinforce()', 'battleDemoralize()', 'battleWin()', 'win()', 'eternal()',
         'challengeCode(title, maxTurns)', 'victorySeal()', 'shareCode()',
       ],
@@ -414,6 +431,7 @@ export default function App() {
       treasures: () => dispatch({ type: 'CHEAT', effect: 'grant-all-treasures' }),
       promote: () => dispatch({ type: 'PROMOTE_RANK' }),
       swear: () => dispatch({ type: 'CHEAT', effect: 'swear-top-generals' }),
+      spawnHero: (name) => dispatch({ type: 'CHEAT', effect: 'spawn-custom-god', ...(name ? { name } : {}) }),
       pacify: () => dispatch({ type: 'CHEAT', effect: 'pacify-all' }),
       capture: (cityId) => {
         const current = gameRef.current;
@@ -448,6 +466,7 @@ export default function App() {
     settings={settings} setSettings={setSettings} systemReducedMotion={systemReducedMotion} setToast={setToast}
     onStartChallenge={activateGame}
     canUndo={undoCount > 0} onUndo={undoLastAction} onQuickSave={quickSave} onQuickLoad={onQuickLoad}
+    customHeroes={customHeroes} onSaveCustomHeroes={handleSaveCustomHeroes}
     />
     {game.phase === 'battle' && <BattleOverlay state={game} dispatch={dispatch} reducedMotion={reducedMotion} />}
   </>;
@@ -461,6 +480,9 @@ export default function App() {
     onLoadSave={loadSlot}
     settings={settings} setSettings={setSettings} systemReducedMotion={systemReducedMotion} toast={toast} setToast={setToast}
     eternalRoster={eternalRoster} setEternalRoster={setEternalRoster}
+    customHeroes={customHeroes} onSaveCustomHeroes={handleSaveCustomHeroes}
+    includeCustomHeroes={includeCustomHeroes} setIncludeCustomHeroes={setIncludeCustomHeroes}
+    onCustomHeroes={() => changeModal('custom-heroes')}
     onChallenges={() => changeModal('challenges')}
     onStartChallenge={activateGame}
   />;

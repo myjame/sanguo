@@ -1,5 +1,6 @@
 import type { Archetype, FactionId, ScenarioDefinition } from '../data/content';
 import type { HistoricalEventChoiceId, HistoricalEventProfileId } from '../data/historical-events';
+import type { CustomGeneralDefinition } from './custom-generals';
 
 export type GamePhase = 'planning' | 'battle' | 'ended';
 export type GameDifficulty = 'story' | 'standard' | 'veteran';
@@ -157,6 +158,8 @@ export interface GameState {
   eternalRoster?: boolean;
   /** Optional Web challenge contract with turn deadline. */
   challengeGoal?: { title: string; maxTurns: number; startTurn: number };
+  /** Player-authored SAN11 PUK custom heroes active in this campaign. */
+  customGenerals?: CustomGeneralDefinition[];
 }
 export type GameCommand =
   | { type: 'HISTORICAL_EVENT_CHOICE'; eventId: string; choice: HistoricalEventChoice; cityId?: string }
@@ -179,6 +182,8 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'grant-all-treasures' }
   | { type: 'CHEAT'; effect: 'toggle-eternal' }
   | { type: 'CHEAT'; effect: 'swear-top-generals' }
+  | { type: 'CHEAT'; effect: 'spawn-custom-god'; name?: string }
+  | { type: 'DEPLOY_CUSTOM_GENERAL'; general: CustomGeneralDefinition }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
   | { type: 'TRAIN_TROOPS'; cityId: string }
   | { type: 'TRADE_SUPPLIES'; action: 'buy-food' | 'sell-food'; amount: number }

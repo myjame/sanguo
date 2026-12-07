@@ -25,6 +25,7 @@ export interface SanguoCheatBridge {
   treasures: () => boolean;
   promote: () => boolean;
   swear: () => boolean;
+  spawnHero: (name?: string) => boolean;
   pacify: () => boolean;
   capture: (cityId?: string) => boolean;
   battleMorale: () => boolean;

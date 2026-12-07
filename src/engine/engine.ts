@@ -22,6 +22,10 @@ import {
   type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type ImperialRank, type Order,
   type PendingHistoricalEvent, type StratagemKind, type UnitFormation,
 } from './types';
+import {
+  CUSTOM_GENERAL_IDS, isValidCustomGeneral, MAX_CUSTOM_GENERALS, registerRuntimeCustomGenerals,
+  type CustomGeneralDefinition,
+} from './custom-generals';
 
 const MAX_LOG = 90;
 const NEUTRAL_GARRISON = 260;
@@ -54,7 +58,10 @@ const EMPTY_GENERAL_TRAIT_EFFECTS = Object.freeze(getGeneralTraitEffects([]));
 const PUK_TRAIT_BY_ID = new Map<string, (typeof PUK_SECRET_TRAITS)[number]>(PUK_SECRET_TRAITS.map((item) => [item.id, item]));
 function getGeneralTraitEffectsById(generalId: string | undefined) {
   if (!generalId) return EMPTY_GENERAL_TRAIT_EFFECTS;
-  return GENERAL_TRAIT_EFFECTS_BY_ID.get(generalId) ?? EMPTY_GENERAL_TRAIT_EFFECTS;
+  const cached = GENERAL_TRAIT_EFFECTS_BY_ID.get(generalId);
+  if (cached) return cached;
+  const dynamic = GENERAL_BY_ID[generalId];
+  return dynamic ? getGeneralTraitEffects(dynamic.traits) : EMPTY_GENERAL_TRAIT_EFFECTS;
 }
 function getTrainedGeneralStats(state: Readonly<GameState>, general: GeneralDefinition): GeneralDefinition['stats'] {
   const bonuses = state.generals[general.id]?.statBonuses;
@@ -242,7 +249,7 @@ export function createGameState(
   playerFaction: FactionId,
   seed = Date.now(),
   difficulty: GameDifficulty = 'standard',
-  options?: { eternalRoster?: boolean },
+  options?: { eternalRoster?: boolean; customGenerals?: CustomGeneralDefinition[] },
 ): GameState {
   const scenario = typeof scenarioOrId === 'string' ? SCENARIO_BY_ID.get(scenarioOrId) : scenarioOrId;
   if (!scenario) throw new Error('找不到该战役剧本。');
@@ -287,13 +294,31 @@ export function createGameState(
       generals[general.id].faction = faction;
     }
   }
+  const customRoster: CustomGeneralDefinition[] = [];
+  if (options?.customGenerals?.length) {
+    const seenIds = new Set<string>();
+    const seenNames = new Set<string>();
+    for (const hero of options.customGenerals) {
+      if (!isValidCustomGeneral(hero) || seenIds.has(hero.id) || seenNames.has(hero.name)) continue;
+      seenIds.add(hero.id);
+      seenNames.add(hero.name);
+      customRoster.push(structuredClone(hero));
+      if (customRoster.length >= MAX_CUSTOM_GENERALS) break;
+    }
+    registerRuntimeCustomGenerals(customRoster);
+    for (const hero of customRoster) {
+      generals[hero.id] = { ...initialGeneralState(hero.id), faction: playerFaction, loyalty: 100, alive: true };
+      factions[playerFaction].roster.push(hero.id);
+    }
+  }
   const firstCity = CITIES.find((city) => cities[city.id].owner === playerFaction)?.id ?? CITIES[0].id;
   return {
     schemaVersion: 1, scenarioId: scenario.id, scenarioName: scenario.name, playerFaction, difficulty, turn: 1, year: scenario.year, season: 0,
     phase: 'planning', outcome: null, cities, factions, generals, battle: null, selectedCityId: firstCity,
-    log: [{ id: 'opening', turn: 1, kind: 'event', text: `${scenario.era} · ${scenario.description}${eternalRoster ? '（跨时空英杰集结）' : ''}` }],
+    log: [{ id: 'opening', turn: 1, kind: 'event', text: `${scenario.era} · ${scenario.description}${eternalRoster ? '（跨时空英杰集结）' : ''}${customRoster.length ? ` · 携自建新将 ${customRoster.length} 位出仕` : ''}` }],
     eventIndex: 0, rngSeed: seed >>> 0, pendingEvent: null, campaignEffects: [],
     ...(eternalRoster ? { eternalRoster: true } : {}),
+    ...(customRoster.length ? { customGenerals: customRoster } : {}),
   };
 }
 
@@ -1363,6 +1388,42 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       addLog(state, `秘籍工具：${GENERAL_BY_ID[firstId].name}与${GENERAL_BY_ID[secondId].name}立即焚香结义，忠义满格！`, 'event');
       return undefined;
     }
+    case 'spawn-custom-god': {
+      const existing = state.customGenerals ?? [];
+      if (existing.length >= MAX_CUSTOM_GENERALS) return '本局自建武将席位已满（上限 8 位）。';
+      const usedIds = new Set(existing.map((item) => item.id));
+      const freeId = CUSTOM_GENERAL_IDS.find((id) => !usedIds.has(id));
+      if (!freeId) return '暂无可用自建武将编号。';
+      const rawName = typeof command.name === 'string' ? command.name.trim().slice(0, 12) : '';
+      const baseName = rawName || '天命星君';
+      const usedNames = new Set(existing.map((item) => item.name));
+      let heroName = baseName;
+      let suffix = 1;
+      while (usedNames.has(heroName) || Object.values(GENERAL_BY_ID).some((g) => g.name === heroName)) {
+        heroName = `${baseName.slice(0, 10)}${suffix}`;
+        suffix += 1;
+      }
+      const godHero: CustomGeneralDefinition = {
+        id: freeId,
+        name: heroName,
+        affinity: 'unaffiliated',
+        born: 150,
+        died: 300,
+        archetype: 'warlord',
+        stats: { warfare: 100, strategy: 100, governance: 100, charisma: 100 },
+        traits: ['霸王', '飞将', '神算'],
+        skill: '天命破军',
+        skillDescription: '神将降世统御六军，攻守皆臻化境。',
+        biography: '秘籍召请降世之绝代英杰。',
+      };
+      if (!isValidCustomGeneral(godHero)) return '生成神将模板失败。';
+      registerRuntimeCustomGenerals([godHero]);
+      state.customGenerals = [...existing, godHero];
+      state.generals[freeId] = { ...initialGeneralState(freeId), faction: state.playerFaction, loyalty: 100, alive: true };
+      faction.roster.push(freeId);
+      addLog(state, `秘籍工具：天降绝代神将「${heroName}」（四维全 100 · 三神技）投效麾下！`, 'event');
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -2329,6 +2390,23 @@ function promoteImperialRank(state: GameState, factionId: FactionId) {
   addLog(state, `${factionName(factionId)}功业彪炳，受封「${info.name}」（每季军令上限 ${info.maxActions} 点，岁俸 +${info.goldBonus} 金）。`, 'event');
   return undefined;
 }
+function deployCustomGeneral(state: GameState, general: CustomGeneralDefinition, factionId: FactionId) {
+  if (!isValidCustomGeneral(general)) return '自建武将设定无效或与史实名将重名。';
+  const existing = state.customGenerals ?? [];
+  if (existing.length >= MAX_CUSTOM_GENERALS) return '本局自建武将已达 8 位上限。';
+  const actor = state.factions[factionId];
+  if (existing.some((item) => item.id === general.id || item.name === general.name)
+    || actor.roster.some((id) => GENERAL_BY_ID[id]?.name === general.name)) {
+    return `自建武将「${general.name}」或该编号已在本局之中。`;
+  }
+  const cloneDef = structuredClone(general);
+  registerRuntimeCustomGenerals([cloneDef]);
+  state.customGenerals = [...existing, cloneDef];
+  state.generals[cloneDef.id] = { ...initialGeneralState(cloneDef.id), faction: factionId, loyalty: 100, alive: true };
+  actor.roster.push(cloneDef.id);
+  addLog(state, `自建名将「${cloneDef.name}」怀策入仕，正式效命${factionName(factionId)}！`, 'event');
+  return undefined;
+}
 function resolveHistoricalEvent(state: GameState, eventId: string, choice: HistoricalEventChoice, cityId?: string) {
   const event = state.pendingEvent;
   if (!event || typeof event.id !== 'string' || !Array.isArray(event.choices)) return '当前没有待处理的史事抉择。';
@@ -2705,6 +2783,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'BESTOW_TREASURE': return bestowTreasure(state, command.generalId, command.treasureId, faction);
     case 'SWORN_BROTHERHOOD': return formSwornBrotherhood(state, command.generalId, command.partnerId, faction);
     case 'PROMOTE_RANK': return promoteImperialRank(state, faction);
+    case 'DEPLOY_CUSTOM_GENERAL': return deployCustomGeneral(state, command.general, faction);
     case 'END_TURN': return endTurn(state);
     default: return '当前阶段不能执行这项操作。';
   }
@@ -2796,6 +2875,13 @@ export function getAvailableGeneralCandidates(state: GameState) {
     if (instance?.faction) assignedNames.add(definition.name);
     const eligible = state.eternalRoster ? isCanonicalGeneral(definition) : isGeneralAvailable(definition, year);
     if (instance?.alive && !instance.faction && !instance.capturedBy && eligible) available.push(definition);
+  }
+  if (state.customGenerals?.length) {
+    for (const custom of state.customGenerals) {
+      const instance = state.generals[custom.id];
+      if (instance?.faction) assignedNames.add(custom.name);
+      else if (instance?.alive && !instance.faction && !instance.capturedBy) available.push(custom);
+    }
   }
 
   return assignedNames.size ? available.filter((definition) => !assignedNames.has(definition.name)) : available;
