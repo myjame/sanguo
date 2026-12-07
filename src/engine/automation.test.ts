@@ -1718,4 +1718,40 @@ describe('campaign automation planner', () => {
     expect(planPuk.commands.some((command) => command.type === 'ABSORB_CITY_FACILITY')).toBe(true);
     expect(planPuk.commands.some((command) => command.type === 'RESEARCH_PUK_TRAIT')).toBe(true);
   });
+
+  it('auto-promotes imperial rank, bestows treasury relics, and pairs vice-commanders when developSpecialties is enabled', () => {
+    const state = createGameState('three-kingdoms-214', 'cao-wei', 2003);
+    state.factions['cao-wei'].renown = 220;
+    state.factions['cao-wei'].treasury = ['qinglong'];
+    state.cities.xuchang.troops = 18000;
+    state.cities.wan.owner = 'shu-han';
+    state.cities.wan.troops = 100;
+    state.cities.wan.fort = 0;
+    state.factions['cao-wei'].treaties['shu-han'] = [];
+    state.factions['shu-han'].treaties['cao-wei'] = [];
+
+    const plan = buildAutomationPlan(state, {
+      ...DEFAULT_AUTOMATION_OPTIONS,
+      turns: 1,
+      governors: false,
+      patrolLowOrder: false,
+      research: false,
+      recruitGenerals: false,
+      construction: false,
+      recruitTroops: false,
+      reinforceFronts: false,
+      diplomacy: false,
+      useStratagems: false,
+      developSpecialties: true,
+      expansion: true,
+      expansionRisk: 'balanced',
+    });
+
+    expect(plan.commands.some((command) => command.type === 'PROMOTE_RANK')).toBe(true);
+    expect(plan.commands.some((command) => command.type === 'BESTOW_TREASURE' && command.treasureId === 'qinglong')).toBe(true);
+    const attack = plan.commands.find((command): command is Extract<GameCommand, { type: 'START_ATTACK' }> => command.type === 'START_ATTACK');
+    expect(attack).toBeDefined();
+    expect(attack!.lieutenantId).toBeTruthy();
+    expect(attack!.lieutenantId).not.toBe(attack!.commanderId);
+  });
 });

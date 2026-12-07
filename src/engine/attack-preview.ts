@@ -7,6 +7,7 @@ export interface AttackPreviewInput {
   toId: string;
   amount: number;
   commanderId: string;
+  lieutenantId?: string;
   formation?: UnitFormation;
 }
 
@@ -37,6 +38,7 @@ export function previewAttack(state: GameState, input: AttackPreviewInput): Atta
   const simulation = executeCommand(state, {
     type: 'START_ATTACK', fromId: input.fromId, toId: input.toId,
     amount: input.amount, commanderId: input.commanderId, mode: 'auto',
+    ...(input.lieutenantId ? { lieutenantId: input.lieutenantId } : {}),
     ...(input.formation && input.formation !== 'standard' ? { formation: input.formation } : {}),
   });
   if (simulation.error) return { error: simulation.error };

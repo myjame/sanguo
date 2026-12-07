@@ -1,11 +1,11 @@
-import { CITIES, CITY_BY_ID, FACTIONS, GENERAL_BY_ID as GENERAL_STATS, PUK_SECRET_TRAITS, type FactionId, type GeneralDefinition } from '../data/content';
+import { CITIES, CITY_BY_ID, FACTIONS, GENERAL_BY_ID as GENERAL_STATS, PUK_SECRET_TRAITS, TREASURE_BY_ID, type FactionId, type GeneralDefinition } from '../data/content';
 import { HISTORICAL_EVENT_PROFILES_BY_ID } from '../data/historical-events';
 import {
-  applyCommandToDraft, estimateStratagemSuccess, getAvailableCommanders, getAvailableGeneralCandidates, getCityIncome, getCityIncomeWithGovernor, getEndTurnBlockReason, getTroopTotal,
+  applyCommandToDraft, estimateStratagemSuccess, getAvailableCommanders, getAvailableGeneralCandidates, getCityIncome, getCityIncomeWithGovernor, getEndTurnBlockReason, getFactionMaxActions, getNextImperialRank, getTroopTotal,
   AUTOMATED_ALLIANCE_ACCEPTANCE_THRESHOLD, getDiplomacyAcceptanceChance, getOwnedCities, getRecruitablePrisoners, getRecruitTroopCost, getScenarioObjectiveProgress, isTreatyProtected,
   applyAutoAttackToDraft, simulateCommands,
 } from './engine';
-import { ACTIONS_PER_TURN, BUILDING_COSTS, CITY_SPECIALTIES, GENERAL_RECRUIT_COST, PATROL_COST, STRATAGEM_COSTS, type CityBuilding, type CitySpecialty, type CityState, type GameCommand, type GameState } from './types';
+import { BUILDING_COSTS, CITY_SPECIALTIES, GENERAL_RECRUIT_COST, IMPERIAL_RANKS, PATROL_COST, STRATAGEM_COSTS, type CityBuilding, type CitySpecialty, type CityState, type GameCommand, type GameState } from './types';
 
 export type AutomationPreset = 'balanced' | 'stewardship' | 'defense' | 'unification';
 export type AutomationExpansionRisk = 'cautious' | 'balanced' | 'bold';
@@ -643,9 +643,14 @@ function proposeExpansion(state: GameState, attempted: Set<string>, options: Aut
     const attemptKey = `${source.id}:${target.id}`;
     attempted.add(attemptKey);
     const amount = Math.floor(Math.min(source.troops - 200, source.troops * EXPANSION_GARRISON_SHARE) / 100) * 100;
+    const lieutenant = options.developSpecialties && commander
+      ? getAvailableCommanders(state).find((candidate) => candidate.id !== commander.id
+        && (!state.generals[candidate.id]?.governorCityId || state.generals[candidate.id]?.swornId === commander.id))
+      : undefined;
     const command: Extract<GameCommand, { type: 'START_ATTACK' }> & { mode: 'auto' } = {
       type: 'START_ATTACK', fromId: source.id, toId: target.id, amount,
       commanderId: commander?.id ?? '', mode: 'auto',
+      ...(lieutenant ? { lieutenantId: lieutenant.id } : {}),
     };
     const treatyBreak: GameCommand | undefined = target.owner && isTreatyProtected(state, state.playerFaction, target.owner)
       ? { type: 'DIPLOMACY', target: target.owner, offer: 'break' }
@@ -813,6 +818,17 @@ function describeCommand(command: GameCommand, state: GameState) {
     return event ? `史事「${event.title}」：${label}${consequence}` : `史事抉择：${label}`;
   }
   if (command.type === 'START_ATTACK') return `自动出征：${CITY_BY_ID[command.fromId]?.name ?? '己方城池'} → ${CITY_BY_ID[command.toId]?.name ?? '目标城池'}`;
+  if (command.type === 'PROMOTE_RANK') {
+    const rank = getNextImperialRank(state);
+    return `受封晋爵：${rank ? IMPERIAL_RANKS[rank].name : '名爵'}`;
+  }
+  if (command.type === 'BESTOW_TREASURE') {
+    const tName = command.treasureId ? (TREASURE_BY_ID[command.treasureId]?.name ?? command.treasureId) : '名宝';
+    return `赏赐名宝「${tName}」予${GENERAL_STATS[command.generalId]?.name ?? '武将'}`;
+  }
+  if (command.type === 'DIPLOMACY_COALITION') {
+    return `传檄合纵讨伐${FACTIONS.find((f) => f.id === command.target)?.name ?? command.target}`;
+  }
   if (command.type === 'END_TURN') return '结算内政与群雄行动，推进一季';
   return command.type;
 }
@@ -875,10 +891,31 @@ function* planAutomation(initialState: GameState, settings: AutomationOptions): 
     if (calendarLimitReason) break;
     if (hasReachedTarget()) break;
     if (!resolvePendingEvent() || hasReachedTarget()) break;
+    if (options.developSpecialties) {
+      const rankCommand: GameCommand | undefined = getNextImperialRank(state) ? { type: 'PROMOTE_RANK' } : undefined;
+      if (rankCommand) {
+        const label = describeCommand(rankCommand, state);
+        applyPlannedCommand(state, rankCommand);
+        commands.push(rankCommand);
+        steps.push({ turn: state.turn, season: state.season, command: rankCommand, label });
+      }
+      const nextTreasureId = state.factions[state.playerFaction].treasury?.[0];
+      const treasureTarget = nextTreasureId
+        ? getAvailableCommanders(state).find((officer) => !state.generals[officer.id]?.treasureId)
+        : undefined;
+      if (nextTreasureId && treasureTarget) {
+        const bestowCmd: GameCommand = { type: 'BESTOW_TREASURE', generalId: treasureTarget.id, treasureId: nextTreasureId };
+        const label = describeCommand(bestowCmd, state);
+        applyPlannedCommand(state, bestowCmd);
+        commands.push(bestowCmd);
+        steps.push({ turn: state.turn, season: state.season, command: bestowCmd, label });
+      }
+    }
     let actionCount = 0;
+    const maxTurnActions = getFactionMaxActions(state.factions[state.playerFaction]);
     const attemptedDiplomacy = new Set<FactionId>();
     const attemptedExpansion = new Set<string>();
-    while (state.phase === 'planning' && state.factions[state.playerFaction].actionPoints > 0 && actionCount < ACTIONS_PER_TURN) {
+    while (state.phase === 'planning' && state.factions[state.playerFaction].actionPoints > 0 && actionCount < maxTurnActions) {
       let accepted = false;
       const distances = getRouteDistances();
       const prioritizeObjectiveTreatyBreak = options.breakTreatiesForObjectives

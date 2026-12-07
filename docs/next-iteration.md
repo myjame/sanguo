@@ -2,6 +2,14 @@
 
 本文件记录已核实的问题和验证结果，持续优化目标仍在进行。
 
+## v2.0.0：双将合壁与金兰合击、天下合纵讨伐与全面自动化/秘籍 2.0
+
+2026-12-07 完成 `v2.0.0` 战役纵深与系统收官大版本迭代：
+
+- **双将出征与金兰合击协同**：[types.ts](file:///C:/Users/13286/ai/sanguo/src/engine/types.ts)、[engine.ts](file:///C:/Users/13286/ai/sanguo/src/engine/engine.ts)、[attack-preview.ts](file:///C:/Users/13286/ai/sanguo/src/engine/attack-preview.ts) 与 [StrategyModals.tsx](file:///C:/Users/13286/ai/sanguo/src/components/StrategyModals.tsx) 为 `START_ATTACK`、`BattleSide` 及出征试算面板新增 `lieutenantId` 随军副将系统；统御取主副将武/智协同高值，同阵金兰携手出征额外激活 **+12% 金兰合击** 战力加成，并在 [BattleOverlay.tsx](file:///C:/Users/13286/ai/sanguo/src/components/BattleOverlay.tsx) 水墨战场兵牌中并列展示主将与副将名号。
+- **天下合纵讨伐檄文**：[engine.ts](file:///C:/Users/13286/ai/sanguo/src/engine/engine.ts) 与 [StrategyModals.tsx](file:///C:/Users/13286/ai/sanguo/src/components/StrategyModals.tsx) 外交面板新增「讨伐檄文」（`DIPLOMACY_COALITION`，耗时 1 军令、`360` 金，须声望 ≥ 200 或受封州牧以上），传檄诸侯共讨目标势力：在世他国与目标关系暴跌 `-28` 且解除停战契约、敌国全境士气 `-10` 并令邻敌前线城池围城压力 `+1`，己方另得外交友善与声望增长。
+- **自动化方略与三层秘籍 2.0**：[automation.ts](file:///C:/Users/13286/ai/sanguo/src/engine/automation.ts) 在启用「合建督府与研习秘传」时可自动零军令晋封朝廷爵位、赏赐国库名宝并优先为强攻部队配齐随军副将；[CheatModal.tsx](file:///C:/Users/13286/ai/sanguo/src/components/CheatModal.tsx) 新增「桃园结义配对」（`swear-top-generals`）、[BattleOverlay.tsx](file:///C:/Users/13286/ai/sanguo/src/components/BattleOverlay.tsx) 战中秘籍新增「动摇敌军」（`demoralize-enemy`），并在 [App.tsx](file:///C:/Users/13286/ai/sanguo/src/App.tsx) `window.__SANGUO_CHEAT__` 暴露 `swear()` 与 `battleDemoralize()`。
+
 ## v1.3.0：跨时空英杰集结、Web 限时战帖擂台（`QXC1`）与捷报铭文（`QXM1`）
 
 2026-12-07 完成面向 Web 联机挑战与跨时代养成玩法的重大迭代（`v1.3.0`）：

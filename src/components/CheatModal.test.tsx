@@ -314,6 +314,9 @@ describe('cheat amount feedback', () => {
     await act(async () => findBtn('名宝帝爵全开').click());
     expect(dispatch).toHaveBeenCalledWith({ type: 'CHEAT', effect: 'grant-all-treasures' });
 
+    await act(async () => findBtn('桃园结义配对').click());
+    expect(dispatch).toHaveBeenCalledWith({ type: 'CHEAT', effect: 'swear-top-generals' });
+
     await act(async () => findBtn('四海盟好').click());
     expect(dispatch).toHaveBeenCalledWith({ type: 'CHEAT', effect: 'pacify-all' });
 

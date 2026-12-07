@@ -511,6 +511,8 @@ describe('manual battle commander controls', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'BATTLE_CHEAT', effect: 'morale-max' });
     await act(async () => findCheatBtn('神兵 +5000').click());
     expect(dispatch).toHaveBeenCalledWith({ type: 'BATTLE_CHEAT', effect: 'reinforce' });
+    await act(async () => findCheatBtn('动摇敌军').click());
+    expect(dispatch).toHaveBeenCalledWith({ type: 'BATTLE_CHEAT', effect: 'demoralize-enemy' });
     await act(async () => findCheatBtn('一键破敌').click());
     expect(dispatch).toHaveBeenCalledWith({ type: 'BATTLE_CHEAT', effect: 'instant-win' });
   });

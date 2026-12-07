@@ -478,7 +478,9 @@ export function BattleOverlay({ state, dispatch, reducedMotion }: BattleOverlayP
   const terrain = targetDefinition?.terrain ?? 'plain';
   const terrainName = BATTLE_TERRAIN[terrain].name;
   const attackerGeneral = getGeneral(battle.attacker.commanderId);
+  const attackerLieutenant = battle.attacker.lieutenantId ? getGeneral(battle.attacker.lieutenantId) : undefined;
   const defenderGeneral = getGeneral(battle.defender.commanderId);
+  const defenderLieutenant = battle.defender.lieutenantId ? getGeneral(battle.defender.lieutenantId) : undefined;
   const orders: { id: Order; label: string; icon: string }[] = [
     { id: 'charge', label: '突击', icon: '⚔' }, { id: 'hold', label: '坚守', icon: '盾' }, { id: 'flank', label: '侧袭', icon: '↗' }, { id: 'rally', label: '整军', icon: '旗' },
   ];
@@ -574,9 +576,9 @@ export function BattleOverlay({ state, dispatch, reducedMotion }: BattleOverlayP
           <div className="battle-status">{battle.paused ? '战场暂停' : `交锋第 ${battle.elapsedTicks} 刻`}<span className="pulse-dot" /></div>
         </header>
         <div className="battle-roster-line">
-          {renderSide(attackerName, attackerGeneral?.name ?? '无名主将', battle.attacker.troops, battle.attacker.morale, attackerFaction?.color ?? '#ad4f3c', false, attackerFormation)}
+          {renderSide(attackerName, `${attackerGeneral?.name ?? '无名主将'}${attackerLieutenant ? ` · 副 ${attackerLieutenant.name}` : ''}`, battle.attacker.troops, battle.attacker.morale, attackerFaction?.color ?? '#ad4f3c', false, attackerFormation)}
           <div className="battle-vs"><span>VS</span><i /> <small>{battle.isSiege ? '攻城战' : '野战'}</small>{formationCounter !== 'neutral' && <em className={`battle-counter-badge ${formationCounter === 'advantage' ? 'good' : 'bad'}`}>{formationCounter === 'advantage' ? '兵科克制' : '兵科受制'}</em>}</div>
-          {renderSide(defenderName, defenderGeneral?.name ?? (battle.defender.faction ? '守城主将' : '城防军'), battle.defender.troops, battle.defender.morale, defenderFaction?.color ?? (battle.defender.faction ? '#557e8e' : '#867a68'), true, defenderFormation)}
+          {renderSide(defenderName, `${defenderGeneral?.name ?? (battle.defender.faction ? '守城主将' : '城防军')}${defenderLieutenant ? ` · 副 ${defenderLieutenant.name}` : ''}`, battle.defender.troops, battle.defender.morale, defenderFaction?.color ?? (battle.defender.faction ? '#557e8e' : '#867a68'), true, defenderFormation)}
         </div>
         <canvas
           ref={canvasRef}
@@ -668,6 +670,7 @@ export function BattleOverlay({ state, dispatch, reducedMotion }: BattleOverlayP
             <div className="battle-cheat-bar" role="group" aria-label="战场秘籍">
               <button className="button button-ghost" onClick={() => dispatch({ type: 'BATTLE_CHEAT', effect: 'morale-max' })}>军心战法全满</button>
               <button className="button button-ghost" onClick={() => dispatch({ type: 'BATTLE_CHEAT', effect: 'reinforce' })}>神兵 +5000</button>
+              <button className="button button-ghost" onClick={() => dispatch({ type: 'BATTLE_CHEAT', effect: 'demoralize-enemy' })}>动摇敌军</button>
               <button className="button button-ghost" onClick={() => dispatch({ type: 'BATTLE_CHEAT', effect: 'instant-win' })}>一键破敌</button>
             </div>
           )}

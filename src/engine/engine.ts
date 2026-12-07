@@ -12,7 +12,7 @@ import {
   HISTORICAL_EVENT_PROFILES_BY_TITLE,
 } from '../data/historical-events';
 import {
-  ACTIONS_PER_TURN, BUILDING_COSTS, CHEAT_INCREMENT_LIMIT, CHEAT_STOCK_LIMIT, CITY_SPECIALTIES, DEBATE_CARDS,
+  ACTIONS_PER_TURN, BUILDING_COSTS, CHEAT_INCREMENT_LIMIT, CHEAT_STOCK_LIMIT, CITY_SPECIALTIES, COALITION_CRUSADE_COST, DEBATE_CARDS,
   DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
   IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, PATROL_COST, PERSUADE_PRISONER_COST,
   REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
@@ -102,6 +102,28 @@ function hasActiveSwornSibling(state: Readonly<GameState>, generalId: string | u
   const partner = state.generals[officer.swornId];
   return Boolean(partner?.alive && !partner.capturedBy && partner.faction === officer.faction
     && state.factions[officer.faction]?.roster.includes(officer.swornId));
+}
+function getUnitCommandStats(state: Readonly<GameState>, side: BattleSide) {
+  const commander = side.commanderId ? GENERAL_BY_ID[side.commanderId] : undefined;
+  const commanderStats = commander ? getEffectiveGeneralStats(state, commander) : undefined;
+  const lieutenant = side.lieutenantId ? GENERAL_BY_ID[side.lieutenantId] : undefined;
+  const lieutenantStats = lieutenant ? getEffectiveGeneralStats(state, lieutenant) : undefined;
+  if (!lieutenantStats) {
+    return { warfare: commanderStats?.warfare ?? 42, strategy: commanderStats?.strategy ?? 35 };
+  }
+  const cmdWar = commanderStats?.warfare ?? 42;
+  const cmdStr = commanderStats?.strategy ?? 35;
+  return {
+    warfare: Math.min(110, Math.max(cmdWar, Math.round(lieutenantStats.warfare * 0.92)) + 4),
+    strategy: Math.min(110, Math.max(cmdStr, Math.round(lieutenantStats.strategy * 0.95))),
+  };
+}
+function getUnitSwornMultiplier(state: Readonly<GameState>, side: BattleSide): number {
+  if (side.commanderId && side.lieutenantId && state.generals[side.commanderId]?.swornId === side.lieutenantId) {
+    const lieutenant = state.generals[side.lieutenantId];
+    if (lieutenant?.alive && !lieutenant.capturedBy) return 1.12;
+  }
+  return hasActiveSwornSibling(state, side.commanderId) ? 1.08 : 1;
 }
 function getGeneralTreasure(state: Readonly<GameState>, generalId: string | undefined) {
   if (!generalId) return undefined;
@@ -422,6 +444,7 @@ function prepareBattle(
   commanderId: string,
   attackerFaction: FactionId,
   formation?: UnitFormation,
+  lieutenantId?: string,
 ): BattleState | string {
   if (typeof sourceId !== 'string' || typeof targetId !== 'string') return '找不到出征城池。';
   if (formation !== undefined && (typeof formation !== 'string' || !Object.hasOwn(UNIT_FORMATIONS, formation))) return '请选择有效的出征兵科。';
@@ -435,6 +458,10 @@ function prepareBattle(
   if (target.owner && hasPact(state, attackerFaction, target.owner)) return '双方仍有生效中的盟约或停战约定，不能直接进攻。';
   const eligible = livingRoster(state, attackerFaction);
   if (commanderId ? !eligible.includes(commanderId) : eligible.length > 0) return '所选主将当前不可出征。';
+  const cleanLieutenant = lieutenantId && lieutenantId.length > 0 ? lieutenantId : undefined;
+  if (cleanLieutenant !== undefined && (typeof cleanLieutenant !== 'string' || cleanLieutenant === commanderId || !eligible.includes(cleanLieutenant))) {
+    return '所选副将当前不可随军出征。';
+  }
   if (!Number.isInteger(amount) || amount < 300 || amount > source.troops - 200) return '出征至少需要 300 名士兵，并须为城池留下至少 200 守军。';
   if (formation && formation !== 'standard') {
     const outfittingCost = getFormationOutfittingCost(state, sourceId, formation);
@@ -447,6 +474,7 @@ function prepareBattle(
   const specialized = Boolean(formation && formation !== 'standard');
   const attackerSide: BattleSide & { faction: FactionId } = {
     faction: attackerFaction, troops: amount, morale: source.morale, commanderId, order: 'charge', skillCooldown: 0, skillBoost: 0, rallyCooldown: 0,
+    ...(cleanLieutenant ? { lieutenantId: cleanLieutenant } : {}),
     ...(specialized ? { formation } : {}),
   };
   const defenderSide: BattleSide = {
@@ -464,7 +492,9 @@ function prepareBattle(
 function beginBattle(state: GameState, battle: BattleState) {
   const { attacker, defender, sourceCityId, targetCityId } = battle;
   if (attacker.commanderId) state.generals[attacker.commanderId].usedThisBattle = true;
+  if (attacker.lieutenantId && state.generals[attacker.lieutenantId]) state.generals[attacker.lieutenantId].usedThisBattle = true;
   if (defender.commanderId) state.generals[defender.commanderId].usedThisBattle = true;
+  if (defender.lieutenantId && state.generals[defender.lieutenantId]) state.generals[defender.lieutenantId].usedThisBattle = true;
   if (attacker.formation && attacker.formation !== 'standard') {
     const outfittingCost = getFormationOutfittingCost(state, sourceCityId, attacker.formation);
     state.factions[attacker.faction].gold = Math.max(0, state.factions[attacker.faction].gold - outfittingCost);
@@ -511,9 +541,7 @@ export function getSiegePressureMultiplier(pressure: number) {
 function sidePower(state: Readonly<GameState>, battle: BattleState, side: BattleSide, isDefender: boolean) {
   const general = GENERAL_BY_ID[side.commanderId];
   const factionTech = side.faction ? state.factions[side.faction]?.technology.warfare ?? 0 : 0;
-  const stats = general ? getEffectiveGeneralStats(state, general) : undefined;
-  const warfare = stats?.warfare ?? 42;
-  const strategy = stats?.strategy ?? 35;
+  const { warfare, strategy } = getUnitCommandStats(state, side);
   const targetTerrain = CITY_BY_ID[battle.targetCityId]?.terrain ?? 'plain';
   const opponent = isDefender ? battle.attacker : battle.defender;
   const formationPower = getFormationModifiers(side.formation, opponent.formation, targetTerrain, battle.isSiege).power;
@@ -523,7 +551,7 @@ function sidePower(state: Readonly<GameState>, battle: BattleState, side: Battle
   const citadelDefense = isDefender && state.cities[battle.targetCityId].specialty === 'citadel' ? 1.22 : 1;
   const effects = getOfficerTraitEffects(state, general?.id);
   const traitPower = 1 + effects.battlePowerBonus + (side.order === 'flank' ? effects.flankPowerBonus : 0);
-  const swornBonus = hasActiveSwornSibling(state, general?.id) ? 1.08 : 1;
+  const swornBonus = getUnitSwornMultiplier(state, side);
   const treasure = getGeneralTreasure(state, general?.id);
   const treasureBattleBonus = (treasure?.id === 'fangtian' && side.order === 'charge' ? 1.1 : 1)
     * (treasure?.id === 'zhangba' && side.formation === 'spear' ? 1.08 : 1);
@@ -553,11 +581,11 @@ function createBattlePowerCalculator(state: Readonly<GameState>, battle: BattleS
     : terrain === 'mountain' || terrain === 'pass' ? 0.93 : 1;
   const citadelDefense = isDefender && state.cities[battle.targetCityId].specialty === 'citadel' ? 1.22 : 1;
   const effects = getOfficerTraitEffects(state, general?.id);
-  const swornBonus = hasActiveSwornSibling(state, general?.id) ? 1.08 : 1;
+  const swornBonus = getUnitSwornMultiplier(state, side);
   const treasure = getGeneralTreasure(state, general?.id);
   const zhangbaBonus = treasure?.id === 'zhangba' && side.formation === 'spear' ? 1.08 : 1;
   const fangtianChargeBonus = treasure?.id === 'fangtian' ? 1.1 : 1;
-  const stats = general ? getEffectiveGeneralStats(state, general) : undefined;
+  const stats = getUnitCommandStats(state, side);
   const loyalty = general ? generalLoyaltyFactor(state, general.id) : 1;
   const injury = general ? clamp(state.generals[general.id]?.injury ?? 0) : 0;
   const siegePressureBonus = !isDefender && battle.isSiege
@@ -569,7 +597,7 @@ function createBattlePowerCalculator(state: Readonly<GameState>, battle: BattleS
         ? sum + effect.amount
         : sum, 0))
     : 0;
-  const basePower = (0.44 + (stats?.warfare ?? 42) / 150 + (stats?.strategy ?? 35) / 500 + factionTech * 0.055)
+  const basePower = (0.44 + stats.warfare / 150 + stats.strategy / 500 + factionTech * 0.055)
     * terrainBoost
     * citadelDefense
     * formationPower
@@ -622,7 +650,9 @@ function finishBattle(state: GameState, outcome: 'attacker' | 'defender', retrea
   const attackerFaction = battle.attacker.faction;
   const defenderFaction = battle.defender.faction;
   if (battle.attacker.commanderId) state.generals[battle.attacker.commanderId].usedThisBattle = false;
+  if (battle.attacker.lieutenantId && state.generals[battle.attacker.lieutenantId]) state.generals[battle.attacker.lieutenantId].usedThisBattle = false;
   if (battle.defender.commanderId && state.generals[battle.defender.commanderId]) state.generals[battle.defender.commanderId].usedThisBattle = false;
+  if (battle.defender.lieutenantId && state.generals[battle.defender.lieutenantId]) state.generals[battle.defender.lieutenantId].usedThisBattle = false;
   if (occupyingTroops !== null) {
     const previousOwner = target.owner;
     if (target.governorId) clearGovernorship(state, target.governorId);
@@ -1319,6 +1349,20 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       }
       return undefined;
     }
+    case 'swear-top-generals': {
+      const candidates = faction.roster.filter((id) => {
+        const officer = state.generals[id];
+        return officer?.alive && !officer.capturedBy && !officer.swornId;
+      });
+      if (candidates.length < 2) return '麾下至少需要两位尚未结义的在阵武将。';
+      const [firstId, secondId] = candidates;
+      state.generals[firstId].swornId = secondId;
+      state.generals[secondId].swornId = firstId;
+      state.generals[firstId].loyalty = 100;
+      state.generals[secondId].loyalty = 100;
+      addLog(state, `秘籍工具：${GENERAL_BY_ID[firstId].name}与${GENERAL_BY_ID[secondId].name}立即焚香结义，忠义满格！`, 'event');
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -1816,6 +1860,46 @@ function doDiplomacyDebate(
     actor.relations[target] = clamp((actor.relations[target] ?? 0) - 4, -100, 100);
     addLog(state, `${envoyDef.name}出使${targetName}与${rivalName}舌战惜败（${playerWins}:${3 - playerWins}），未竟其功。`, 'diplomacy');
   }
+  return undefined;
+}
+
+function doDiplomacyCoalition(state: GameState, target: FactionId) {
+  const actorFaction = state.playerFaction;
+  if (typeof target !== 'string' || !FACTION_IDS.includes(target) || target === actorFaction) return '请选择有效讨伐目标。';
+  const actor = state.factions[actorFaction];
+  const targetFaction = state.factions[target];
+  if (!actor?.active || !targetFaction?.active || cityCount(state, target) === 0) return '目标势力当前不在战局之中。';
+  if (hasPact(state, actorFaction, target)) return '双方尚存盟约或停战约定，请先解约再发讨伐檄文。';
+  if (actor.renown < 200 && (!actor.imperialRank || actor.imperialRank === 'prefect')) {
+    return '声望需达 200 或受封州牧以上方可传檄讨伐。';
+  }
+  if (!canAfford(actor, COALITION_CRUSADE_COST)) return `金钱不足，传檄讨伐需 ${COALITION_CRUSADE_COST} 金。`;
+  if (!spendAction(state, actorFaction)) return '本回合军令已用完。';
+  actor.gold -= COALITION_CRUSADE_COST;
+  for (const otherId of FACTION_IDS) {
+    if (otherId === actorFaction || otherId === target || !state.factions[otherId]?.active) continue;
+    const other = state.factions[otherId];
+    other.relations[target] = clamp((other.relations[target] ?? 0) - 28, -100, 100);
+    targetFaction.relations[otherId] = clamp((targetFaction.relations[otherId] ?? 0) - 28, -100, 100);
+    if (other.treaties[target]?.includes('ceasefire')) {
+      other.treaties[target] = other.treaties[target]!.filter((t) => t !== 'ceasefire');
+    }
+    if (targetFaction.treaties[otherId]?.includes('ceasefire')) {
+      targetFaction.treaties[otherId] = targetFaction.treaties[otherId]!.filter((t) => t !== 'ceasefire');
+    }
+    actor.relations[otherId] = clamp((actor.relations[otherId] ?? 0) + 14, -100, 100);
+    other.relations[actorFaction] = clamp((other.relations[actorFaction] ?? 0) + 14, -100, 100);
+  }
+  for (const city of ownedCities(state, target)) {
+    city.morale = clamp(city.morale - 10, 15, 100);
+    const hasHostileNeighbor = CITY_BY_ID[city.id].neighbors.some((nid) => {
+      const owner = state.cities[nid]?.owner;
+      return owner && owner !== target && !hasPact(state, owner, target);
+    });
+    if (hasHostileNeighbor) city.siege = Math.min(MAX_SIEGE_PRESSURE, city.siege + 1) as CityState['siege'];
+  }
+  actor.renown = safeIncrease(actor.renown, 24);
+  addLog(state, `${factionName(actorFaction)}传檄天下合纵讨伐${factionName(target)}，群雄震动！`, 'diplomacy');
   return undefined;
 }
 
@@ -2488,9 +2572,8 @@ function handleBattleCommand(state: GameState, command: GameCommand): string | u
       battle.tacticUsed = true;
       const terrain = CITY_BY_ID[battle.targetCityId]?.terrain ?? 'plain';
       const tactic = getBattlefieldTacticInfo(terrain);
-      const defenderGeneral = GENERAL_BY_ID[battle.defender.commanderId];
-      const attackerStrategy = getEffectiveGeneralStats(state, attackerGeneral).strategy;
-      const defenderStrategy = defenderGeneral ? getEffectiveGeneralStats(state, defenderGeneral).strategy : 42;
+      const attackerStrategy = getUnitCommandStats(state, battle.attacker).strategy;
+      const defenderStrategy = getUnitCommandStats(state, battle.defender).strategy;
       const strategyDiff = attackerStrategy - defenderStrategy;
       const dunjiaMultiplier = getGeneralTreasure(state, attackerGeneral.id)?.id === 'dunjia' ? 1.15 : 1;
       const damageRate = clamp((0.09 + strategyDiff * 0.0014 + nextRandom(state) * 0.04) * dunjiaMultiplier, 0.05, 0.2);
@@ -2550,6 +2633,14 @@ function handleBattleCommand(state: GameState, command: GameCommand): string | u
         finishBattle(state, 'attacker');
         return undefined;
       }
+      if (command.effect === 'demoralize-enemy') {
+        state.cheatUsed = true;
+        battle.defender.morale = 15;
+        battle.defender.skillCooldown = 38;
+        battle.logs.unshift('神策秘籍发动：楚歌四起，敌军士气瓦解、战法封禁！');
+        battle.logs.length = Math.min(battle.logs.length, 8);
+        return undefined;
+      }
       return '无法识别该战场秘籍。';
     }
     default:
@@ -2567,7 +2658,7 @@ function startPlayerAttack(state: GameState, command: AttackCommand, approve?: A
   const faction = state.playerFaction;
   const actor = state.factions[faction];
   if (!actor || actor.actionPoints <= 0) return { applied: false, error: '本回合行动点不足。' };
-  const battle = prepareBattle(state, command.fromId, command.toId, command.amount, command.commanderId, faction, command.formation);
+  const battle = prepareBattle(state, command.fromId, command.toId, command.amount, command.commanderId, faction, command.formation, command.lieutenantId);
   if (typeof battle === 'string') return { applied: false, error: battle };
 
   const outcome = command.mode === 'auto' ? resolveAutomaticCombat(state, battle) : null;
@@ -2607,6 +2698,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'DIPLOMACY': return doDiplomacy(state, command.target, command.offer);
     case 'DIPLOMACY_EXCHANGE': return doDiplomacyExchange(state, command.target, command.action, command.prisonerId, command.swapPrisonerId);
     case 'DIPLOMACY_DEBATE': return doDiplomacyDebate(state, command.target, command.envoyId, command.goal, command.cards);
+    case 'DIPLOMACY_COALITION': return doDiplomacyCoalition(state, command.target);
     case 'RESEARCH_TECH': return doResearch(state, command.branch, faction);
     case 'RESEARCH_PUK_TRAIT': return researchPukTrait(state, command.trait, faction);
     case 'SEARCH_TREASURE': return searchTreasure(state, command.cityId, command.searcherId, faction);

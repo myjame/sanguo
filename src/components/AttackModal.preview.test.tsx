@@ -139,4 +139,26 @@ describe('attack planning shortcuts and assessment', () => {
     }));
     expect(close).toHaveBeenCalledTimes(1);
   });
+
+  it('supports selecting a vice-commander lieutenantId and forwards it to preview and START_ATTACK', async () => {
+    const state = campaign();
+    const simulate = vi.spyOn(attackPreview, 'previewAttack');
+    const { dispatch, close } = await mount(state);
+
+    const lieutenantSelect = host!.querySelector<HTMLSelectElement>('select[aria-label="随军副将"]')!;
+    const secondId = state.factions['sun-wu'].roster[1];
+    await act(async () => {
+      lieutenantSelect.value = secondId;
+      lieutenantSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    await act(async () => button('试算当前出征').click());
+    expect(simulate).toHaveBeenCalledWith(state, expect.objectContaining({ lieutenantId: secondId }));
+
+    await act(async () => button('出征迎敌').click());
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'START_ATTACK', fromId: 'lujiang', toId: 'shouchun', lieutenantId: secondId,
+    }));
+    expect(close).toHaveBeenCalledTimes(1);
+  });
 });

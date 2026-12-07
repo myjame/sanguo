@@ -2931,4 +2931,60 @@ describe('strategy engine', () => {
     expect(toggledOff.error).toBeUndefined();
     expect(toggledOff.state.eternalRoster).toBeUndefined();
   });
+
+  it('supports v2.0.0 vice-commanders, coalition crusades, sworn/demoralize cheats, and save roundtrip', () => {
+    // 1. Coalition crusade (DIPLOMACY_COALITION)
+    const coalitionBase = createGameState('three-kingdoms-214', 'cao-wei', 2001);
+    coalitionBase.factions['cao-wei'].renown = 240;
+    coalitionBase.factions['cao-wei'].gold = 600;
+    coalitionBase.cities.hanzhong.owner = 'shu-han';
+    coalitionBase.factions['cao-wei'].treaties['shu-han'] = [];
+    coalitionBase.factions['shu-han'].treaties['cao-wei'] = [];
+    coalitionBase.factions['sun-wu'].treaties['shu-han'] = ['ceasefire'];
+    coalitionBase.factions['shu-han'].treaties['sun-wu'] = ['ceasefire'];
+    const sunRelationBefore = coalitionBase.factions['sun-wu'].relations['shu-han'] ?? 0;
+    const hanzhongMoraleBefore = coalitionBase.cities.hanzhong.morale;
+
+    const afterCoalition = executeCommand(coalitionBase, { type: 'DIPLOMACY_COALITION', target: 'shu-han' });
+    expect(afterCoalition.error).toBeUndefined();
+    expect(afterCoalition.state.factions['cao-wei'].gold).toBe(240);
+    expect(afterCoalition.state.factions['cao-wei'].actionPoints).toBe(coalitionBase.factions['cao-wei'].actionPoints - 1);
+    expect(afterCoalition.state.factions['sun-wu'].relations['shu-han']).toBe(Math.max(-100, sunRelationBefore - 28));
+    expect(afterCoalition.state.factions['sun-wu'].treaties['shu-han']).not.toContain('ceasefire');
+    expect(afterCoalition.state.cities.hanzhong.morale).toBe(Math.max(15, hanzhongMoraleBefore - 10));
+    expect(afterCoalition.state.cities.hanzhong.siege).toBeGreaterThanOrEqual(1);
+
+    // 2. swear-top-generals cheat + sworn vice-commander battle + demoralize-enemy battle cheat
+    const base = createGameState('three-kingdoms-214', 'sun-wu', 2002);
+    base.cities.lujiang.troops = 5000;
+    for (const id of base.factions['sun-wu'].roster) delete base.generals[id].swornId;
+    const swornCheat = executeCommand(base, { type: 'CHEAT', effect: 'swear-top-generals' });
+    expect(swornCheat.error).toBeUndefined();
+    expect(swornCheat.state.cheatUsed).toBe(true);
+    const [commanderId, lieutenantId] = swornCheat.state.factions['sun-wu'].roster;
+    expect(swornCheat.state.generals[commanderId].swornId).toBe(lieutenantId);
+    expect(swornCheat.state.generals[lieutenantId].swornId).toBe(commanderId);
+    expect(swornCheat.state.generals[lieutenantId].loyalty).toBe(100);
+
+    const attack = executeCommand(swornCheat.state, {
+      type: 'START_ATTACK',
+      fromId: 'lujiang',
+      toId: 'shouchun',
+      amount: 2000,
+      commanderId,
+      lieutenantId,
+      mode: 'manual',
+    });
+    expect(attack.error).toBeUndefined();
+    expect(attack.state.battle?.attacker.commanderId).toBe(commanderId);
+    expect(attack.state.battle?.attacker.lieutenantId).toBe(lieutenantId);
+    expect(attack.state.generals[commanderId].usedThisBattle).toBe(true);
+    expect(attack.state.generals[lieutenantId].usedThisBattle).toBe(true);
+    expect(parseImportedSave(exportSave(attack.state))).toEqual(attack.state);
+
+    const demoralized = executeCommand(attack.state, { type: 'BATTLE_CHEAT', effect: 'demoralize-enemy' });
+    expect(demoralized.error).toBeUndefined();
+    expect(demoralized.state.battle?.defender.morale).toBe(15);
+    expect(demoralized.state.battle?.defender.skillCooldown).toBe(38);
+  });
 });

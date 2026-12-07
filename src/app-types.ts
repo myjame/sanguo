@@ -22,10 +22,12 @@ export interface SanguoCheatBridge {
   unlockPuk: () => boolean;
   treasures: () => boolean;
   promote: () => boolean;
+  swear: () => boolean;
   pacify: () => boolean;
   capture: (cityId?: string) => boolean;
   battleMorale: () => boolean;
   battleReinforce: () => boolean;
+  battleDemoralize: () => boolean;
   battleWin: () => boolean;
   win: () => boolean;
   eternal: () => boolean;

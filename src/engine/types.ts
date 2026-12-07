@@ -79,6 +79,8 @@ export interface BattleSide {
   rallyCooldown?: number;
   /** Optional specialized SAN11 unit formation chosen for battle. */
   formation?: UnitFormation;
+  /** Optional vice-commander serving alongside the primary general. */
+  lieutenantId?: string;
 }
 export interface BattleState {
   id: string;
@@ -176,6 +178,7 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'instant-victory' }
   | { type: 'CHEAT'; effect: 'grant-all-treasures' }
   | { type: 'CHEAT'; effect: 'toggle-eternal' }
+  | { type: 'CHEAT'; effect: 'swear-top-generals' }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
   | { type: 'TRAIN_TROOPS'; cityId: string }
   | { type: 'TRADE_SUPPLIES'; action: 'buy-food' | 'sell-food'; amount: number }
@@ -190,11 +193,12 @@ export type GameCommand =
   | { type: 'PERSUADE_PRISONER'; generalId: string }
   | { type: 'RELEASE_PRISONER'; generalId: string }
   | { type: 'MOVE_TROOPS'; fromId: string; toId: string; amount: number }
-  | { type: 'START_ATTACK'; fromId: string; toId: string; amount: number; commanderId: string; mode?: 'manual' | 'auto'; formation?: UnitFormation }
+  | { type: 'START_ATTACK'; fromId: string; toId: string; amount: number; commanderId: string; lieutenantId?: string; mode?: 'manual' | 'auto'; formation?: UnitFormation }
   | { type: 'APPOINT_GOVERNOR'; cityId: string; generalId: string | null }
   | { type: 'DIPLOMACY'; target: FactionId; offer: 'improve' | 'alliance' | 'ceasefire' | 'break' }
   | { type: 'DIPLOMACY_EXCHANGE'; target: FactionId; action: 'gift-gold' | 'gift-food' | 'request-food' | 'ransom-prisoner'; prisonerId?: string; swapPrisonerId?: string }
   | { type: 'DIPLOMACY_DEBATE'; target: FactionId; envoyId: string; goal: 'alliance' | 'ceasefire'; cards: [DebateCard, DebateCard, DebateCard] }
+  | { type: 'DIPLOMACY_COALITION'; target: FactionId }
   | { type: 'RESEARCH_TECH'; branch: 'logistics' | 'warfare' | 'administration' }
   | { type: 'RESEARCH_PUK_TRAIT'; trait: string }
   | { type: 'SEARCH_TREASURE'; cityId: string; searcherId: string }
@@ -210,7 +214,7 @@ export type GameCommand =
   | { type: 'BATTLE_TICK' }
   | { type: 'BATTLE_RETREAT' }
   | { type: 'BATTLE_AUTO_RESOLVE' }
-  | { type: 'BATTLE_CHEAT'; effect: 'morale-max' | 'reinforce' | 'instant-win' }
+  | { type: 'BATTLE_CHEAT'; effect: 'morale-max' | 'reinforce' | 'instant-win' | 'demoralize-enemy' }
   | { type: 'END_TURN' }
   | { type: 'SELECT_CITY'; cityId: string };
 export interface CommandResult {
@@ -289,6 +293,7 @@ export const DIPLOMACY_EXCHANGE_COSTS = {
 } as const;
 export const SEARCH_TREASURE_COST = 240;
 export const SWORN_OATH_COST = 300;
+export const COALITION_CRUSADE_COST = 360;
 export const IMPERIAL_RANK_ORDER: readonly ImperialRank[] = ['prefect', 'governor', 'general', 'duke', 'prince', 'emperor'];
 export const IMPERIAL_RANKS: Record<ImperialRank, { name: string; minCities: number; minRenown: number; maxActions: number; goldBonus: number }> = {
   prefect: { name: '校尉', minCities: 0, minRenown: 0, maxActions: 2, goldBonus: 0 },

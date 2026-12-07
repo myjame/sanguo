@@ -7,7 +7,7 @@ import {
   getFaction, getFormationModifiers, getFormationOutfittingCost, getGeneral, getGeneralRecruitmentBlockReason, getOwnedCities, relationLabel,
 } from '../engine/engine';
 import {
-  BUILDING_COSTS, CITY_SPECIALTIES, DEBATE_CARDS, DIPLOMACY_EXCHANGE_COSTS, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
+  BUILDING_COSTS, CITY_SPECIALTIES, COALITION_CRUSADE_COST, DEBATE_CARDS, DIPLOMACY_EXCHANGE_COSTS, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
   PERSUADE_PRISONER_COST, REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRAIN_GENERAL_COST, UNIT_FORMATIONS,
   type CityBuilding, type CitySpecialty, type DebateCard, type GameCommand, type GameState, type GeneralStatKey, type StratagemKind, type UnitFormation,
 } from '../engine/types';
@@ -41,8 +41,12 @@ export function AttackModal({ state, close, dispatch, initialTargetId }: BaseMod
   const selectedAmount = maxTroops >= 300 ? Math.max(300, Math.min(Math.floor(amount), maxTroops)) : 0;
   const roster = getAvailableCommanders(state);
   const [commanderId, setCommanderId] = useState(roster[0]?.id ?? '');
+  const [lieutenantId, setLieutenantId] = useState('');
   const [mode, setMode] = useState<'manual' | 'auto'>('manual');
   const [formation, setFormation] = useState<UnitFormation>('standard');
+  const effectiveLieutenantId = lieutenantId && lieutenantId !== commanderId && roster.some((g) => g.id === lieutenantId)
+    ? lieutenantId : '';
+  const lieutenantOptions = roster.filter((g) => g.id !== commanderId);
   const target = targets.find((city) => city.id === targetId);
   const targetDef = target ? CITY_BY_ID[target.id] : undefined;
   const defenderCommanderId = target?.owner
@@ -103,6 +107,20 @@ export function AttackModal({ state, close, dispatch, initialTargetId }: BaseMod
             })}
           </select>
         </label>
+        {lieutenantOptions.length > 0 && (
+          <label className="form-field">
+            <span>副将（可选 · 同行金兰额外合击 +12%）</span>
+            <select aria-label="随军副将" value={effectiveLieutenantId} onChange={(event) => setLieutenantId(event.target.value)}>
+              <option value="">不设副将</option>
+              {lieutenantOptions.map((general) => (
+                <option key={general.id} value={general.id}>
+                  {general.name} · 武 {getEffectiveGeneralStats(state, general).warfare} / 智 {getEffectiveGeneralStats(state, general).strategy}
+                  {state.generals[commanderId]?.swornId === general.id ? ' · ★金兰' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="range-field">
           <span>出征兵力 <b>{selectedAmount.toLocaleString()}</b></span>
           <input
@@ -183,6 +201,7 @@ export function AttackModal({ state, close, dispatch, initialTargetId }: BaseMod
           toId={targetId}
           amount={selectedAmount}
           commanderId={commanderId}
+          lieutenantId={effectiveLieutenantId}
           formation={formation}
           disabled={attackUnavailable}
         />
@@ -202,6 +221,7 @@ export function AttackModal({ state, close, dispatch, initialTargetId }: BaseMod
               const accepted = dispatch({
                 type: 'START_ATTACK', fromId: source.id, toId: targetId,
                 amount: selectedAmount, commanderId, mode,
+                ...(effectiveLieutenantId ? { lieutenantId: effectiveLieutenantId } : {}),
                 ...(formation !== 'standard' ? { formation } : {}),
               });
               if (accepted) close();
@@ -647,6 +667,13 @@ export function DiplomacyModal({ state, close, dispatch }: BaseModalProps) {
               aria-expanded={debateOpen}
               onClick={() => setActivePanel(debateOpen ? null : { factionId: faction.id, kind: 'debate' })}
             >遣使舌战</button>
+            <button
+              type="button"
+              disabled={Boolean(actionPointShortage || treaties.length > 0 || playerState.gold < COALITION_CRUSADE_COST
+                || (playerState.renown < 200 && (!playerState.imperialRank || playerState.imperialRank === 'prefect')))}
+              title={`花费 ${COALITION_CRUSADE_COST} 金与 1 军令（需声望 ≥ 200 或州牧以上），传檄诸侯合纵讨伐并挫伤敌城士气`}
+              onClick={() => dispatch({ type: 'DIPLOMACY_COALITION', target: faction.id })}
+            >讨伐檄文</button>
             {treaties.length > 0 && <button className="diplomacy-break" disabled={Boolean(breakTreatyDisabledReason)} title={breakTreatyDisabledReason} aria-label={breakTreatyDisabledReason ? `毁约，${breakTreatyDisabledReason}` : undefined} onClick={() => dispatch({ type: 'DIPLOMACY', target: faction.id, offer: 'break' })}>毁约</button>}
           </div>
         </article>;

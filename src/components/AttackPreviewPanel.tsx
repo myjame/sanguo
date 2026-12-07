@@ -7,19 +7,25 @@ import type { GameState, UnitFormation } from '../engine/types';
 type Preview = ReturnType<typeof previewAttack>;
 const number = (value: number) => Math.round(value).toLocaleString('zh-CN');
 
-export function AttackPreviewPanel({ state, fromId, toId, amount, commanderId, formation = 'standard', disabled }: {
+export function AttackPreviewPanel({ state, fromId, toId, amount, commanderId, lieutenantId = '', formation = 'standard', disabled }: {
   state: GameState;
   fromId: string;
   toId: string;
   amount: number;
   commanderId: string;
+  lieutenantId?: string;
   formation?: UnitFormation;
   disabled: boolean;
 }) {
   const [preview, setPreview] = useState<{ state: GameState; key: string; assessment: Preview } | null>(null);
-  const input = formation !== 'standard'
-    ? { fromId, toId, amount, commanderId, formation }
-    : { fromId, toId, amount, commanderId };
+  const input = {
+    fromId,
+    toId,
+    amount,
+    commanderId,
+    ...(lieutenantId ? { lieutenantId } : {}),
+    ...(formation !== 'standard' ? { formation } : {}),
+  };
   const key = JSON.stringify(input);
   const current = !disabled && preview?.state === state && preview.key === key ? preview.assessment : null;
   const result = current?.result;

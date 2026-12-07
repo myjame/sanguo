@@ -348,6 +348,10 @@ export function CheatModal({ state, close, dispatch }: CheatModalProps) {
               disabled={treasuresAlreadyGranted}
               onClick={() => apply({ type: 'CHEAT', effect: 'grant-all-treasures' }, '十二传世名宝尽入国库，尊位晋升九五至尊！')}
             >名宝帝爵全开</button>
+            <button
+              className="button button-ghost"
+              onClick={() => apply({ type: 'CHEAT', effect: 'swear-top-generals' }, '已为前排两位未结义名将缔结桃园金兰！')}
+            >桃园结义配对</button>
           </div>
         </section>
         <section className="cheat-tool-card">

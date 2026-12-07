@@ -316,9 +316,9 @@ export default function App() {
     window.__SANGUO_CHEAT__ = {
       help: () => [
         'open()', 'state()', 'gold(amount)', 'food(amount)', 'troops(amount, cityId)', 'renown(amount)', 'ap()',
-        'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'pacify()', 'capture(cityId)',
-        'battleMorale()', 'battleReinforce()', 'battleWin()', 'win()', 'eternal()', 'challengeCode(title, maxTurns)',
-        'victorySeal()', 'shareCode()',
+        'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'swear()', 'pacify()', 'capture(cityId)',
+        'battleMorale()', 'battleReinforce()', 'battleDemoralize()', 'battleWin()', 'win()', 'eternal()',
+        'challengeCode(title, maxTurns)', 'victorySeal()', 'shareCode()',
       ],
       open: () => {
         if (!gameRef.current) return false;
@@ -347,6 +347,7 @@ export default function App() {
       unlockPuk: () => dispatch({ type: 'CHEAT', effect: 'unlock-all-puk' }),
       treasures: () => dispatch({ type: 'CHEAT', effect: 'grant-all-treasures' }),
       promote: () => dispatch({ type: 'PROMOTE_RANK' }),
+      swear: () => dispatch({ type: 'CHEAT', effect: 'swear-top-generals' }),
       pacify: () => dispatch({ type: 'CHEAT', effect: 'pacify-all' }),
       capture: (cityId) => {
         const current = gameRef.current;
@@ -356,6 +357,7 @@ export default function App() {
       },
       battleMorale: () => dispatch({ type: 'BATTLE_CHEAT', effect: 'morale-max' }),
       battleReinforce: () => dispatch({ type: 'BATTLE_CHEAT', effect: 'reinforce' }),
+      battleDemoralize: () => dispatch({ type: 'BATTLE_CHEAT', effect: 'demoralize-enemy' }),
       battleWin: () => dispatch({ type: 'BATTLE_CHEAT', effect: 'instant-win' }),
       win: () => dispatch({ type: 'CHEAT', effect: 'instant-victory' }),
       eternal: () => dispatch({ type: 'CHEAT', effect: 'toggle-eternal' }),

@@ -32,7 +32,7 @@ const BATTLE_STATE_KEYS = [
   'id', 'sourceCityId', 'targetCityId', 'attacker', 'defender', 'originalAttacker', 'originalDefender', 'elapsedTicks',
   'isSiege', 'paused', 'speed', 'outcome', 'logs', 'duelUsed', 'tacticUsed',
 ];
-const BATTLE_SIDE_KEYS = ['faction', 'troops', 'morale', 'commanderId', 'order', 'skillCooldown', 'skillBoost', 'rallyCooldown', 'formation'];
+const BATTLE_SIDE_KEYS = ['faction', 'troops', 'morale', 'commanderId', 'lieutenantId', 'order', 'skillCooldown', 'skillBoost', 'rallyCooldown', 'formation'];
 const CITY_IDS = new Set(CITIES.map((city) => city.id));
 const GENERAL_IDS = new Set(GENERALS.map((general) => general.id));
 const isInteger = (value: unknown): value is number => Number.isInteger(value);
@@ -280,10 +280,19 @@ function isValidBattle(value: unknown, state: GameState) {
     return Boolean(GENERAL_BY_ID[commanderId] && officer?.alive && officer.faction === faction
       && !officer.capturedBy && state.factions[faction].roster.includes(commanderId));
   };
+  const validLieutenant = (faction: FactionId | null, commanderId: string, lieutenantId: unknown) => {
+    if (lieutenantId === undefined) return true;
+    if (!faction || typeof lieutenantId !== 'string' || !isBoundedString(lieutenantId, MAX_SAVE_IDENTIFIER_LENGTH)) return false;
+    if (!lieutenantId || lieutenantId === commanderId) return false;
+    const officer = state.generals[lieutenantId];
+    return Boolean(GENERAL_BY_ID[lieutenantId] && officer?.alive && officer.faction === faction
+      && !officer.capturedBy && state.factions[faction].roster.includes(lieutenantId));
+  };
   const validSide = (side: Record<string, unknown>) => isNullableFactionId(side.faction)
     && isSafeInteger(side.troops) && side.troops >= 0
     && isFiniteNumber(side.morale) && side.morale >= 0 && side.morale <= 100
     && isBoundedString(side.commanderId, MAX_SAVE_IDENTIFIER_LENGTH) && validCommander(side.faction, side.commanderId)
+    && validLieutenant(side.faction, side.commanderId, side.lieutenantId)
     && ORDERS.includes(side.order as typeof ORDERS[number])
     && isInteger(side.skillCooldown) && side.skillCooldown >= 0 && side.skillCooldown <= 38
     && isFiniteNumber(side.skillBoost) && side.skillBoost >= 0 && side.skillBoost <= 0.8

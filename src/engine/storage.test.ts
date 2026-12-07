@@ -826,4 +826,21 @@ describe('versioned local saves', () => {
     badChallenge.challengeGoal!.maxTurns = 999;
     expect(validateSave(badChallenge)).toBe(false);
   });
+
+  it('validates v2.0.0 battle lieutenantId contracts', () => {
+    const valid = makeBattleSave();
+    const lieutenantId = valid.factions[valid.playerFaction].roster[1];
+    valid.battle!.attacker.lieutenantId = lieutenantId;
+    valid.generals[lieutenantId].usedThisBattle = true;
+    expect(validateSave(valid)).toBe(true);
+    expect(parseImportedSave(exportSave(valid))).toEqual(valid);
+
+    const selfPair = structuredClone(valid);
+    selfPair.battle!.attacker.lieutenantId = selfPair.battle!.attacker.commanderId!;
+    expect(validateSave(selfPair)).toBe(false);
+
+    const unknownOfficer = structuredClone(valid);
+    unknownOfficer.battle!.attacker.lieutenantId = 'non-existent-general';
+    expect(validateSave(unknownOfficer)).toBe(false);
+  });
 });
