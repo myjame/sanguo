@@ -1,6 +1,7 @@
 import { memo, useEffect, useId, useMemo, useState } from 'react';
 import { CITIES, CITY_BY_ID, FACTION_IDS, GENERAL_BY_ID, PUK_SECRET_TRAITS, TREASURES } from '../data/content';
 import { getAvailableGenerals, getFaction, getFactionMaxActions, getOwnedCities, isCityAtDevelopmentLimit } from '../engine/engine';
+import { unlockAllAchievements } from '../engine/achievements';
 import { CHEAT_INCREMENT_LIMIT, CHEAT_STOCK_LIMIT, type GameCommand, type GameState } from '../engine/types';
 import { Frame } from './ModalFrame';
 
@@ -8,6 +9,7 @@ interface CheatModalProps {
   state: GameState;
   close: () => void;
   dispatch: (command: GameCommand) => boolean;
+  onAchievementsChange?: () => void;
 }
 
 function getAppliedAmount(current: number, requested: number) {
@@ -41,7 +43,7 @@ const CHEAT_PRESETS = [
   [String(CHEAT_INCREMENT_LIMIT), '上限'],
 ] as const;
 
-export function CheatModal({ state, close, dispatch }: CheatModalProps) {
+export function CheatModal({ state, close, dispatch, onAchievementsChange }: CheatModalProps) {
   const ownedCities = useMemo(() => getOwnedCities(state), [state]);
   const [cityId, setCityId] = useState(() => ownedCities.find((city) => city.id === state.selectedCityId)?.id ?? ownedCities[0]?.id ?? '');
   const [amountInput, setAmountInput] = useState('10000');
@@ -374,6 +376,14 @@ export function CheatModal({ state, close, dispatch }: CheatModalProps) {
               className="button button-ghost"
               onClick={() => apply({ type: 'CHEAT', effect: 'toggle-eternal' }, state.eternalRoster ? '已恢复历史年寿流转。' : '已开启跨时空英杰集结，名将长生！')}
             >{state.eternalRoster ? '关闭跨时空英杰' : '开启跨时空英杰'}</button>
+            <button
+              className="button button-ghost"
+              onClick={() => {
+                unlockAllAchievements();
+                onAchievementsChange?.();
+                setFeedback((previous) => ({ message: '已点亮全部 12 枚单机霸业功勋勋章！', version: previous.version + 1 }));
+              }}
+            >点亮全霸业功勋</button>
             <button
               className="button button-ghost"
               onClick={() => {

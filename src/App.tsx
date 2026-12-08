@@ -12,6 +12,9 @@ import { GameScreen } from './components/GameScreen';
 import { Landing } from './components/Landing';
 import { executeAutomationCommands } from './engine/automation';
 import { encodeChallengeCode, encodeVictorySeal } from './engine/challenge-code';
+import {
+  loadAchievementStore, syncAchievementsFromState, unlockAllAchievements, type AchievementStore,
+} from './engine/achievements';
 import { loadStoredCustomGenerals, registerRuntimeCustomGenerals, type CustomGeneralDefinition } from './engine/custom-generals';
 import { encodeSaveShareCode } from './engine/share-code';
 import { usePrefersReducedMotion } from './hooks/use-prefers-reduced-motion';
@@ -57,6 +60,9 @@ export default function App() {
   const [eternalRoster, setEternalRoster] = useState(false);
   const [customHeroes, setCustomHeroes] = useState<CustomGeneralDefinition[]>(() => loadStoredCustomGenerals());
   const [includeCustomHeroes, setIncludeCustomHeroes] = useState(() => loadStoredCustomGenerals().length > 0);
+  const [achievements, setAchievements] = useState<AchievementStore>(() => loadAchievementStore());
+  const achievementsRef = useRef(achievements);
+  achievementsRef.current = achievements;
   const [modal, setModal] = useState<ModalKind>(null);
   const [cheatOpen, setCheatOpen] = useState(false);
   const [automationOpen, setAutomationOpen] = useState(false);
@@ -117,6 +123,15 @@ export default function App() {
     undoStackRef.current = [];
     setUndoCount(0);
   }, []);
+  const syncCampaignAchievements = useCallback((state: GameState, customCount = customHeroes.length, notify = false) => {
+    const { store, newlyUnlocked, changed } = syncAchievementsFromState(achievementsRef.current, state, customCount);
+    if (!changed) return;
+    achievementsRef.current = store;
+    setAchievements(store);
+    if (notify && newlyUnlocked.length > 0) {
+      setToast(`✦ 解锁霸业功勋：${newlyUnlocked.map((item) => `「${item.title}」`).join(' ')}`);
+    }
+  }, [customHeroes.length]);
   const activateGame = useCallback((state: GameState) => {
     campaignRequest.current += 1;
     campaignGeneration.current += 1;
@@ -130,7 +145,8 @@ export default function App() {
     setCheatOpen(false);
     setAutomationOpen(false);
     queueAutoSave(state);
-  }, [clearUndoHistory, queueAutoSave]);
+    syncCampaignAchievements(state);
+  }, [clearUndoHistory, queueAutoSave, syncCampaignAchievements]);
   useEffect(() => () => {
     campaignRequest.current += 1;
     campaignGeneration.current += 1;
@@ -209,11 +225,13 @@ export default function App() {
         } catch { /* Audio capability varies by browser. */ }
       }
       queueAutoSave(result.state);
+      syncCampaignAchievements(result.state, customHeroes.length, command.type !== 'CHEAT' && command.type !== 'BATTLE_CHEAT');
     } else if (previous.phase !== result.state.phase) {
       queueAutoSave(result.state);
+      syncCampaignAchievements(result.state, customHeroes.length, false);
     }
     return true;
-  }, [pushUndoSnapshot, queueAutoSave, settings.sound]);
+  }, [customHeroes.length, pushUndoSnapshot, queueAutoSave, settings.sound, syncCampaignAchievements]);
   const executeAutomation = useCallback(async (
     commands: GameCommand[],
     onProgress: (applied: number, total: number) => void,
@@ -240,9 +258,10 @@ export default function App() {
       gameRef.current = current;
       setGame(current);
       queueAutoSave(current);
+      syncCampaignAchievements(current);
     }
     return { applied, error };
-  }, [pushUndoSnapshot, queueAutoSave]);
+  }, [pushUndoSnapshot, queueAutoSave, syncCampaignAchievements]);
   const beginCampaign = () => {
     const chosen = SCENARIOS.find((item) => item.id === scenarioId) ?? SCENARIOS[0];
     if (!chosen.activeFactions.includes(factionId)) { setFactionId(chosen.activeFactions[0]); return; }
@@ -384,6 +403,12 @@ export default function App() {
       if (next.length === 0) setIncludeCustomHeroes(false);
       return next;
     });
+    if (next.length > 0 && gameRef.current) syncCampaignAchievements(gameRef.current, next.length);
+  }, [syncCampaignAchievements]);
+  const refreshAchievements = useCallback(() => {
+    const loaded = loadAchievementStore();
+    achievementsRef.current = loaded;
+    setAchievements(loaded);
   }, []);
   const changeModal = useCallback((nextModal: ModalKind) => {
     if (nextModal !== 'saves') campaignRequest.current += 1;
@@ -396,7 +421,7 @@ export default function App() {
       help: () => [
         'open()', 'state()', 'undo()', 'quickSave()', 'gold(amount)', 'food(amount)', 'troops(amount, cityId)', 'renown(amount)', 'ap()',
         'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'swear()', 'spawnHero(name)', 'decree(kind)', 'pacify()', 'capture(cityId)',
-        'battleMorale()', 'battleReinforce()', 'battleDemoralize()', 'battleWin()', 'win()', 'eternal()',
+        'battleMorale()', 'battleReinforce()', 'battleDemoralize()', 'battleWin()', 'win()', 'eternal()', 'unlockAchievements()',
         'challengeCode(title, maxTurns)', 'victorySeal()', 'shareCode()',
       ],
       open: () => {
@@ -447,6 +472,13 @@ export default function App() {
       battleWin: () => dispatch({ type: 'BATTLE_CHEAT', effect: 'instant-win' }),
       win: () => dispatch({ type: 'CHEAT', effect: 'instant-victory' }),
       eternal: () => dispatch({ type: 'CHEAT', effect: 'toggle-eternal' }),
+      unlockAchievements: () => {
+        const store = unlockAllAchievements();
+        achievementsRef.current = store;
+        setAchievements(store);
+        setToast('已点亮全部 12 枚单机霸业功勋勋章！');
+        return true;
+      },
       challengeCode: (title = '群雄限时战帖', maxTurns = 12) => (gameRef.current ? encodeChallengeCode(gameRef.current, title, maxTurns) : null),
       victorySeal: () => (gameRef.current ? encodeVictorySeal(gameRef.current) : null),
       shareCode: () => (gameRef.current ? encodeSaveShareCode(gameRef.current) : null),
@@ -469,6 +501,7 @@ export default function App() {
     onStartChallenge={activateGame}
     canUndo={undoCount > 0} onUndo={undoLastAction} onQuickSave={quickSave} onQuickLoad={onQuickLoad}
     customHeroes={customHeroes} onSaveCustomHeroes={handleSaveCustomHeroes}
+    achievements={achievements} onRefreshAchievements={refreshAchievements}
     />
     {game.phase === 'battle' && <BattleOverlay state={game} dispatch={dispatch} reducedMotion={reducedMotion} />}
   </>;
@@ -485,6 +518,7 @@ export default function App() {
     customHeroes={customHeroes} onSaveCustomHeroes={handleSaveCustomHeroes}
     includeCustomHeroes={includeCustomHeroes} setIncludeCustomHeroes={setIncludeCustomHeroes}
     onCustomHeroes={() => changeModal('custom-heroes')}
+    achievements={achievements} onCodex={() => changeModal('codex')}
     onChallenges={() => changeModal('challenges')}
     onStartChallenge={activateGame}
   />;

@@ -1781,4 +1781,34 @@ html.large-text :is(.eternal-toggle-label, .challenge-preset-card b, .challenge-
 .decree-head small { color: #b9b19f; font-size: 11px; }
 .court-decree-card p { margin: 0; color: #cbc3b0; font-size: 11px; line-height: 1.5; }
 .court-decree-card button { min-height: 44px; }
+.codex-search-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+.codex-search-row .search-field { flex: 1 1 240px; margin: 0; }
+.codex-search-row select { min-height: 44px; border: 1px solid var(--line); padding: 0 10px; color: #e7e0cf; background: #191e1c; font-size: 12px; }
+.codex-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.codex-card { display: grid; gap: 6px; border: 1px solid var(--line); padding: 10px; background: #222725; align-content: start; }
+.codex-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.codex-card-head b, .codex-card b { color: #f0e3c6; font: 600 13px var(--serif); }
+.codex-card-head small, .codex-card small { color: #b9b19f; font-size: 11px; }
+.codex-card p { margin: 0; color: #cbc3b0; font-size: 11px; line-height: 1.5; }
+.codex-stats { display: flex; gap: 8px; color: #e7d4a1; font-size: 11px; font-weight: 600; }
+.codex-landmark { color: #dcd2bc; }
+.codex-section { margin-top: 14px; }
+.codex-section h3 { margin: 0 0 8px; color: #e9d7a4; font: 600 13px var(--serif); }
+.codex-hotkey-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; }
+.codex-hotkey-item { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); padding: 8px 10px; background: #191e1c; font-size: 12px; color: #d5cdbb; }
+.codex-hotkey-item kbd { padding: 2px 7px; border: 1px solid rgba(198,167,109,.65); background: #262b28; color: #f3e4bd; font-family: monospace; font-size: 11px; white-space: nowrap; }
+.achievement-progress-bar { display: grid; gap: 6px; margin-bottom: 12px; padding: 10px 12px; border: 1px solid rgba(198,167,109,.5); background: rgba(197,164,98,.08); }
+.achievement-progress-bar span { color: #f1e3bf; font: 600 13px var(--serif); }
+.achievement-progress-bar > div { height: 8px; background: #191e1c; overflow: hidden; }
+.achievement-progress-bar i { display: block; height: 100%; background: var(--gold); }
+.achievement-card { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); padding: 10px; background: #1c201e; opacity: .68; }
+.achievement-card.achievement-unlocked { opacity: 1; border-color: rgba(198,167,109,.68); background: #232825; }
+.achievement-seal { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: #363b38; color: #c8c0af; font: 700 15px var(--serif); }
+.achievement-card.achievement-unlocked .achievement-seal { background: var(--red); color: #f7efe0; }
+.achievement-card b { display: block; color: #efe3c8; font: 600 12px var(--serif); }
+.achievement-card p { margin: 2px 0 0; color: #bfb7a4; font-size: 11px; }
+.hall-of-fame-list { display: grid; gap: 8px; }
+.hall-entry { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; border: 1px solid var(--line); padding: 10px 12px; background: #222725; }
+.hall-entry b { color: #efe3c8; font: 600 12px var(--serif); }
+.hall-entry small { color: #d5c18f; font-size: 11px; }
 @media (max-width: 820px) { .custom-hero-layout { grid-template-columns: 1fr; } }

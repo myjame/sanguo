@@ -2,6 +2,15 @@
 
 本文件记录已核实的问题和验证结果，持续优化目标仍在进行。
 
+## v3.0.0：纯离线单机典藏版——零依赖根路径 `play.html`、自建新将、朝堂诏令、群英宝鉴与 12 项功勋殿
+
+2026-12-08 完成面向单人离线畅玩的 `v2.1.0` → `v3.0.0` 全链路大版本迭代：
+
+- **`v2.1.0` 零依赖开箱即玩与单机防误操作体系**：[package-offline.mjs](file:///C:/Users/13286/ai/sanguo/scripts/package-offline.mjs) 每次构建同时输出至仓库根目录 [play.html](file:///C:/Users/13286/ai/sanguo/play.html) 与 [dist/play.html](file:///C:/Users/13286/ai/sanguo/dist/play.html)，无需安装 Node/pnpm 或联网即可直接双击运行；新增 [clipboard.ts](file:///C:/Users/13286/ai/sanguo/src/utils/clipboard.ts)（`file://` `execCommand` 回退）、[offline-vault.ts](file:///C:/Users/13286/ai/sanguo/src/engine/offline-vault.ts) 全量离线宝匣备份（4 个存档位 + 本地偏好打包还原）、单步悔棋栈（`Z` / 顶栏 `↶`）与 `F5`/`F9` 快速存取。
+- **`v2.2.0` 对齐 SAN11 PUK 自建新武将工坊**：新增 [custom-generals.ts](file:///C:/Users/13286/ai/sanguo/src/engine/custom-generals.ts) 与 [CustomHeroModal.tsx](file:///C:/Users/13286/ai/sanguo/src/components/CustomHeroModal.tsx)（热键 `N`），支持自定义姓名（与 208 史实名将防重名校验）、兵科、四维、特技（上限 3 项）、专属战法与小传；支持开局自带或局中 `DEPLOY_CUSTOM_GENERAL` 零军令投效，兼容严格存档白名单校验，并在 [CheatModal.tsx](file:///C:/Users/13286/ai/sanguo/src/components/CheatModal.tsx) 预留「天降本命神将」（`spawn-custom-god`）。
+- **`v2.3.0` 朝堂议政·首席军师奏议与四大诏令**：新增 [CourtModal.tsx](file:///C:/Users/13286/ai/sanguo/src/components/CourtModal.tsx)（热键 `Q`），由我方智谋最高将领担任首席军师实时分析粮道/民心/爵位/空城/战机，并支持免军令颁布 `ISSUE_DECREE` 四大国策诏令（`tuntian` 屯田、`jianbi` 坚壁、`anmin` 安民、`dayue` 大阅，每 4 季冷却；作弊通道 `free-decree` / `window.__SANGUO_CHEAT__.decree()`）。
+- **`v3.0.0` 群英宝鉴离线百科与 12 项霸业功勋殿**：新增 [achievements.ts](file:///C:/Users/13286/ai/sanguo/src/engine/achievements.ts) 与 [CodexModal.tsx](file:///C:/Users/13286/ai/sanguo/src/components/CodexModal.tsx)（登录页及局内热键 `B`），提供 208 史实名将 + 自建武将图鉴、九州 42 城风物志、PUK 兵法名宝快捷键百科、12 项离线霸业功勋与最多 20 条个人名人堂战纪，并在 [CheatModal.tsx](file:///C:/Users/13286/ai/sanguo/src/components/CheatModal.tsx) 预留「点亮全霸业功勋」与 `unlockAchievements()`。
+
 ## v2.0.0：双将合壁与金兰合击、天下合纵讨伐与全面自动化/秘籍 2.0
 
 2026-12-07 完成 `v2.0.0` 战役纵深与系统收官大版本迭代：
