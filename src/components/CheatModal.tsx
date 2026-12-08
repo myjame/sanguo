@@ -356,6 +356,10 @@ export function CheatModal({ state, close, dispatch }: CheatModalProps) {
               className="button button-ghost"
               onClick={() => apply({ type: 'CHEAT', effect: 'spawn-custom-god' }, '天降四维全 100 绝代神将已投效麾下！')}
             >天降本命神将</button>
+            <button
+              className="button button-ghost"
+              onClick={() => apply({ type: 'CHEAT', effect: 'free-decree' }, '已连降四道天子诏令，全境军屯坚壁、大阅安民！')}
+            >颁布天子诏令</button>
           </div>
         </section>
         <section className="cheat-tool-card">

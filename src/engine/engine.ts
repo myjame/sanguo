@@ -13,12 +13,12 @@ import {
 } from '../data/historical-events';
 import {
   ACTIONS_PER_TURN, BUILDING_COSTS, CHEAT_INCREMENT_LIMIT, CHEAT_STOCK_LIMIT, CITY_SPECIALTIES, COALITION_CRUSADE_COST, DEBATE_CARDS,
-  DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
+  DECREE_COOLDOWN_TURNS, DECREE_DEFS, DECREE_GOLD_COST, DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
   IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, PATROL_COST, PERSUADE_PRISONER_COST,
   REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
   TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, TROOP_RECRUIT_COST, UNIT_FORMATIONS,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
-  type CommandResult, type DebateCard, type DuelStance, type FactionState, type GameCommand, type GameDifficulty,
+  type CommandResult, type DebateCard, type DecreeKind, type DuelStance, type FactionState, type GameCommand, type GameDifficulty,
   type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type ImperialRank, type Order,
   type PendingHistoricalEvent, type StratagemKind, type UnitFormation,
 } from './types';
@@ -1424,6 +1424,18 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       addLog(state, `秘籍工具：天降绝代神将「${heroName}」（四维全 100 · 三神技）投效麾下！`, 'event');
       return undefined;
     }
+    case 'free-decree': {
+      delete state.lastDecreeTurn;
+      if (command.decree) {
+        return issueImperialDecree(state, command.decree, state.playerFaction, true);
+      }
+      for (const kind of ['tuntian', 'jianbi', 'anmin', 'dayue'] as const) {
+        const err = issueImperialDecree(state, kind, state.playerFaction, true);
+        if (err) return err;
+      }
+      addLog(state, '秘籍工具：连降四道天子诏令，全境屯田坚壁、大阅安民并举！', 'event');
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -2407,6 +2419,69 @@ function deployCustomGeneral(state: GameState, general: CustomGeneralDefinition,
   addLog(state, `自建名将「${cloneDef.name}」怀策入仕，正式效命${factionName(factionId)}！`, 'event');
   return undefined;
 }
+function upsertDecreeEffect(state: GameState, effect: CampaignEffect) {
+  const existing = (state.campaignEffects ?? []).filter((item) => item.sourceEventId !== effect.sourceEventId);
+  while (existing.length >= 64) existing.shift();
+  existing.push(effect);
+  state.campaignEffects = existing;
+}
+function issueImperialDecree(state: GameState, decree: DecreeKind, factionId: FactionId, free: boolean) {
+  if (typeof decree !== 'string' || !Object.hasOwn(DECREE_DEFS, decree)) return '无法识别该朝堂诏令。';
+  const actor = state.factions[factionId];
+  const owned = ownedCities(state, factionId);
+  if (!actor?.active || owned.length === 0) return '当前已无城池可施国策诏令。';
+  if (!free) {
+    if (state.lastDecreeTurn !== undefined && state.turn - state.lastDecreeTurn < DECREE_COOLDOWN_TURNS) {
+      const waitTurns = DECREE_COOLDOWN_TURNS - (state.turn - state.lastDecreeTurn);
+      return `朝堂政令尚须休整 ${waitTurns} 季方可再颁新诏。`;
+    }
+    if (!canAfford(actor, DECREE_GOLD_COST)) return `金钱不足，颁布朝堂诏令需 ${DECREE_GOLD_COST} 金。`;
+    actor.gold -= DECREE_GOLD_COST;
+    state.lastDecreeTurn = state.turn;
+  }
+  const ownedIds = owned.map((city) => city.id);
+  const effectId = `decree-${decree}-${state.turn}-${state.rngSeed}`;
+  if (decree === 'tuntian') {
+    for (const city of owned) city.prosperity = clamp(city.prosperity + 3, 10, 100);
+    upsertDecreeEffect(state, {
+      id: effectId, sourceEventId: 'decree-tuntian', title: '屯田垦荒诏',
+      description: '军屯垦荒：每季额外增收 480 粮草。', factionId, remainingSeasons: 4, kind: 'food-income', amount: 480, cityIds: [],
+    });
+  } else if (decree === 'jianbi') {
+    for (const city of owned) city.morale = clamp(city.morale + 8, 0, 100);
+    upsertDecreeEffect(state, {
+      id: effectId, sourceEventId: 'decree-jianbi', title: '坚壁清野诏',
+      description: '全境坚壁清野：守城战力提升 22%。', factionId, remainingSeasons: 4, kind: 'defense-power', amount: 0.22, cityIds: ownedIds,
+    });
+  } else if (decree === 'anmin') {
+    for (const id of livingRoster(state, factionId)) {
+      state.generals[id].loyalty = clamp(state.generals[id].loyalty + 8);
+    }
+    upsertDecreeEffect(state, {
+      id: effectId, sourceEventId: 'decree-anmin', title: '招贤安民诏',
+      description: '安抚郡县百姓：全境民心每季额外 +5。', factionId, remainingSeasons: 4, kind: 'order-recovery', amount: 5, cityIds: ownedIds,
+    });
+  } else {
+    const targetCity = state.cities[state.selectedCityId]?.owner === factionId ? state.cities[state.selectedCityId] : owned[0];
+    targetCity.troops = safeIncrease(targetCity.troops, 1200);
+    targetCity.morale = 100;
+    targetCity.siege = 0;
+  }
+  if (!free || decree) {
+    addLog(state, `${factionName(factionId)}颁布「${DECREE_DEFS[decree].name}」，朝野肃然奉行！`, 'event');
+  }
+  return undefined;
+}
+export function getChiefStrategist(state: GameState) {
+  let best: { def: GeneralDefinition; strategy: number } | undefined;
+  for (const id of livingRoster(state, state.playerFaction)) {
+    const def = GENERAL_BY_ID[id];
+    if (!def) continue;
+    const { strategy } = getEffectiveGeneralStats(state, def);
+    if (!best || strategy > best.strategy) best = { def, strategy };
+  }
+  return best;
+}
 function resolveHistoricalEvent(state: GameState, eventId: string, choice: HistoricalEventChoice, cityId?: string) {
   const event = state.pendingEvent;
   if (!event || typeof event.id !== 'string' || !Array.isArray(event.choices)) return '当前没有待处理的史事抉择。';
@@ -2784,6 +2859,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'SWORN_BROTHERHOOD': return formSwornBrotherhood(state, command.generalId, command.partnerId, faction);
     case 'PROMOTE_RANK': return promoteImperialRank(state, faction);
     case 'DEPLOY_CUSTOM_GENERAL': return deployCustomGeneral(state, command.general, faction);
+    case 'ISSUE_DECREE': return issueImperialDecree(state, command.decree, faction, false);
     case 'END_TURN': return endTurn(state);
     default: return '当前阶段不能执行这项操作。';
   }

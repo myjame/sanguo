@@ -14,7 +14,7 @@ import {
 import { Frame } from './ModalFrame';
 import { AttackPreviewPanel } from './AttackPreviewPanel';
 
-export type ModalKind = 'cities' | 'attack' | 'move' | 'stratagem' | 'recruit' | 'build' | 'diplomacy' | 'technology' | 'generals' | 'chronicle' | 'challenges' | 'custom-heroes' | 'saves' | 'settings' | null;
+export type ModalKind = 'cities' | 'attack' | 'move' | 'stratagem' | 'recruit' | 'build' | 'diplomacy' | 'technology' | 'generals' | 'chronicle' | 'challenges' | 'custom-heroes' | 'court' | 'saves' | 'settings' | null;
 type Dispatch = (command: GameCommand) => boolean;
 interface BaseModalProps { state: GameState; close: () => void; dispatch: Dispatch }
 const BUILDING_GLYPHS: Record<CityBuilding, string> = {

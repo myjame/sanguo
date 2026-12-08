@@ -2987,4 +2987,29 @@ describe('strategy engine', () => {
     expect(demoralized.state.battle?.defender.morale).toBe(15);
     expect(demoralized.state.battle?.defender.skillCooldown).toBe(38);
   });
+
+  it('supports v2.3.0 sovereign decrees, cooldown enforcement, free-decree cheat, and save roundtrip', () => {
+    const base = createGameState('three-kingdoms-214', 'shu-han', 2302);
+    base.factions['shu-han'].gold = 1000;
+    const prosBefore = base.cities.chengdu.prosperity;
+
+    const issued = executeCommand(base, { type: 'ISSUE_DECREE', decree: 'tuntian' });
+    expect(issued.error).toBeUndefined();
+    expect(issued.state.factions['shu-han'].gold).toBe(740);
+    expect(issued.state.factions['shu-han'].actionPoints).toBe(base.factions['shu-han'].actionPoints);
+    expect(issued.state.lastDecreeTurn).toBe(1);
+    expect(issued.state.cities.chengdu.prosperity).toBe(Math.min(100, prosBefore + 3));
+    expect(issued.state.campaignEffects?.some((e) => e.sourceEventId === 'decree-tuntian')).toBe(true);
+    expect(parseImportedSave(exportSave(issued.state))).toEqual(issued.state);
+
+    const blockedCooldown = executeCommand(issued.state, { type: 'ISSUE_DECREE', decree: 'jianbi' });
+    expect(blockedCooldown.error).toContain('方可再颁新诏');
+
+    const cheated = executeCommand(issued.state, { type: 'CHEAT', effect: 'free-decree' });
+    expect(cheated.error).toBeUndefined();
+    expect(cheated.state.cheatUsed).toBe(true);
+    expect(cheated.state.campaignEffects?.some((e) => e.sourceEventId === 'decree-jianbi')).toBe(true);
+    expect(cheated.state.campaignEffects?.some((e) => e.sourceEventId === 'decree-anmin')).toBe(true);
+    expect(parseImportedSave(exportSave(cheated.state))).toEqual(cheated.state);
+  });
 });

@@ -12,6 +12,7 @@ export type DebateCard = 'logic' | 'passion' | 'interest';
 export type CityBuilding = 'farm' | 'market' | 'barracks' | 'wall' | 'academy';
 export type CitySpecialty = 'granary' | 'mint' | 'armory' | 'citadel' | 'academy_hall';
 export type ImperialRank = 'prefect' | 'governor' | 'general' | 'duke' | 'prince' | 'emperor';
+export type DecreeKind = 'tuntian' | 'jianbi' | 'anmin' | 'dayue';
 export type GeneralStatKey = 'warfare' | 'strategy' | 'governance' | 'charisma';
 export type SiegePressure = 0 | 1 | 2 | 3;
 export type Treaty = 'alliance' | 'ceasefire';
@@ -160,6 +161,8 @@ export interface GameState {
   challengeGoal?: { title: string; maxTurns: number; startTurn: number };
   /** Player-authored SAN11 PUK custom heroes active in this campaign. */
   customGenerals?: CustomGeneralDefinition[];
+  /** Last turn an imperial decree was issued (4-turn cooldown). */
+  lastDecreeTurn?: number;
 }
 export type GameCommand =
   | { type: 'HISTORICAL_EVENT_CHOICE'; eventId: string; choice: HistoricalEventChoice; cityId?: string }
@@ -183,7 +186,9 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'toggle-eternal' }
   | { type: 'CHEAT'; effect: 'swear-top-generals' }
   | { type: 'CHEAT'; effect: 'spawn-custom-god'; name?: string }
+  | { type: 'CHEAT'; effect: 'free-decree'; decree?: DecreeKind }
   | { type: 'DEPLOY_CUSTOM_GENERAL'; general: CustomGeneralDefinition }
+  | { type: 'ISSUE_DECREE'; decree: DecreeKind }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
   | { type: 'TRAIN_TROOPS'; cityId: string }
   | { type: 'TRADE_SUPPLIES'; action: 'buy-food' | 'sell-food'; amount: number }
@@ -307,4 +312,12 @@ export const IMPERIAL_RANKS: Record<ImperialRank, { name: string; minCities: num
   duke: { name: '国公', minCities: 10, minRenown: 650, maxActions: 3, goldBonus: 180 },
   prince: { name: '诸侯王', minCities: 16, minRenown: 1000, maxActions: 3, goldBonus: 260 },
   emperor: { name: '九五至尊', minCities: 24, minRenown: 1500, maxActions: 3, goldBonus: 360 },
+};
+export const DECREE_GOLD_COST = 260;
+export const DECREE_COOLDOWN_TURNS = 4;
+export const DECREE_DEFS: Record<DecreeKind, { name: string; seal: string; summary: string }> = {
+  tuntian: { name: '屯田垦荒诏', seal: '屯', summary: '全境城池繁荣 +3%，并附 4 季每季 +480 粮草屯田增益。' },
+  jianbi: { name: '坚壁清野诏', seal: '壁', summary: '全境城池士气 +8，并附 4 季守城战力 +22% 防御增益。' },
+  anmin: { name: '招贤安民诏', seal: '安', summary: '麾下在阵武将忠诚 +8，并附 4 季全境民心每季额外 +5 恢复。' },
+  dayue: { name: '大阅募勇诏', seal: '阅', summary: '所选主城立即补充 1,200 精兵、军心升至 100 并解除围城压力。' },
 };

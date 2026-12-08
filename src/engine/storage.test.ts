@@ -843,4 +843,16 @@ describe('versioned local saves', () => {
     unknownOfficer.battle!.attacker.lieutenantId = 'non-existent-general';
     expect(validateSave(unknownOfficer)).toBe(false);
   });
+
+  it('validates v2.3.0 lastDecreeTurn field contracts', () => {
+    const state = makeSave();
+    state.turn = 3;
+    state.lastDecreeTurn = 2;
+    expect(validateSave(state)).toBe(true);
+    expect(parseImportedSave(exportSave(state))).toEqual(state);
+
+    const invalidFuture = structuredClone(state);
+    invalidFuture.lastDecreeTurn = 5;
+    expect(validateSave(invalidFuture)).toBe(false);
+  });
 });

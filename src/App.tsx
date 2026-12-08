@@ -355,6 +355,7 @@ export default function App() {
       if (campaignRequest.current !== requestId) return;
       const saved = await loadGame('slot-1');
       if (campaignRequest.current !== requestId) return;
+      if (saved) registerRuntimeCustomGenerals(saved.customGenerals);
       if (!saved) {
         setToast('手动存档 1 尚无记录，请先按 F5 快速存档。');
         return;
@@ -394,7 +395,7 @@ export default function App() {
     window.__SANGUO_CHEAT__ = {
       help: () => [
         'open()', 'state()', 'undo()', 'quickSave()', 'gold(amount)', 'food(amount)', 'troops(amount, cityId)', 'renown(amount)', 'ap()',
-        'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'swear()', 'spawnHero(name)', 'pacify()', 'capture(cityId)',
+        'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'swear()', 'spawnHero(name)', 'decree(kind)', 'pacify()', 'capture(cityId)',
         'battleMorale()', 'battleReinforce()', 'battleDemoralize()', 'battleWin()', 'win()', 'eternal()',
         'challengeCode(title, maxTurns)', 'victorySeal()', 'shareCode()',
       ],
@@ -432,6 +433,7 @@ export default function App() {
       promote: () => dispatch({ type: 'PROMOTE_RANK' }),
       swear: () => dispatch({ type: 'CHEAT', effect: 'swear-top-generals' }),
       spawnHero: (name) => dispatch({ type: 'CHEAT', effect: 'spawn-custom-god', ...(name ? { name } : {}) }),
+      decree: (kind) => dispatch({ type: 'CHEAT', effect: 'free-decree', ...(kind ? { decree: kind } : {}) }),
       pacify: () => dispatch({ type: 'CHEAT', effect: 'pacify-all' }),
       capture: (cityId) => {
         const current = gameRef.current;
