@@ -420,7 +420,7 @@ export default function App() {
     window.__SANGUO_CHEAT__ = {
       help: () => [
         'open()', 'state()', 'undo()', 'quickSave()', 'gold(amount)', 'food(amount)', 'troops(amount, cityId)', 'renown(amount)', 'ap()',
-        'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'swear()', 'spawnHero(name)', 'decree(kind)', 'scout()', 'tax(policy)', 'relief()', 'muster()', 'conscript()', 'pacify()', 'capture(cityId)',
+        'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'swear()', 'spawnHero(name)', 'decree(kind)', 'scout()', 'tax(policy)', 'relief()', 'muster()', 'conscript()', 'feast()', 'pacify()', 'capture(cityId)',
         'battleMorale()', 'battleReinforce()', 'battleDemoralize()', 'battleWin()', 'win()', 'eternal()', 'unlockAchievements()',
         'challengeCode(title, maxTurns)', 'victorySeal()', 'shareCode()',
       ],
@@ -464,6 +464,7 @@ export default function App() {
       relief: () => dispatch({ type: 'CHEAT', effect: 'relieve-all' }),
       muster: () => dispatch({ type: 'CHEAT', effect: 'muster-all' }),
       conscript: () => dispatch({ type: 'CHEAT', effect: 'conscript-fill' }),
+      feast: () => dispatch({ type: 'CHEAT', effect: 'feast-all' }),
       pacify: () => dispatch({ type: 'CHEAT', effect: 'pacify-all' }),
       capture: (cityId) => {
         const current = gameRef.current;

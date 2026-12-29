@@ -16,7 +16,7 @@ import {
   DECREE_COOLDOWN_TURNS, DECREE_DEFS, DECREE_GOLD_COST, DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
   IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_DEFENSE_BONUS, MUSTER_DURATION, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, PERSUADE_PRISONER_COST,
   REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
-  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
+  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, FEAST_COST, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
   type CommandResult, type DebateCard, type DecreeKind, type DuelStance, type FactionState, type GameCommand, type GameDifficulty,
   type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type ImperialRank, type Order,
@@ -1545,6 +1545,13 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       addLog(state, `秘籍工具：强征令下，己方城池共增兵 ${added.toLocaleString()} 人，军心民心不变。`, 'event');
       return undefined;
     }
+    case 'feast-all': {
+      const cities = Object.values(state.cities).filter((city) => city.owner === state.playerFaction && city.troops > 0 && city.morale < 100);
+      if (!cities.length) return '己方有兵城池的军心已满。';
+      for (const city of cities) city.morale = 100;
+      addLog(state, '秘籍工具：遍设酒宴，己方有兵城池军心均升至 100。', 'event');
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -1589,6 +1596,23 @@ function trainTroops(state: GameState, cityId: string, factionId: FactionId) {
   const gain = clamp(Math.round(12 + warfare / 16 + actor.technology.warfare * 2), 12, 20);
   city.morale = clamp(city.morale + gain);
   addLog(state, `${CITY_BY_ID[cityId].name}大阅练兵，全军士气升至 ${Math.round(city.morale)}。`, 'economy');
+  return undefined;
+}
+function feastCity(state: GameState, cityId: string, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能在己方城池犒军。';
+  if (city.troops < FEAST_COST.minTroops) return `驻军不足 ${FEAST_COST.minTroops} 人，无需犒军。`;
+  if (city.morale >= 100) return '该城军心已达上限。';
+  if (actor.gold < FEAST_COST.gold || actor.food < FEAST_COST.food) {
+    return `资源不足：犒赏三军需 ${FEAST_COST.gold} 金、${FEAST_COST.food} 粮。`;
+  }
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= FEAST_COST.gold;
+  actor.food -= FEAST_COST.food;
+  city.morale = clamp(city.morale + FEAST_COST.moraleGain);
+  addLog(state, `${CITY_BY_ID[cityId].name}犒赏三军，军心升至 ${Math.round(city.morale)}。`, 'economy');
   return undefined;
 }
 function scoutCity(state: GameState, fromId: string, targetId: string, factionId: FactionId) {
@@ -3031,6 +3055,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'RAISE_TROOPS': return raiseTroops(state, faction, command.cityId, command.amount);
     case 'CONSCRIPT_CITY': return conscriptCity(state, faction, command.cityId);
     case 'TRAIN_TROOPS': return trainTroops(state, command.cityId, faction);
+    case 'FEAST_CITY': return feastCity(state, command.cityId, faction);
     case 'TRADE_SUPPLIES': return tradeSupplies(state, command.action, command.amount, faction);
     case 'DEVELOP_CITY': return doDevelop(state, command.cityId, command.building, faction);
     case 'ABSORB_CITY_FACILITY': return absorbCityFacility(state, command.cityId, command.specialty, faction);
