@@ -458,6 +458,10 @@ export function CheatModal({ state, close, dispatch, onAchievementsChange }: Che
               className="button button-ghost"
               onClick={() => apply({ type: 'CHEAT', effect: 'mint-coin' }, '已开炉铸钱，不耗军令。')}
             >开炉铸钱</button>
+            <button
+              className="button button-ghost"
+              onClick={() => apply({ type: 'CHEAT', effect: 'buy-oxen' }, '已买牛耕田，未满城池繁荣各升 3。')}
+            >买牛耕田</button>
           </div>
         </section>
         <section className="cheat-tool-card">
