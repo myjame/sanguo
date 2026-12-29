@@ -7,7 +7,7 @@ import {
 } from '../engine/engine';
 import type { SaveMetadata, SaveSlot } from '../engine/storage';
 import {
-  BUILDING_COSTS, CITY_SPECIALTIES, CONSCRIPT_COST, DRILL_COST, REST_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
+  BUILDING_COSTS, CITY_SPECIALTIES, CONSCRIPT_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
   type CityBuilding, type GameCommand, type GameState,
 } from '../engine/types';
 import type { Settings, SettingsSetter } from '../app-types';
@@ -470,6 +470,17 @@ export const GameScreen = memo(function GameScreen({
               >
                 <span>休</span><b>休整</b>
                 <small>{city.morale >= 100 ? '军心已满' : `${REST_COST.food} 粮 · 军心 +${REST_COST.moraleGain}`}</small>
+              </button>
+              <button
+                type="button"
+                className="city-action"
+                disabled={!actionEnabled || city.troops < FORAGE_MIN_TROOPS || city.morale - FORAGE_MORALE_DROP < FORAGE_MIN_MORALE}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`在${cityDef.name}就地征粮`}
+                onClick={() => dispatch({ type: 'FORAGE_CITY', cityId: city.id })}
+              >
+                <span>粮</span><b>就地征粮</b>
+                <small>{city.morale - FORAGE_MORALE_DROP < FORAGE_MIN_MORALE ? '军心过低' : `${SEASONS[state.season]}季 +${FORAGE_YIELD[state.season]} 粮 · 军心 −${FORAGE_MORALE_DROP}`}</small>
               </button>
               <button
                 className="city-action"

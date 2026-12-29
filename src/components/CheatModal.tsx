@@ -402,6 +402,10 @@ export function CheatModal({ state, close, dispatch, onAchievementsChange }: Che
               className="button button-ghost"
               onClick={() => apply({ type: 'CHEAT', effect: 'rest-all' }, '已全军休整，达标驻军军心各升 6。')}
             >全军休整</button>
+            <button
+              className="button button-ghost"
+              onClick={() => apply({ type: 'CHEAT', effect: 'forage-all' }, '已就地征粮，军心不低于 30。')}
+            >就地征粮</button>
           </div>
         </section>
         <section className="cheat-tool-card">

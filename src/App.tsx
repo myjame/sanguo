@@ -420,7 +420,7 @@ export default function App() {
     window.__SANGUO_CHEAT__ = {
       help: () => [
         'open()', 'state()', 'undo()', 'quickSave()', 'gold(amount)', 'food(amount)', 'troops(amount, cityId)', 'renown(amount)', 'ap()',
-        'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'swear()', 'spawnHero(name)', 'decree(kind)', 'scout()', 'tax(policy)', 'relief()', 'muster()', 'conscript()', 'feast()', 'granary()', 'comfort()', 'drill()', 'rest()', 'pacify()', 'capture(cityId)',
+        'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'swear()', 'spawnHero(name)', 'decree(kind)', 'scout()', 'tax(policy)', 'relief()', 'muster()', 'conscript()', 'feast()', 'granary()', 'comfort()', 'drill()', 'rest()', 'forage()', 'pacify()', 'capture(cityId)',
         'battleMorale()', 'battleReinforce()', 'battleDemoralize()', 'battleWin()', 'win()', 'eternal()', 'unlockAchievements()',
         'challengeCode(title, maxTurns)', 'victorySeal()', 'shareCode()',
       ],
@@ -469,6 +469,7 @@ export default function App() {
       comfort: () => dispatch({ type: 'CHEAT', effect: 'comfort-all' }),
       drill: () => dispatch({ type: 'CHEAT', effect: 'drill-all' }),
       rest: () => dispatch({ type: 'CHEAT', effect: 'rest-all' }),
+      forage: () => dispatch({ type: 'CHEAT', effect: 'forage-all' }),
       pacify: () => dispatch({ type: 'CHEAT', effect: 'pacify-all' }),
       capture: (cityId) => {
         const current = gameRef.current;

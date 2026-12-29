@@ -16,7 +16,7 @@ import {
   DECREE_COOLDOWN_TURNS, DECREE_DEFS, DECREE_GOLD_COST, DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
   IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_DEFENSE_BONUS, MUSTER_DURATION, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, PERSUADE_PRISONER_COST,
   REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
-  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, DRILL_COST, REST_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
+  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
   type CommandResult, type DebateCard, type DecreeKind, type DuelStance, type FactionState, type GameCommand, type GameDifficulty,
   type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type ImperialRank, type Order,
@@ -1587,6 +1587,21 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       addLog(state, '秘籍工具：全军休整，达标驻军军心各升 6。', 'event');
       return undefined;
     }
+    case 'forage-all': {
+      const cities = Object.values(state.cities).filter((city) => city.owner === state.playerFaction && city.troops >= FORAGE_MIN_TROOPS);
+      if (!cities.length) return '没有可以就地征粮的驻军。';
+      let gained = 0;
+      for (const city of cities) {
+        const yieldFood = FORAGE_YIELD[state.season];
+        if (MAX_SAFE_GAME_VALUE - state.factions[state.playerFaction].food < yieldFood) break;
+        state.factions[state.playerFaction].food += yieldFood;
+        city.morale = clamp(city.morale - FORAGE_MORALE_DROP, FORAGE_MIN_MORALE, 100);
+        gained += yieldFood;
+      }
+      if (!gained) return '国库粮草已达安全上限。';
+      addLog(state, `秘籍工具：就地征粮，共得 ${gained.toLocaleString()} 粮，军心不低于 ${FORAGE_MIN_MORALE}。`, 'event');
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -1659,6 +1674,22 @@ function restCity(state: GameState, cityId: string, factionId: FactionId) {
   actor.food -= REST_COST.food;
   city.morale = clamp(city.morale + REST_COST.moraleGain);
   addLog(state, `${CITY_BY_ID[cityId].name}休整，军心升至 ${Math.round(city.morale)}。`, 'economy');
+  return undefined;
+}
+function forageCity(state: GameState, cityId: string, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能在己方城池征粮。';
+  if (city.troops < FORAGE_MIN_TROOPS) return `驻军不足 ${FORAGE_MIN_TROOPS} 人，无法就地征粮。`;
+  if (city.morale - FORAGE_MORALE_DROP < FORAGE_MIN_MORALE) return '军心过低，再征粮会涣散。';
+  const yieldFood = FORAGE_YIELD[state.season];
+  if (MAX_SAFE_GAME_VALUE - actor.food < yieldFood) return '国库粮草已达安全上限。';
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.food += yieldFood;
+  city.morale = clamp(city.morale - FORAGE_MORALE_DROP);
+  const seasonName = ['春', '夏', '秋', '冬'][state.season];
+  addLog(state, `${CITY_BY_ID[cityId].name}${seasonName}季就地征粮 ${yieldFood}，军心降至 ${Math.round(city.morale)}。`, 'economy');
   return undefined;
 }
 function feastCity(state: GameState, cityId: string, factionId: FactionId) {
@@ -3186,6 +3217,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'TRAIN_TROOPS': return trainTroops(state, command.cityId, faction);
     case 'DRILL_CITY': return drillCity(state, command.cityId, faction);
     case 'REST_CITY': return restCity(state, command.cityId, faction);
+    case 'FORAGE_CITY': return forageCity(state, command.cityId, faction);
     case 'FEAST_CITY': return feastCity(state, command.cityId, faction);
     case 'TRIAGE_CITY': return triageCity(state, command.cityId, faction);
     case 'STOCK_GRANARY': return stockGranary(state, command.cityId, faction);
