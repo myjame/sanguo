@@ -225,6 +225,7 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'tribute' }
   | { type: 'CHEAT'; effect: 'buy-mounts' }
   | { type: 'CHEAT'; effect: 'harass-borders' }
+  | { type: 'CHEAT'; effect: 'dredge-all' }
   | { type: 'DEPLOY_CUSTOM_GENERAL'; general: CustomGeneralDefinition }
   | { type: 'ISSUE_DECREE'; decree: DecreeKind }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
@@ -271,6 +272,7 @@ export type GameCommand =
   | { type: 'PRESENT_TRIBUTE' }
   | { type: 'BUY_MOUNTS'; cityId: string }
   | { type: 'HARASS_BORDER'; cityId: string }
+  | { type: 'DREDGE_CITY'; cityId: string }
   | { type: 'BATTLE_ORDER'; order: Order }
   | { type: 'BATTLE_SKILL' }
   | { type: 'BATTLE_DUEL'; stance?: DuelStance }
@@ -330,6 +332,7 @@ export const TRIBUTE_CHEAT_RENOWN = 300;
 export const MOUNT_COST = { gold: 100, troops: 200, moraleGain: 2 };
 export const MOUNT_CHEAT_TROOPS = 2_000;
 export const HARASS_COST = { gold: 80, moraleDrop: 6, orderDrop: 4, renown: 8, floor: 15 };
+export const DREDGE_COST = { gold: 220, prosperityGain: 3, orderGain: 2 };
 export const FEAST_COST = { gold: 40, food: 180, moraleGain: 14, minTroops: 300 };
 export const TRIAGE_COST = { gold: 40, food: 100, moraleGain: 12, orderGain: 2, maxMorale: 90, minTroops: 200 };
 export const GRANARY_DEPOSIT = 500;

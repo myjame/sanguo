@@ -430,6 +430,10 @@ export function CheatModal({ state, close, dispatch, onAchievementsChange }: Che
               className="button button-ghost"
               onClick={() => apply({ type: 'CHEAT', effect: 'harass-borders' }, '已袭扰邻境敌军，不耗金钱。')}
             >袭扰邻境</button>
+            <button
+              className="button button-ghost"
+              onClick={() => apply({ type: 'CHEAT', effect: 'dredge-all' }, '已疏浚江河城，繁荣各升 3。')}
+            >疏浚河渠</button>
           </div>
         </section>
         <section className="cheat-tool-card">
