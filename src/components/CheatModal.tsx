@@ -482,6 +482,10 @@ export function CheatModal({ state, close, dispatch, onAchievementsChange }: Che
               className="button button-ghost"
               onClick={() => apply({ type: 'CHEAT', effect: 'sell-grain' }, '已开市粜粮，不耗粮草。')}
             >开市粜粮</button>
+            <button
+              className="button button-ghost"
+              onClick={() => apply({ type: 'CHEAT', effect: 'drill-archery' }, '已全军习射，不耗钱粮。')}
+            >全军习射</button>
           </div>
         </section>
         <section className="cheat-tool-card">
