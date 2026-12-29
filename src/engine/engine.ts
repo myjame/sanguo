@@ -16,7 +16,7 @@ import {
   DECREE_COOLDOWN_TURNS, DECREE_DEFS, DECREE_GOLD_COST, DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
   IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_DEFENSE_BONUS, MUSTER_DURATION, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, PERSUADE_PRISONER_COST,
   REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
-  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, FEAST_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
+  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
   type CommandResult, type DebateCard, type DecreeKind, type DuelStance, type FactionState, type GameCommand, type GameDifficulty,
   type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type ImperialRank, type Order,
@@ -1561,6 +1561,18 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       addLog(state, `秘籍工具：各城义仓满储 ${GRANARY_CAP.toLocaleString()} 粮。`, 'event');
       return undefined;
     }
+    case 'comfort-all': {
+      const cities = Object.values(state.cities).filter((city) => city.owner === state.playerFaction && city.troops > 0 && (city.morale < 100 || city.order < 100));
+      if (!cities.length) return '己方有兵城池的军心与民心已满。';
+      for (const city of cities) {
+        if (city.troops > 0) {
+          city.morale = 100;
+          city.order = 100;
+        }
+      }
+      addLog(state, '秘籍工具：抚恤全军，己方有兵城池军心与民心均升至 100。', 'event');
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -1622,6 +1634,24 @@ function feastCity(state: GameState, cityId: string, factionId: FactionId) {
   actor.food -= FEAST_COST.food;
   city.morale = clamp(city.morale + FEAST_COST.moraleGain);
   addLog(state, `${CITY_BY_ID[cityId].name}犒赏三军，军心升至 ${Math.round(city.morale)}。`, 'economy');
+  return undefined;
+}
+function triageCity(state: GameState, cityId: string, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能抚恤己方城池。';
+  if (city.troops < TRIAGE_COST.minTroops) return `驻军不足 ${TRIAGE_COST.minTroops} 人，没有伤兵可抚。`;
+  if (city.morale >= TRIAGE_COST.maxMorale) return '军心尚可，不必抚恤。';
+  if (actor.gold < TRIAGE_COST.gold || actor.food < TRIAGE_COST.food) {
+    return `资源不足：抚恤伤兵需 ${TRIAGE_COST.gold} 金、${TRIAGE_COST.food} 粮。`;
+  }
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= TRIAGE_COST.gold;
+  actor.food -= TRIAGE_COST.food;
+  city.morale = clamp(city.morale + TRIAGE_COST.moraleGain);
+  city.order = clamp(city.order + TRIAGE_COST.orderGain);
+  addLog(state, `${CITY_BY_ID[cityId].name}抚恤伤兵，军心升至 ${Math.round(city.morale)}，民心升至 ${Math.round(city.order)}。`, 'economy');
   return undefined;
 }
 function stockGranary(state: GameState, cityId: string, factionId: FactionId) {
@@ -3113,6 +3143,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'CONSCRIPT_CITY': return conscriptCity(state, faction, command.cityId);
     case 'TRAIN_TROOPS': return trainTroops(state, command.cityId, faction);
     case 'FEAST_CITY': return feastCity(state, command.cityId, faction);
+    case 'TRIAGE_CITY': return triageCity(state, command.cityId, faction);
     case 'STOCK_GRANARY': return stockGranary(state, command.cityId, faction);
     case 'WITHDRAW_GRANARY': return withdrawGranary(state, command.cityId, faction);
     case 'TRADE_SUPPLIES': return tradeSupplies(state, command.action, command.amount, faction);

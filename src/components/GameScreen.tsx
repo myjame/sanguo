@@ -7,7 +7,7 @@ import {
 } from '../engine/engine';
 import type { SaveMetadata, SaveSlot } from '../engine/storage';
 import {
-  BUILDING_COSTS, CITY_SPECIALTIES, CONSCRIPT_COST, FEAST_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
+  BUILDING_COSTS, CITY_SPECIALTIES, CONSCRIPT_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
   type CityBuilding, type GameCommand, type GameState,
 } from '../engine/types';
 import type { Settings, SettingsSetter } from '../app-types';
@@ -462,7 +462,7 @@ export const GameScreen = memo(function GameScreen({
             <div className="action-row">
               <button
                 type="button"
-                className="city-action city-action-wide"
+                className="city-action"
                 disabled={!actionEnabled || city.troops < FEAST_COST.minTroops || city.morale >= 100 || playerFaction.gold < FEAST_COST.gold || playerFaction.food < FEAST_COST.food}
                 aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
                 aria-label={`在${cityDef.name}犒赏三军`}
@@ -470,6 +470,17 @@ export const GameScreen = memo(function GameScreen({
               >
                 <span>犒</span><b>犒赏三军</b>
                 <small>{city.morale >= 100 ? '军心已满' : city.troops < FEAST_COST.minTroops ? `需驻军 ${FEAST_COST.minTroops}` : `${FEAST_COST.gold} 金 · ${FEAST_COST.food} 粮 · 军心 +${FEAST_COST.moraleGain}`}</small>
+              </button>
+              <button
+                type="button"
+                className="city-action"
+                disabled={!actionEnabled || city.troops < TRIAGE_COST.minTroops || city.morale >= TRIAGE_COST.maxMorale || playerFaction.gold < TRIAGE_COST.gold || playerFaction.food < TRIAGE_COST.food}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`在${cityDef.name}抚恤伤兵`}
+                onClick={() => dispatch({ type: 'TRIAGE_CITY', cityId: city.id })}
+              >
+                <span>恤</span><b>抚恤伤兵</b>
+                <small>{city.morale >= TRIAGE_COST.maxMorale ? '军心尚可' : `${TRIAGE_COST.gold} 金 · ${TRIAGE_COST.food} 粮 · 军心 +${TRIAGE_COST.moraleGain}`}</small>
               </button>
             </div>
             <div className="granary-row">

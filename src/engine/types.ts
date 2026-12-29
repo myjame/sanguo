@@ -215,12 +215,14 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'conscript-fill' }
   | { type: 'CHEAT'; effect: 'feast-all' }
   | { type: 'CHEAT'; effect: 'fill-granary' }
+  | { type: 'CHEAT'; effect: 'comfort-all' }
   | { type: 'DEPLOY_CUSTOM_GENERAL'; general: CustomGeneralDefinition }
   | { type: 'ISSUE_DECREE'; decree: DecreeKind }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
   | { type: 'CONSCRIPT_CITY'; cityId: string }
   | { type: 'TRAIN_TROOPS'; cityId: string }
   | { type: 'FEAST_CITY'; cityId: string }
+  | { type: 'TRIAGE_CITY'; cityId: string }
   | { type: 'STOCK_GRANARY'; cityId: string }
   | { type: 'WITHDRAW_GRANARY'; cityId: string }
   | { type: 'TRADE_SUPPLIES'; action: 'buy-food' | 'sell-food'; amount: number }
@@ -296,6 +298,7 @@ export const MUSTER_DEFENSE_BONUS = 0.12;
 export const MUSTER_DURATION = 2;
 export const TRAIN_TROOPS_COST = { gold: 60 };
 export const FEAST_COST = { gold: 40, food: 180, moraleGain: 14, minTroops: 300 };
+export const TRIAGE_COST = { gold: 40, food: 100, moraleGain: 12, orderGain: 2, maxMorale: 90, minTroops: 200 };
 export const GRANARY_DEPOSIT = 500;
 export const GRANARY_CAP = 3_000;
 export const GRANARY_RESERVE = 300;
