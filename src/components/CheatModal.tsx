@@ -490,6 +490,10 @@ export function CheatModal({ state, close, dispatch, onAchievementsChange }: Che
               className="button button-ghost"
               onClick={() => apply({ type: 'CHEAT', effect: 'courtesy-governors' }, '已礼遇太守，不耗金钱。')}
             >礼遇太守</button>
+            <button
+              className="button button-ghost"
+              onClick={() => apply({ type: 'CHEAT', effect: 'develop-cities' }, '已兴修里巷，不耗金钱。')}
+            >兴修里巷</button>
           </div>
         </section>
         <section className="cheat-tool-card">
