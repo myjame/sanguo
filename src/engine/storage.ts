@@ -24,7 +24,7 @@ const MAX_CAMPAIGN_EFFECTS = 64;
 const SAVE_STATE_KEYS = [
   'schemaVersion', 'scenarioId', 'scenarioName', 'playerFaction', 'difficulty', 'turn', 'year', 'season', 'phase', 'outcome',
   'cities', 'factions', 'generals', 'battle', 'selectedCityId', 'log', 'eventIndex', 'rngSeed', 'pendingEvent', 'campaignEffects', 'cheatUsed',
-  'eternalRoster', 'challengeGoal', 'customGenerals', 'lastDecreeTurn', 'scouts',
+  'eternalRoster', 'challengeGoal', 'customGenerals', 'lastDecreeTurn', 'scouts', 'musters',
 ];
 const CITY_STATE_KEYS = ['id', 'owner', 'troops', 'morale', 'fort', 'prosperity', 'order', 'development', 'governorId', 'buildings', 'siege', 'specialty'];
 const FACTION_STATE_KEYS = ['id', 'gold', 'food', 'actionPoints', 'roster', 'relations', 'treaties', 'technology', 'renown', 'active', 'unlockedTraits', 'treasury', 'imperialRank', 'taxPolicy'];
@@ -162,6 +162,19 @@ export function validateSave(value: unknown): value is GameState {
         || !isFactionId(scout.factionId)
         || !isSafeInteger(scout.untilTurn) || scout.untilTurn < 1 || scout.untilTurn > state.turn! + 12) return false;
       const key = `${scout.factionId}:${scout.cityId}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+    }
+  }
+  if (state.musters !== undefined) {
+    if (!Array.isArray(state.musters) || state.musters.length > CITIES.length) return false;
+    const seen = new Set<string>();
+    for (const muster of state.musters) {
+      if (!isRecord(muster) || !hasOnlyKeys(muster, ['cityId', 'factionId', 'untilTurn'])
+        || typeof muster.cityId !== 'string' || !CITY_IDS.has(muster.cityId)
+        || !isFactionId(muster.factionId)
+        || !isSafeInteger(muster.untilTurn) || muster.untilTurn < 1 || muster.untilTurn > state.turn! + 12) return false;
+      const key = `${muster.factionId}:${muster.cityId}`;
       if (seen.has(key)) return false;
       seen.add(key);
     }

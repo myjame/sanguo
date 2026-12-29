@@ -24,6 +24,12 @@ export interface ScoutReport {
   /** Inclusive strategic turn through which attacks on this city still gain the scout bonus. */
   untilTurn: number;
 }
+export interface MusterOrder {
+  cityId: string;
+  factionId: FactionId;
+  /** Inclusive strategic turn through which this city still gains the muster defense bonus. */
+  untilTurn: number;
+}
 
 export interface CityState {
   id: string;
@@ -174,6 +180,8 @@ export interface GameState {
   lastDecreeTurn?: number;
   /** Active scout reports. Omitted until the player sends scouts, so older saves stay valid. */
   scouts?: ScoutReport[];
+  /** Active city musters. Omitted until a city is placed on alert. */
+  musters?: MusterOrder[];
 }
 export type GameCommand =
   | { type: 'HISTORICAL_EVENT_CHOICE'; eventId: string; choice: HistoricalEventChoice; cityId?: string }
@@ -201,6 +209,7 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'scout-all' }
   | { type: 'CHEAT'; effect: 'set-tax'; policy: 'light' | 'standard' | 'heavy' }
   | { type: 'CHEAT'; effect: 'relieve-all' }
+  | { type: 'CHEAT'; effect: 'muster-all' }
   | { type: 'DEPLOY_CUSTOM_GENERAL'; general: CustomGeneralDefinition }
   | { type: 'ISSUE_DECREE'; decree: DecreeKind }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
@@ -210,6 +219,7 @@ export type GameCommand =
   | { type: 'ABSORB_CITY_FACILITY'; cityId: string; specialty: CitySpecialty }
   | { type: 'PATROL_CITY'; cityId: string }
   | { type: 'RELIEVE_CITY'; cityId: string }
+  | { type: 'MUSTER_CITY'; cityId: string }
   | { type: 'SCOUT_CITY'; fromId: string; targetId: string }
   | { type: 'SET_TAX'; policy: 'light' | 'standard' | 'heavy' }
   | { type: 'STRATAGEM'; fromId: string; targetId: string; kind: StratagemKind; commanderId: string }
@@ -269,6 +279,10 @@ export const MAX_CITY_RECRUITMENT_TROOPS = 120_000;
 export const GENERAL_RECRUIT_COST = { gold: 360, action: 1 };
 export const PATROL_COST = { gold: 100 };
 export const RELIEF_COST = { food: 400 };
+export const MUSTER_GOLD_COST = 120;
+export const MUSTER_DEFENSE_BONUS = 0.12;
+/** A muster covers the turn it is ordered and the next two turns. */
+export const MUSTER_DURATION = 2;
 export const TRAIN_TROOPS_COST = { gold: 60 };
 export const SCOUT_GOLD_COST = 80;
 export const SCOUT_ATTACK_BONUS = 0.08;

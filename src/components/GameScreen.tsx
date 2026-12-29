@@ -3,11 +3,11 @@ import { CITIES, CITY_BY_ID, CITY_LANDMARKS, FACTIONS, SCENARIOS, SEASONAL_POETI
 import {
   getAdjacentAttackTargets, getAvailableGeneralCount, getCityIncome, getCityOrderEfficiency,
   getFaction, getFactionEconomy, getFactionMaxActions, getGeneral, getNextImperialRank, getOwnedCities,
-  getRecruitTroopCost, getScenarioObjectiveProgress, getTroopTotal, getActiveScout, getScoutDepartureCity,
+  getRecruitTroopCost, getScenarioObjectiveProgress, getTroopTotal, getActiveScout, getScoutDepartureCity, getActiveMuster,
 } from '../engine/engine';
 import type { SaveMetadata, SaveSlot } from '../engine/storage';
 import {
-  BUILDING_COSTS, CITY_SPECIALTIES, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
+  BUILDING_COSTS, CITY_SPECIALTIES, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
   type CityBuilding, type GameCommand, type GameState,
 } from '../engine/types';
 import type { Settings, SettingsSetter } from '../app-types';
@@ -245,6 +245,7 @@ export const GameScreen = memo(function GameScreen({
   const scoutFromId = city.owner === state.playerFaction ? undefined : getScoutDepartureCity(state, city.id);
   const scoutFromName = scoutFromId ? CITY_BY_ID[scoutFromId].name : undefined;
   const canScout = state.phase === 'planning' && playerFaction.actionPoints > 0 && playerFaction.gold >= SCOUT_GOLD_COST && Boolean(scoutFromId) && !scoutReport;
+  const musterReport = city.owner === state.playerFaction ? getActiveMuster(state, state.playerFaction, city.id) : undefined;
   const recruitmentStatus = recruitAmount < 100
     ? remainingRecruitmentCapacity === 0
       ? `本城已达 ${MAX_CITY_RECRUITMENT_TROOPS.toLocaleString()} 人募兵上限。`
@@ -379,6 +380,9 @@ export const GameScreen = memo(function GameScreen({
           </div>}
           {city.owner === state.playerFaction ? <div className="city-actions">
             {!actionEnabled && <p className="city-action-status" id="city-action-status" role="status">{actionDisabledMessage}</p>}
+            {musterReport
+              ? <p className="scout-report" role="status">戒严在案：{cityDef.name}守城战力 +12%，至第 {musterReport.untilTurn} 回合。</p>
+              : <button type="button" className="city-action city-action-wide" disabled={!actionEnabled || playerFaction.gold < MUSTER_GOLD_COST} aria-label={`在${cityDef.name}戒严整备`} onClick={() => dispatch({ type: 'MUSTER_CITY', cityId: city.id })}><span>戒</span><b>戒严整备</b><small>{playerFaction.gold < MUSTER_GOLD_COST ? `需 ${MUSTER_GOLD_COST} 金` : `${MUSTER_GOLD_COST} 金 · 1 军令 · 三季守城 +12%`}</small></button>}
             <div className="action-row">
               <button className="city-action primary" disabled={!actionEnabled} aria-describedby={!actionEnabled ? 'city-action-status' : undefined} onClick={() => setModal('recruit')}>
                 <span>招</span><b>招募武将</b><small>{recruitGenerals} 人可寻</small>

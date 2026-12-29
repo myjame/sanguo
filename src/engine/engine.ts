@@ -14,7 +14,7 @@ import {
 import {
   ACTIONS_PER_TURN, BUILDING_COSTS, CHEAT_INCREMENT_LIMIT, CHEAT_STOCK_LIMIT, CITY_SPECIALTIES, COALITION_CRUSADE_COST, DEBATE_CARDS,
   DECREE_COOLDOWN_TURNS, DECREE_DEFS, DECREE_GOLD_COST, DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
-  IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, PATROL_COST, RELIEF_COST, PERSUADE_PRISONER_COST,
+  IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_DEFENSE_BONUS, MUSTER_DURATION, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, PERSUADE_PRISONER_COST,
   REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
   TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, TROOP_RECRUIT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
@@ -583,6 +583,14 @@ export function getScoutDepartureCity(state: Readonly<GameState>, targetId: stri
 function scoutAttackFactor(state: Readonly<GameState>, factionId: FactionId | null, cityId: string) {
   return getActiveScout(state, factionId, cityId) ? 1 + SCOUT_ATTACK_BONUS : 1;
 }
+export function getActiveMuster(state: Readonly<GameState>, factionId: FactionId | null, cityId: string) {
+  if (!factionId || !state.musters?.length) return undefined;
+  return state.musters.find((muster) => muster.cityId === cityId && muster.factionId === factionId && muster.untilTurn >= state.turn);
+}
+function musterDefenseFactor(state: Readonly<GameState>, isDefender: boolean, factionId: FactionId | null, cityId: string) {
+  if (!isDefender) return 1;
+  return getActiveMuster(state, factionId, cityId) ? 1 + MUSTER_DEFENSE_BONUS : 1;
+}
 function sidePower(state: Readonly<GameState>, battle: BattleState, side: BattleSide, isDefender: boolean) {
   const general = GENERAL_BY_ID[side.commanderId];
   const factionTech = side.faction ? state.factions[side.faction]?.technology.warfare ?? 0 : 0;
@@ -614,7 +622,8 @@ function sidePower(state: Readonly<GameState>, battle: BattleState, side: Battle
     : 0;
   const power = Math.max(0.2, (0.44 + warfare / 150 + strategy / 500 + factionTech * 0.055) * (side.morale / 100) * orderFactor(side.order, targetTerrain, isDefender, battle.isSiege) * terrainBoost * citadelDefense * formationPower * (1 + side.skillBoost) * traitPower * swornBonus * treasureBattleBonus * loyalty * injuryFactor * siegePressureBonus * (1 + campaignDefenseBonus));
   const scoutFactor = isDefender ? 1 : scoutAttackFactor(state, side.faction, battle.targetCityId);
-  return scoutFactor === 1 ? power : Math.max(0.2, power * scoutFactor);
+  const defenseFactor = musterDefenseFactor(state, isDefender, side.faction, battle.targetCityId);
+  return scoutFactor === 1 && defenseFactor === 1 ? power : Math.max(0.2, power * scoutFactor * defenseFactor);
 }
 type BattlePowerCalculator = (side: BattleSide) => number;
 function createBattlePowerCalculator(state: Readonly<GameState>, battle: BattleState, side: BattleSide, isDefender: boolean): BattlePowerCalculator {
@@ -666,6 +675,13 @@ function createBattlePowerCalculator(state: Readonly<GameState>, battle: BattleS
     orderPower.hold *= scoutFactor;
     orderPower.flank *= scoutFactor;
     orderPower.rally *= scoutFactor;
+  }
+  const defenseFactor = musterDefenseFactor(state, isDefender, side.faction, battle.targetCityId);
+  if (defenseFactor !== 1) {
+    orderPower.charge *= defenseFactor;
+    orderPower.hold *= defenseFactor;
+    orderPower.flank *= defenseFactor;
+    orderPower.rally *= defenseFactor;
   }
   return (currentSide) => Math.max(0.2, orderPower[currentSide.order] * (currentSide.morale / 100) * (1 + currentSide.skillBoost));
 }
@@ -1487,6 +1503,15 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       addLog(state, '秘籍工具：开仓遍赈，己方城池民心均升至 100。', 'event');
       return undefined;
     }
+    case 'muster-all': {
+      const reports = Object.values(state.cities)
+        .filter((city) => city.owner === state.playerFaction)
+        .map((city) => ({ cityId: city.id, factionId: state.playerFaction, untilTurn: state.turn + 7 }));
+      if (!reports.length) return '没有己方城池可以戒严。';
+      state.musters = reports;
+      addLog(state, '秘籍工具：全境戒严，八季内己方城池守城战力提高 12%。', 'event');
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -1670,6 +1695,20 @@ function relieveCity(state: GameState, cityId: string, factionId: FactionId) {
   city.order = clamp(city.order + orderGain);
   city.prosperity = clamp(city.prosperity + 1.2, 10, 100);
   addLog(state, `${CITY_BY_ID[cityId].name}开仓赈济，民心升至 ${Math.round(city.order)}。`, 'economy');
+  return undefined;
+}
+function musterCity(state: GameState, cityId: string, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  if (!city || city.owner !== factionId) return '只能在己方城池戒严。';
+  if (getActiveMuster(state, factionId, cityId)) return '此城戒严尚未解除。';
+  const actor = state.factions[factionId];
+  if (!canAfford(actor, MUSTER_GOLD_COST)) return `金钱不足，戒严整备需 ${MUSTER_GOLD_COST} 金。`;
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= MUSTER_GOLD_COST;
+  const untilTurn = state.turn + MUSTER_DURATION;
+  state.musters = [...(state.musters ?? []), { cityId, factionId, untilTurn }];
+  addLog(state, `${CITY_BY_ID[cityId].name}戒严整备，至第 ${untilTurn} 回合守城战力 +12%。`, 'battle');
   return undefined;
 }
 function executeStratagem(
@@ -2734,6 +2773,13 @@ function advanceCalendar(state: GameState, scenario: ScenarioDefinition) {
       else state.scouts = active;
     }
   }
+  if (state.musters?.length) {
+    const active = state.musters.filter((muster) => muster.untilTurn >= state.turn);
+    if (active.length !== state.musters.length) {
+      if (active.length === 0) delete state.musters;
+      else state.musters = active;
+    }
+  }
   if (previousSeason === 3 && state.eventIndex < scenario.historicalEvents.length) {
     const title = scenario.historicalEvents[state.eventIndex];
     state.pendingEvent = createHistoricalEvent(state, scenario, title);
@@ -2956,6 +3002,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'ABSORB_CITY_FACILITY': return absorbCityFacility(state, command.cityId, command.specialty, faction);
     case 'PATROL_CITY': return patrolCity(state, command.cityId, faction);
     case 'RELIEVE_CITY': return relieveCity(state, command.cityId, faction);
+    case 'MUSTER_CITY': return musterCity(state, command.cityId, faction);
     case 'SCOUT_CITY': return scoutCity(state, command.fromId, command.targetId, faction);
     case 'SET_TAX': return applyTaxPolicy(state, faction, command.policy, false);
     case 'STRATAGEM': return executeStratagem(state, command.fromId, command.targetId, command.kind, command.commanderId, faction);
