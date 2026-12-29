@@ -216,11 +216,13 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'feast-all' }
   | { type: 'CHEAT'; effect: 'fill-granary' }
   | { type: 'CHEAT'; effect: 'comfort-all' }
+  | { type: 'CHEAT'; effect: 'drill-all' }
   | { type: 'DEPLOY_CUSTOM_GENERAL'; general: CustomGeneralDefinition }
   | { type: 'ISSUE_DECREE'; decree: DecreeKind }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
   | { type: 'CONSCRIPT_CITY'; cityId: string }
   | { type: 'TRAIN_TROOPS'; cityId: string }
+  | { type: 'DRILL_CITY'; cityId: string }
   | { type: 'FEAST_CITY'; cityId: string }
   | { type: 'TRIAGE_CITY'; cityId: string }
   | { type: 'STOCK_GRANARY'; cityId: string }
@@ -297,6 +299,7 @@ export const MUSTER_DEFENSE_BONUS = 0.12;
 /** A muster covers the turn it is ordered and the next two turns. */
 export const MUSTER_DURATION = 2;
 export const TRAIN_TROOPS_COST = { gold: 60 };
+export const DRILL_COST = { food: 120, moraleGain: 8, minTroops: 300 };
 export const FEAST_COST = { gold: 40, food: 180, moraleGain: 14, minTroops: 300 };
 export const TRIAGE_COST = { gold: 40, food: 100, moraleGain: 12, orderGain: 2, maxMorale: 90, minTroops: 200 };
 export const GRANARY_DEPOSIT = 500;

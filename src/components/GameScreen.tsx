@@ -7,7 +7,7 @@ import {
 } from '../engine/engine';
 import type { SaveMetadata, SaveSlot } from '../engine/storage';
 import {
-  BUILDING_COSTS, CITY_SPECIALTIES, CONSCRIPT_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
+  BUILDING_COSTS, CITY_SPECIALTIES, CONSCRIPT_COST, DRILL_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
   type CityBuilding, type GameCommand, type GameState,
 } from '../engine/types';
 import type { Settings, SettingsSetter } from '../app-types';
@@ -448,6 +448,17 @@ export const GameScreen = memo(function GameScreen({
               >
                 <span>练</span><b>练兵整训</b>
                 <small>{city.morale >= 100 ? '军心士气已满' : `${TRAIN_TROOPS_COST.gold} 金 · 提升军心`}</small>
+              </button>
+              <button
+                type="button"
+                className="city-action"
+                disabled={!actionEnabled || city.troops < DRILL_COST.minTroops || city.morale >= 100 || playerFaction.food < DRILL_COST.food}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`在${cityDef.name}操练士卒`}
+                onClick={() => dispatch({ type: 'DRILL_CITY', cityId: city.id })}
+              >
+                <span>操</span><b>操练士卒</b>
+                <small>{city.morale >= 100 ? '军心已满' : city.troops < DRILL_COST.minTroops ? `需驻军 ${DRILL_COST.minTroops}` : `${DRILL_COST.food} 粮 · 军心 +${DRILL_COST.moraleGain}`}</small>
               </button>
               <button
                 className="city-action"

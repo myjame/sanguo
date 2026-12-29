@@ -35,6 +35,7 @@ export interface SanguoCheatBridge {
   feast: () => boolean;
   granary: () => boolean;
   comfort: () => boolean;
+  drill: () => boolean;
   pacify: () => boolean;
   capture: (cityId?: string) => boolean;
   battleMorale: () => boolean;
