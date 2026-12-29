@@ -41,6 +41,7 @@ export interface SanguoCheatBridge {
   repair: () => boolean;
   market: () => boolean;
   settle: () => boolean;
+  tribute: () => boolean;
   pacify: () => boolean;
   capture: (cityId?: string) => boolean;
   battleMorale: () => boolean;

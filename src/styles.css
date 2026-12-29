@@ -1676,6 +1676,7 @@ html.large-text .battle-cheat-bar button { font-size: max(12px, 1em); }
 
 /* v1.1.0: Legendary treasures, sworn brotherhood badges & imperial dignity rank */
 .promote-rank-btn { margin-left: 8px; min-height: 36px; white-space: nowrap; }
+.tribute-btn { margin-left: 8px; min-height: 44px; white-space: nowrap; }
 .treasure-panel { display: grid; gap: 12px; margin-top: 10px; }
 .treasure-search-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; border: 1px solid var(--line); padding: 10px; background: rgba(255,255,255,.025); }
 .treasure-search-btn { min-height: 44px; white-space: nowrap; }

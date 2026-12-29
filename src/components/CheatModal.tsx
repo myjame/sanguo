@@ -418,6 +418,10 @@ export function CheatModal({ state, close, dispatch, onAchievementsChange }: Che
               className="button button-ghost"
               onClick={() => apply({ type: 'CHEAT', effect: 'settle-all' }, '已安置流民，未满城池繁荣各升 4。')}
             >安置流民</button>
+            <button
+              className="button button-ghost"
+              onClick={() => apply({ type: 'CHEAT', effect: 'tribute' }, '已献捷请封，声望 +300。')}
+            >献捷请封</button>
           </div>
         </section>
         <section className="cheat-tool-card">
