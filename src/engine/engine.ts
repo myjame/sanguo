@@ -16,7 +16,7 @@ import {
   DECREE_COOLDOWN_TURNS, DECREE_DEFS, DECREE_GOLD_COST, DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
   IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_DEFENSE_BONUS, MUSTER_DURATION, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, PERSUADE_PRISONER_COST,
   REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
-  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_CHEAT_RENOWN, TRIBUTE_COST, MOUNT_CHEAT_TROOPS, MOUNT_COST, HARASS_COST, DREDGE_COST, LEVY_COST, DISBAND_COST, SURVEY_COST, GOVERN_COST, DAREDEVIL_CHEAT_TROOPS, DAREDEVIL_COST, MINT_COST, OXEN_COST, SALT_COST, FARM_COST, HERB_COST, BEACON_COST, GRAIN_SALE, ARCHERY_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
+  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_CHEAT_RENOWN, TRIBUTE_COST, MOUNT_CHEAT_TROOPS, MOUNT_COST, HARASS_COST, DREDGE_COST, LEVY_COST, DISBAND_COST, SURVEY_COST, GOVERN_COST, DAREDEVIL_CHEAT_TROOPS, DAREDEVIL_COST, MINT_COST, OXEN_COST, SALT_COST, FARM_COST, HERB_COST, BEACON_COST, GRAIN_SALE, ARCHERY_COST, COURTESY_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
   type CommandResult, type DebateCard, type DecreeKind, type DuelStance, type FactionState, type GameCommand, type GameDifficulty,
   type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type ImperialRank, type Order,
@@ -1830,6 +1830,21 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       addLog(state, '秘籍工具：全军习射，有兵城池军心各升 4。', 'event');
       return undefined;
     }
+    case 'courtesy-governors': {
+      const seen = new Set<string>();
+      let raised = 0;
+      for (const city of Object.values(state.cities)) {
+        if (city.owner !== state.playerFaction || !city.governorId || seen.has(city.governorId)) continue;
+        const person = state.generals[city.governorId];
+        if (!person?.alive || person.faction !== state.playerFaction || person.loyalty >= 100) continue;
+        person.loyalty = clamp(person.loyalty + COURTESY_COST.loyaltyGain);
+        seen.add(city.governorId);
+        raised += 1;
+      }
+      if (!raised) return '没有可以礼遇的太守。';
+      addLog(state, `秘籍工具：礼遇太守，${raised} 名在任太守忠诚各升 6。`, 'event');
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -2238,6 +2253,23 @@ function drillArchery(state: GameState, cityId: string, factionId: FactionId) {
   actor.food -= ARCHERY_COST.food;
   city.morale = clamp(city.morale + ARCHERY_COST.moraleGain);
   addLog(state, `${CITY_BY_ID[cityId].name}习射，军心升至 ${Math.round(city.morale)}。`, 'economy');
+  return undefined;
+}
+function courtesyGovernor(state: GameState, cityId: string, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能礼遇己方城池的太守。';
+  if (!city.governorId || !Object.hasOwn(state.generals, city.governorId)) return '该城没有太守，无从礼遇。';
+  const person = state.generals[city.governorId];
+  if (!person.alive || person.faction !== factionId) return '太守不在任上。';
+  if (person.loyalty >= 100) return '太守忠诚已满。';
+  if (actor.gold < COURTESY_COST.gold) return `金钱不足，礼遇太守需 ${COURTESY_COST.gold} 金。`;
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= COURTESY_COST.gold;
+  person.loyalty = clamp(person.loyalty + COURTESY_COST.loyaltyGain);
+  const name = GENERAL_BY_ID[city.governorId]?.name ?? '太守';
+  addLog(state, `${CITY_BY_ID[cityId].name}礼遇太守${name}，忠诚升至 ${Math.round(person.loyalty)}。`, 'economy');
   return undefined;
 }
 function feastCity(state: GameState, cityId: string, factionId: FactionId) {
@@ -3818,6 +3850,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'LIGHT_BEACON': return lightBeacon(state, command.cityId, faction);
     case 'SELL_GRAIN': return sellGrain(state, command.cityId, faction);
     case 'DRILL_ARCHERY': return drillArchery(state, command.cityId, faction);
+    case 'COURTESY_GOVERNOR': return courtesyGovernor(state, command.cityId, faction);
     case 'DEPLOY_CUSTOM_GENERAL': return deployCustomGeneral(state, command.general, faction);
     case 'ISSUE_DECREE': return issueImperialDecree(state, command.decree, faction, false);
     case 'END_TURN': return endTurn(state);
