@@ -241,6 +241,7 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'drill-archery' }
   | { type: 'CHEAT'; effect: 'courtesy-governors' }
   | { type: 'CHEAT'; effect: 'develop-cities' }
+  | { type: 'CHEAT'; effect: 'collect-tariffs' }
   | { type: 'DEPLOY_CUSTOM_GENERAL'; general: CustomGeneralDefinition }
   | { type: 'ISSUE_DECREE'; decree: DecreeKind }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
@@ -303,6 +304,7 @@ export type GameCommand =
   | { type: 'DRILL_ARCHERY'; cityId: string }
   | { type: 'COURTESY_GOVERNOR'; cityId: string }
   | { type: 'IMPROVE_WARDS'; cityId: string }
+  | { type: 'COLLECT_TARIFF'; cityId: string }
   | { type: 'BATTLE_ORDER'; order: Order }
   | { type: 'BATTLE_SKILL' }
   | { type: 'BATTLE_DUEL'; stance?: DuelStance }
@@ -380,6 +382,7 @@ export const ARCHERY_COST = { gold: 70, food: 40, moraleGain: 4, minTroops: 250 
 export const COURTESY_COST = { gold: 80, loyaltyGain: 6 };
 export const DEVELOP_COST = { gold: 120 };
 export const DEVELOP_CAP = 6;
+export const TARIFF_COST = { goldGain: 90, orderDrop: 2, minOrder: 50, minProsperity: 40 };
 export const FEAST_COST = { gold: 40, food: 180, moraleGain: 14, minTroops: 300 };
 export const TRIAGE_COST = { gold: 40, food: 100, moraleGain: 12, orderGain: 2, maxMorale: 90, minTroops: 200 };
 export const GRANARY_DEPOSIT = 500;

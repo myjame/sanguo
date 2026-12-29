@@ -420,7 +420,7 @@ export default function App() {
     window.__SANGUO_CHEAT__ = {
       help: () => [
         'open()', 'state()', 'undo()', 'quickSave()', 'gold(amount)', 'food(amount)', 'troops(amount, cityId)', 'renown(amount)', 'ap()',
-        'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'swear()', 'spawnHero(name)', 'decree(kind)', 'scout()', 'tax(policy)', 'relief()', 'muster()', 'conscript()', 'feast()', 'granary()', 'comfort()', 'drill()', 'rest()', 'forage()', 'repair()', 'market()', 'settle()', 'tribute()', 'mounts()', 'harass()', 'dredge()', 'levy()', 'disband()', 'survey()', 'govern()', 'daredevils()', 'mint()', 'oxen()', 'salt()', 'farm()', 'herbs()', 'beacon()', 'grain()', 'archery()', 'courtesy()', 'develop()', 'pacify()', 'capture(cityId)',
+        'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'swear()', 'spawnHero(name)', 'decree(kind)', 'scout()', 'tax(policy)', 'relief()', 'muster()', 'conscript()', 'feast()', 'granary()', 'comfort()', 'drill()', 'rest()', 'forage()', 'repair()', 'market()', 'settle()', 'tribute()', 'mounts()', 'harass()', 'dredge()', 'levy()', 'disband()', 'survey()', 'govern()', 'daredevils()', 'mint()', 'oxen()', 'salt()', 'farm()', 'herbs()', 'beacon()', 'grain()', 'archery()', 'courtesy()', 'develop()', 'tariff()', 'pacify()', 'capture(cityId)',
         'battleMorale()', 'battleReinforce()', 'battleDemoralize()', 'battleWin()', 'win()', 'eternal()', 'unlockAchievements()',
         'challengeCode(title, maxTurns)', 'victorySeal()', 'shareCode()',
       ],
@@ -492,6 +492,7 @@ export default function App() {
       archery: () => dispatch({ type: 'CHEAT', effect: 'drill-archery' }),
       courtesy: () => dispatch({ type: 'CHEAT', effect: 'courtesy-governors' }),
       develop: () => dispatch({ type: 'CHEAT', effect: 'develop-cities' }),
+      tariff: () => dispatch({ type: 'CHEAT', effect: 'collect-tariffs' }),
       pacify: () => dispatch({ type: 'CHEAT', effect: 'pacify-all' }),
       capture: (cityId) => {
         const current = gameRef.current;
