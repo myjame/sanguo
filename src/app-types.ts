@@ -40,6 +40,7 @@ export interface SanguoCheatBridge {
   forage: () => boolean;
   repair: () => boolean;
   market: () => boolean;
+  settle: () => boolean;
   pacify: () => boolean;
   capture: (cityId?: string) => boolean;
   battleMorale: () => boolean;

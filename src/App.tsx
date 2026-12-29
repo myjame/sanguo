@@ -420,7 +420,7 @@ export default function App() {
     window.__SANGUO_CHEAT__ = {
       help: () => [
         'open()', 'state()', 'undo()', 'quickSave()', 'gold(amount)', 'food(amount)', 'troops(amount, cityId)', 'renown(amount)', 'ap()',
-        'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'swear()', 'spawnHero(name)', 'decree(kind)', 'scout()', 'tax(policy)', 'relief()', 'muster()', 'conscript()', 'feast()', 'granary()', 'comfort()', 'drill()', 'rest()', 'forage()', 'repair()', 'market()', 'pacify()', 'capture(cityId)',
+        'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'swear()', 'spawnHero(name)', 'decree(kind)', 'scout()', 'tax(policy)', 'relief()', 'muster()', 'conscript()', 'feast()', 'granary()', 'comfort()', 'drill()', 'rest()', 'forage()', 'repair()', 'market()', 'settle()', 'pacify()', 'capture(cityId)',
         'battleMorale()', 'battleReinforce()', 'battleDemoralize()', 'battleWin()', 'win()', 'eternal()', 'unlockAchievements()',
         'challengeCode(title, maxTurns)', 'victorySeal()', 'shareCode()',
       ],
@@ -472,6 +472,7 @@ export default function App() {
       forage: () => dispatch({ type: 'CHEAT', effect: 'forage-all' }),
       repair: () => dispatch({ type: 'CHEAT', effect: 'repair-all' }),
       market: () => dispatch({ type: 'CHEAT', effect: 'border-market' }),
+      settle: () => dispatch({ type: 'CHEAT', effect: 'settle-all' }),
       pacify: () => dispatch({ type: 'CHEAT', effect: 'pacify-all' }),
       capture: (cityId) => {
         const current = gameRef.current;
