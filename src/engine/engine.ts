@@ -16,7 +16,7 @@ import {
   DECREE_COOLDOWN_TURNS, DECREE_DEFS, DECREE_GOLD_COST, DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
   IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_DEFENSE_BONUS, MUSTER_DURATION, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, PERSUADE_PRISONER_COST,
   REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
-  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_CHEAT_RENOWN, TRIBUTE_COST, MOUNT_CHEAT_TROOPS, MOUNT_COST, HARASS_COST, DREDGE_COST, LEVY_COST, DISBAND_COST, SURVEY_COST, GOVERN_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
+  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_CHEAT_RENOWN, TRIBUTE_COST, MOUNT_CHEAT_TROOPS, MOUNT_COST, HARASS_COST, DREDGE_COST, LEVY_COST, DISBAND_COST, SURVEY_COST, GOVERN_COST, DAREDEVIL_CHEAT_TROOPS, DAREDEVIL_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
   type CommandResult, type DebateCard, type DecreeKind, type DuelStance, type FactionState, type GameCommand, type GameDifficulty,
   type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type ImperialRank, type Order,
@@ -1729,6 +1729,19 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       addLog(state, '秘籍工具：亲理民政，未满城池民心各升 6。', 'event');
       return undefined;
     }
+    case 'raise-daredevils': {
+      let added = 0;
+      for (const city of Object.values(state.cities)) {
+        if (city.owner !== state.playerFaction) continue;
+        const room = Math.min(DAREDEVIL_CHEAT_TROOPS, MAX_CITY_RECRUITMENT_TROOPS - city.troops);
+        if (room <= 0) continue;
+        city.troops = safeIncrease(city.troops, room);
+        added += room;
+      }
+      if (!added) return '己方城池已达驻军上限。';
+      addLog(state, `秘籍工具：募死士，己方城池共增兵 ${added.toLocaleString()} 人。`, 'event');
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -2004,6 +2017,24 @@ function governCity(state: GameState, cityId: string, factionId: FactionId) {
   actor.gold -= GOVERN_COST.gold;
   city.order = clamp(city.order + GOVERN_COST.orderGain);
   addLog(state, `${CITY_BY_ID[cityId].name}亲理民政，民心升至 ${Math.round(city.order)}。`, 'economy');
+  return undefined;
+}
+function raiseDaredevils(state: GameState, cityId: string, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能在己方城池募死士。';
+  if (city.troops + DAREDEVIL_COST.troops > MAX_CITY_RECRUITMENT_TROOPS) return '募死士后会超过驻军上限。';
+  if (city.morale - DAREDEVIL_COST.moraleDrop < DAREDEVIL_COST.minMorale) return '军心过低，不宜募死士。';
+  if (actor.gold < DAREDEVIL_COST.gold || actor.food < DAREDEVIL_COST.food) {
+    return `资源不足：募死士需 ${DAREDEVIL_COST.gold} 金、${DAREDEVIL_COST.food} 粮。`;
+  }
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= DAREDEVIL_COST.gold;
+  actor.food -= DAREDEVIL_COST.food;
+  city.troops = safeIncrease(city.troops, DAREDEVIL_COST.troops);
+  city.morale = clamp(city.morale - DAREDEVIL_COST.moraleDrop);
+  addLog(state, `${CITY_BY_ID[cityId].name}募死士 ${DAREDEVIL_COST.troops} 人，驻军升至 ${city.troops.toLocaleString()}。`, 'economy');
   return undefined;
 }
 function feastCity(state: GameState, cityId: string, factionId: FactionId) {
@@ -3575,6 +3606,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'DISBAND_TROOPS': return disbandTroops(state, command.cityId, faction);
     case 'SURVEY_FIELDS': return surveyFields(state, command.cityId, faction);
     case 'GOVERN_CITY': return governCity(state, command.cityId, faction);
+    case 'RAISE_DAREDEVILS': return raiseDaredevils(state, command.cityId, faction);
     case 'DEPLOY_CUSTOM_GENERAL': return deployCustomGeneral(state, command.general, faction);
     case 'ISSUE_DECREE': return issueImperialDecree(state, command.decree, faction, false);
     case 'END_TURN': return endTurn(state);

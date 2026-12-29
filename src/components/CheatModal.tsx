@@ -450,6 +450,10 @@ export function CheatModal({ state, close, dispatch, onAchievementsChange }: Che
               className="button button-ghost"
               onClick={() => apply({ type: 'CHEAT', effect: 'govern-all' }, '已亲理民政，未满城池民心各升 6。')}
             >亲理民政</button>
+            <button
+              className="button button-ghost"
+              onClick={() => apply({ type: 'CHEAT', effect: 'raise-daredevils' }, '已募死士，不耗钱粮。')}
+            >募死士</button>
           </div>
         </section>
         <section className="cheat-tool-card">
