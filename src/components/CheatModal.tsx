@@ -470,6 +470,10 @@ export function CheatModal({ state, close, dispatch, onAchievementsChange }: Che
               className="button button-ghost"
               onClick={() => apply({ type: 'CHEAT', effect: 'farm-fields' }, '已平原屯田，不耗金钱。')}
             >平原屯田</button>
+            <button
+              className="button button-ghost"
+              onClick={() => apply({ type: 'CHEAT', effect: 'gather-herbs' }, '已山地采药，不耗金钱。')}
+            >山地采药</button>
           </div>
         </section>
         <section className="cheat-tool-card">
