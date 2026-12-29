@@ -16,7 +16,7 @@ import {
   DECREE_COOLDOWN_TURNS, DECREE_DEFS, DECREE_GOLD_COST, DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
   IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_DEFENSE_BONUS, MUSTER_DURATION, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, PERSUADE_PRISONER_COST,
   REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
-  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_CHEAT_RENOWN, TRIBUTE_COST, MOUNT_CHEAT_TROOPS, MOUNT_COST, HARASS_COST, DREDGE_COST, LEVY_COST, DISBAND_COST, SURVEY_COST, GOVERN_COST, DAREDEVIL_CHEAT_TROOPS, DAREDEVIL_COST, MINT_COST, OXEN_COST, SALT_COST, FARM_COST, HERB_COST, BEACON_COST, GRAIN_SALE, ARCHERY_COST, COURTESY_COST, DEVELOP_CAP, DEVELOP_COST, TARIFF_COST, HUNT_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
+  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_CHEAT_RENOWN, TRIBUTE_COST, MOUNT_CHEAT_TROOPS, MOUNT_COST, HARASS_COST, DREDGE_COST, LEVY_COST, DISBAND_COST, SURVEY_COST, GOVERN_COST, DAREDEVIL_CHEAT_TROOPS, DAREDEVIL_COST, MINT_COST, OXEN_COST, SALT_COST, FARM_COST, HERB_COST, BEACON_COST, GRAIN_SALE, ARCHERY_COST, COURTESY_COST, DEVELOP_CAP, DEVELOP_COST, TARIFF_COST, HUNT_COST, VOLUNTEER_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
   type CommandResult, type DebateCard, type DecreeKind, type DuelStance, type FactionState, type GameCommand, type GameDifficulty,
   type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type ImperialRank, type Order,
@@ -1877,6 +1877,20 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       addLog(state, '秘籍工具：校猎讲武，有兵城池军心各升 3、民心各升 1。', 'event');
       return undefined;
     }
+    case 'raise-volunteers': {
+      let added = 0;
+      for (const city of Object.values(state.cities)) {
+        if (city.owner !== state.playerFaction) continue;
+        if (city.order - VOLUNTEER_COST.orderDrop < VOLUNTEER_COST.minOrder) continue;
+        if (city.troops + VOLUNTEER_COST.troops > MAX_CITY_RECRUITMENT_TROOPS) continue;
+        city.troops = safeIncrease(city.troops, VOLUNTEER_COST.troops);
+        city.order = clamp(city.order - VOLUNTEER_COST.orderDrop);
+        added += VOLUNTEER_COST.troops;
+      }
+      if (!added) return '没有可以募义从的城池。';
+      addLog(state, `秘籍工具：募义从，己方城池共增兵 ${added.toLocaleString()} 人。`, 'event');
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -2344,6 +2358,21 @@ function stageHunt(state: GameState, cityId: string, factionId: FactionId) {
   city.morale = clamp(city.morale + HUNT_COST.moraleGain);
   city.order = clamp(city.order + HUNT_COST.orderGain);
   addLog(state, `${CITY_BY_ID[cityId].name}校猎，军心升至 ${Math.round(city.morale)}，民心升至 ${Math.round(city.order)}。`, 'economy');
+  return undefined;
+}
+function raiseVolunteers(state: GameState, cityId: string, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能在己方城池募义从。';
+  if (city.troops + VOLUNTEER_COST.troops > MAX_CITY_RECRUITMENT_TROOPS) return '募义从后会超过驻军上限。';
+  if (city.order - VOLUNTEER_COST.orderDrop < VOLUNTEER_COST.minOrder) return `民心将低于 ${VOLUNTEER_COST.minOrder}，不宜募义从。`;
+  if (actor.gold < VOLUNTEER_COST.gold) return `金钱不足，募义从需 ${VOLUNTEER_COST.gold} 金。`;
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= VOLUNTEER_COST.gold;
+  city.troops = safeIncrease(city.troops, VOLUNTEER_COST.troops);
+  city.order = clamp(city.order - VOLUNTEER_COST.orderDrop);
+  addLog(state, `${CITY_BY_ID[cityId].name}募义从 ${VOLUNTEER_COST.troops} 人，驻军升至 ${city.troops.toLocaleString()}，民心降至 ${Math.round(city.order)}。`, 'economy');
   return undefined;
 }
 function feastCity(state: GameState, cityId: string, factionId: FactionId) {
@@ -3928,6 +3957,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'IMPROVE_WARDS': return improveWards(state, command.cityId, faction);
     case 'COLLECT_TARIFF': return collectTariff(state, command.cityId, faction);
     case 'STAGE_HUNT': return stageHunt(state, command.cityId, faction);
+    case 'RAISE_VOLUNTEERS': return raiseVolunteers(state, command.cityId, faction);
     case 'DEPLOY_CUSTOM_GENERAL': return deployCustomGeneral(state, command.general, faction);
     case 'ISSUE_DECREE': return issueImperialDecree(state, command.decree, faction, false);
     case 'END_TURN': return endTurn(state);
