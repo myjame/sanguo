@@ -16,7 +16,7 @@ import {
   DECREE_COOLDOWN_TURNS, DECREE_DEFS, DECREE_GOLD_COST, DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
   IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, PATROL_COST, PERSUADE_PRISONER_COST,
   REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
-  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, TROOP_RECRUIT_COST, UNIT_FORMATIONS,
+  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, TROOP_RECRUIT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
   type CommandResult, type DebateCard, type DecreeKind, type DuelStance, type FactionState, type GameCommand, type GameDifficulty,
   type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type ImperialRank, type Order,
@@ -563,6 +563,26 @@ export function getSiegeDefenseMultiplier(fort: number) {
 export function getSiegePressureMultiplier(pressure: number) {
   return 1 + clamp(pressure, 0, MAX_SIEGE_PRESSURE) * 0.08;
 }
+export function getActiveScout(state: Readonly<GameState>, factionId: FactionId | null, cityId: string) {
+  if (!factionId || !state.scouts?.length) return undefined;
+  return state.scouts.find((scout) => scout.cityId === cityId && scout.factionId === factionId && scout.untilTurn >= state.turn);
+}
+export function getScoutDepartureCity(state: Readonly<GameState>, targetId: string, factionId = state.playerFaction) {
+  const definition = CITY_BY_ID[targetId];
+  if (!definition) return undefined;
+  let chosen: string | undefined;
+  let troops = -1;
+  for (const neighborId of definition.neighbors) {
+    const city = state.cities[neighborId];
+    if (!city || city.owner !== factionId || city.troops <= troops) continue;
+    troops = city.troops;
+    chosen = neighborId;
+  }
+  return chosen;
+}
+function scoutAttackFactor(state: Readonly<GameState>, factionId: FactionId | null, cityId: string) {
+  return getActiveScout(state, factionId, cityId) ? 1 + SCOUT_ATTACK_BONUS : 1;
+}
 function sidePower(state: Readonly<GameState>, battle: BattleState, side: BattleSide, isDefender: boolean) {
   const general = GENERAL_BY_ID[side.commanderId];
   const factionTech = side.faction ? state.factions[side.faction]?.technology.warfare ?? 0 : 0;
@@ -592,7 +612,9 @@ function sidePower(state: Readonly<GameState>, battle: BattleState, side: Battle
         ? sum + effect.amount
         : sum, 0))
     : 0;
-  return Math.max(0.2, (0.44 + warfare / 150 + strategy / 500 + factionTech * 0.055) * (side.morale / 100) * orderFactor(side.order, targetTerrain, isDefender, battle.isSiege) * terrainBoost * citadelDefense * formationPower * (1 + side.skillBoost) * traitPower * swornBonus * treasureBattleBonus * loyalty * injuryFactor * siegePressureBonus * (1 + campaignDefenseBonus));
+  const power = Math.max(0.2, (0.44 + warfare / 150 + strategy / 500 + factionTech * 0.055) * (side.morale / 100) * orderFactor(side.order, targetTerrain, isDefender, battle.isSiege) * terrainBoost * citadelDefense * formationPower * (1 + side.skillBoost) * traitPower * swornBonus * treasureBattleBonus * loyalty * injuryFactor * siegePressureBonus * (1 + campaignDefenseBonus));
+  const scoutFactor = isDefender ? 1 : scoutAttackFactor(state, side.faction, battle.targetCityId);
+  return scoutFactor === 1 ? power : Math.max(0.2, power * scoutFactor);
 }
 type BattlePowerCalculator = (side: BattleSide) => number;
 function createBattlePowerCalculator(state: Readonly<GameState>, battle: BattleState, side: BattleSide, isDefender: boolean): BattlePowerCalculator {
@@ -638,6 +660,13 @@ function createBattlePowerCalculator(state: Readonly<GameState>, battle: BattleS
     flank: basePower * (1 + effects.battlePowerBonus + effects.flankPowerBonus) * orderFactor('flank', terrain, isDefender, battle.isSiege),
     rally: basePower * (1 + effects.battlePowerBonus) * orderFactor('rally', terrain, isDefender, battle.isSiege),
   };
+  const scoutFactor = isDefender ? 1 : scoutAttackFactor(state, side.faction, battle.targetCityId);
+  if (scoutFactor !== 1) {
+    orderPower.charge *= scoutFactor;
+    orderPower.hold *= scoutFactor;
+    orderPower.flank *= scoutFactor;
+    orderPower.rally *= scoutFactor;
+  }
   return (currentSide) => Math.max(0.2, orderPower[currentSide.order] * (currentSide.morale / 100) * (1 + currentSide.skillBoost));
 }
 function casualties(
@@ -1436,6 +1465,15 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       addLog(state, '秘籍工具：连降四道天子诏令，全境屯田坚壁、大阅安民并举！', 'event');
       return undefined;
     }
+    case 'scout-all': {
+      const reports = Object.values(state.cities)
+        .filter((city) => city.owner !== state.playerFaction)
+        .map((city) => ({ cityId: city.id, factionId: state.playerFaction, untilTurn: state.turn + 7 }));
+      if (!reports.length) return '天下已无他方城池可探。';
+      state.scouts = reports;
+      addLog(state, '秘籍工具：斥候遍布天下，八季内攻取他城战力提高 8%。', 'event');
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -1480,6 +1518,25 @@ function trainTroops(state: GameState, cityId: string, factionId: FactionId) {
   const gain = clamp(Math.round(12 + warfare / 16 + actor.technology.warfare * 2), 12, 20);
   city.morale = clamp(city.morale + gain);
   addLog(state, `${CITY_BY_ID[cityId].name}大阅练兵，全军士气升至 ${Math.round(city.morale)}。`, 'economy');
+  return undefined;
+}
+function scoutCity(state: GameState, fromId: string, targetId: string, factionId: FactionId) {
+  if (typeof fromId !== 'string' || typeof targetId !== 'string' || !Object.hasOwn(state.cities, fromId) || !Object.hasOwn(state.cities, targetId)) {
+    return '找不到斥候的出发城或目标城。';
+  }
+  const source = state.cities[fromId];
+  const target = state.cities[targetId];
+  if (source.owner !== factionId) return '斥候只能从己方城池出发。';
+  if (target.owner === factionId) return '无需侦察己方城池。';
+  if (!CITY_BY_ID[fromId].neighbors.includes(targetId)) return '只能侦察相邻城池。';
+  if (getActiveScout(state, factionId, targetId)) return '此城探报尚未过期。';
+  const actor = state.factions[factionId];
+  if (!canAfford(actor, SCOUT_GOLD_COST)) return `金钱不足，遣斥候需 ${SCOUT_GOLD_COST} 金。`;
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= SCOUT_GOLD_COST;
+  const untilTurn = state.turn + SCOUT_DURATION;
+  state.scouts = [...(state.scouts ?? []), { cityId: targetId, factionId, untilTurn }];
+  addLog(state, `自${CITY_BY_ID[fromId].name}遣斥候潜入${CITY_BY_ID[targetId].name}，探报至第 ${untilTurn} 回合，期间攻取该城战力 +8%。`, 'battle');
   return undefined;
 }
 function tradeSupplies(state: GameState, action: 'buy-food' | 'sell-food', amount: number, factionId: FactionId) {
@@ -2617,6 +2674,13 @@ function advanceCalendar(state: GameState, scenario: ScenarioDefinition) {
     .map((effect) => ({ ...effect, remainingSeasons: effect.remainingSeasons - 1 }))
     .filter((effect) => effect.remainingSeasons > 0);
   state.turn += 1;
+  if (state.scouts?.length) {
+    const active = state.scouts.filter((scout) => scout.untilTurn >= state.turn);
+    if (active.length !== state.scouts.length) {
+      if (active.length === 0) delete state.scouts;
+      else state.scouts = active;
+    }
+  }
   if (previousSeason === 3 && state.eventIndex < scenario.historicalEvents.length) {
     const title = scenario.historicalEvents[state.eventIndex];
     state.pendingEvent = createHistoricalEvent(state, scenario, title);
@@ -2838,6 +2902,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'DEVELOP_CITY': return doDevelop(state, command.cityId, command.building, faction);
     case 'ABSORB_CITY_FACILITY': return absorbCityFacility(state, command.cityId, command.specialty, faction);
     case 'PATROL_CITY': return patrolCity(state, command.cityId, faction);
+    case 'SCOUT_CITY': return scoutCity(state, command.fromId, command.targetId, faction);
     case 'STRATAGEM': return executeStratagem(state, command.fromId, command.targetId, command.kind, command.commanderId, faction);
     case 'RECRUIT_GENERAL': return recruitGeneral(state, command.cityId, command.generalId, faction);
     case 'REWARD_GENERAL': return rewardGeneral(state, command.generalId, faction);

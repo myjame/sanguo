@@ -362,6 +362,10 @@ export function CheatModal({ state, close, dispatch, onAchievementsChange }: Che
               className="button button-ghost"
               onClick={() => apply({ type: 'CHEAT', effect: 'free-decree' }, '已连降四道天子诏令，全境军屯坚壁、大阅安民！')}
             >颁布天子诏令</button>
+            <button
+              className="button button-ghost"
+              onClick={() => apply({ type: 'CHEAT', effect: 'scout-all' }, '斥候已遍布天下，八季内攻取他城战力 +8%。')}
+            >斥候遍布</button>
           </div>
         </section>
         <section className="cheat-tool-card">

@@ -18,6 +18,13 @@ export type SiegePressure = 0 | 1 | 2 | 3;
 export type Treaty = 'alliance' | 'ceasefire';
 export type StratagemKind = 'rumor' | 'fire' | 'raid';
 
+export interface ScoutReport {
+  cityId: string;
+  factionId: FactionId;
+  /** Inclusive strategic turn through which attacks on this city still gain the scout bonus. */
+  untilTurn: number;
+}
+
 export interface CityState {
   id: string;
   owner: FactionId | null;
@@ -163,6 +170,8 @@ export interface GameState {
   customGenerals?: CustomGeneralDefinition[];
   /** Last turn an imperial decree was issued (4-turn cooldown). */
   lastDecreeTurn?: number;
+  /** Active scout reports. Omitted until the player sends scouts, so older saves stay valid. */
+  scouts?: ScoutReport[];
 }
 export type GameCommand =
   | { type: 'HISTORICAL_EVENT_CHOICE'; eventId: string; choice: HistoricalEventChoice; cityId?: string }
@@ -187,6 +196,7 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'swear-top-generals' }
   | { type: 'CHEAT'; effect: 'spawn-custom-god'; name?: string }
   | { type: 'CHEAT'; effect: 'free-decree'; decree?: DecreeKind }
+  | { type: 'CHEAT'; effect: 'scout-all' }
   | { type: 'DEPLOY_CUSTOM_GENERAL'; general: CustomGeneralDefinition }
   | { type: 'ISSUE_DECREE'; decree: DecreeKind }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
@@ -195,6 +205,7 @@ export type GameCommand =
   | { type: 'DEVELOP_CITY'; cityId: string; building: CityBuilding }
   | { type: 'ABSORB_CITY_FACILITY'; cityId: string; specialty: CitySpecialty }
   | { type: 'PATROL_CITY'; cityId: string }
+  | { type: 'SCOUT_CITY'; fromId: string; targetId: string }
   | { type: 'STRATAGEM'; fromId: string; targetId: string; kind: StratagemKind; commanderId: string }
   | { type: 'RECRUIT_GENERAL'; generalId: string; cityId: string }
   | { type: 'REWARD_GENERAL'; generalId: string }
@@ -252,6 +263,10 @@ export const MAX_CITY_RECRUITMENT_TROOPS = 120_000;
 export const GENERAL_RECRUIT_COST = { gold: 360, action: 1 };
 export const PATROL_COST = { gold: 100 };
 export const TRAIN_TROOPS_COST = { gold: 60 };
+export const SCOUT_GOLD_COST = 80;
+export const SCOUT_ATTACK_BONUS = 0.08;
+/** A report covers the turn it is written and the next two turns. */
+export const SCOUT_DURATION = 2;
 export const TRADE_AMOUNT_LIMIT = 50_000;
 export const REWARD_GENERAL_COST = 150;
 export const PERSUADE_PRISONER_COST = 180;

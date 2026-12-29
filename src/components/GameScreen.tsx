@@ -3,11 +3,11 @@ import { CITIES, CITY_BY_ID, CITY_LANDMARKS, FACTIONS, SCENARIOS, SEASONAL_POETI
 import {
   getAdjacentAttackTargets, getAvailableGeneralCount, getCityIncome, getCityOrderEfficiency,
   getFaction, getFactionEconomy, getFactionMaxActions, getGeneral, getNextImperialRank, getOwnedCities,
-  getRecruitTroopCost, getScenarioObjectiveProgress, getTroopTotal,
+  getRecruitTroopCost, getScenarioObjectiveProgress, getTroopTotal, getActiveScout, getScoutDepartureCity,
 } from '../engine/engine';
 import type { SaveMetadata, SaveSlot } from '../engine/storage';
 import {
-  BUILDING_COSTS, CITY_SPECIALTIES, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, PATROL_COST, SEASONS, TRAIN_TROOPS_COST,
+  BUILDING_COSTS, CITY_SPECIALTIES, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, PATROL_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
   type CityBuilding, type GameCommand, type GameState,
 } from '../engine/types';
 import type { Settings, SettingsSetter } from '../app-types';
@@ -241,6 +241,10 @@ export const GameScreen = memo(function GameScreen({
   const recruitCost = getRecruitTroopCost(state, city.id, recruitAmount);
   const playerFaction = state.factions[state.playerFaction];
   const canAffordRecruitment = playerFaction.gold >= recruitCost.gold && playerFaction.food >= recruitCost.food;
+  const scoutReport = city.owner === state.playerFaction ? undefined : getActiveScout(state, state.playerFaction, city.id);
+  const scoutFromId = city.owner === state.playerFaction ? undefined : getScoutDepartureCity(state, city.id);
+  const scoutFromName = scoutFromId ? CITY_BY_ID[scoutFromId].name : undefined;
+  const canScout = state.phase === 'planning' && playerFaction.actionPoints > 0 && playerFaction.gold >= SCOUT_GOLD_COST && Boolean(scoutFromId) && !scoutReport;
   const recruitmentStatus = recruitAmount < 100
     ? remainingRecruitmentCapacity === 0
       ? `本城已达 ${MAX_CITY_RECRUITMENT_TROOPS.toLocaleString()} 人募兵上限。`
@@ -450,6 +454,11 @@ export const GameScreen = memo(function GameScreen({
               <small>一次行动</small>
             </div>
           </div> : <div className="foreign-city-note"><span>⌖</span><div><b>{city.owner ? '他方控制' : '无主之地'}</b><small>{city.owner ? `对方势力 · ${state.factions[state.playerFaction].relations[city.owner] ?? 0} 关系` : '可派兵攻取，守军不会主动扩张'}</small>{city.siege > 0 && <div className="siege-pressure" role="progressbar" aria-label={`${cityDef.name}围城压力`} aria-valuemin={0} aria-valuemax={3} aria-valuenow={city.siege}><b>围城压力 {city.siege}/3</b><small>下次攻城战我军战力 +{city.siege * 8}% · 满值可破坏城防</small><i><span style={{ width: `${city.siege / 3 * 100}%` }}/></i></div>}</div></div>}
+          {city.owner !== state.playerFaction && (scoutReport
+            ? <p className="scout-report" role="status">探报在案：攻取{cityDef.name}战力 +8%，至第 {scoutReport.untilTurn} 回合。</p>
+            : scoutFromId
+              ? <button type="button" className="city-action foreign-scout-action" disabled={!canScout} aria-label={`从${scoutFromName}遣斥候侦察${cityDef.name}`} onClick={() => dispatch({ type: 'SCOUT_CITY', fromId: scoutFromId, targetId: city.id })}><span>候</span><b>遣斥候</b><small>{canScout ? `${SCOUT_GOLD_COST} 金 · 1 军令 · 自${scoutFromName} · 三季攻城 +8%` : state.phase !== 'planning' ? '当前不能遣斥候' : playerFaction.actionPoints <= 0 ? '军令不足' : `需 ${SCOUT_GOLD_COST} 金`}</small></button>
+              : <p className="scout-report">此城不与我方相邻，斥候无法抵达。</p>)}
           <div className="city-footer"><span>本季产出</span><b>{currency(cityIncome.gold)} 金</b><span>·</span><b>{currency(cityIncome.food)} 粮</b></div>
         </aside>
       </div>

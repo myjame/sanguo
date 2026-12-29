@@ -22,3 +22,9 @@ description: 群雄志（三国策略战役）项目开发、设计、质量验�
 - 每次 `git commit` 与 `git push` 前，均须通过全量自动化测试（`pnpm test` / `npm.cmd test`）与 TypeScript + 离线打包构建（`pnpm build` / `npm.cmd run build`）。
 - 禁止使用动态 `import()` 拆分多个 JS chunk（`scripts/package-offline.mjs` 要求单一内联 JS bundle 以生成 `dist/play.html`）。
 - 修改或扩展 `GameState` 结构时，必须与 `src/engine/storage.ts` 的严格字段白名单及上下界校验保持兼容；新增自动推演开关须确保不破坏 `automation.campaign.test.ts` 的 96 季确定性基线；修改 `src/styles.css` 时不得破坏 `src/styles.readability.test.ts` 中的原有规则断言、对比度要求和 `44px` 最小触控目标尺寸。
+
+## 4. 实机测试约定（强制）
+
+- 需要做实机测试、界面走查或游玩验证时，必须使用本机已安装的 ego（`ego-browser` 驱动本机 ego lite）。在真实浏览器中打开可玩页面：开发服务，或根目录 / `dist/play.html`。通过页面快照、点击、键盘和截图观察结果。
+- 禁止把仅调用引擎函数、Vitest，或直接请求接口当作实机测试。第 3 节的自动化测试与构建仍然是提交门禁，但不能代替实机验证。
+- 操作遵循 ego-browser：先执行 `ego-browser skill`，再用 TaskSpace 脚本驱动本机浏览器。不要改用 Playwright、Computer Use、桌面控制或其他浏览器来完成这项实机测试。

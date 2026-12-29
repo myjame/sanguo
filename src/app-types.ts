@@ -27,6 +27,7 @@ export interface SanguoCheatBridge {
   swear: () => boolean;
   spawnHero: (name?: string) => boolean;
   decree: (kind?: 'tuntian' | 'jianbi' | 'anmin' | 'dayue') => boolean;
+  scout: () => boolean;
   pacify: () => boolean;
   capture: (cityId?: string) => boolean;
   battleMorale: () => boolean;

@@ -360,6 +360,8 @@ html.large-text .map-city-troops { font-size: 1.8px; }
 .foreign-city-note b, .foreign-city-note small { display: block; }
 .foreign-city-note b { color: #d2c8b4; font: 10px var(--serif); }
 .foreign-city-note small { margin-top: 5px; color: var(--muted); font-size: 9px; }
+.scout-report { margin: 8px 0 0; color: #d2c8b4; font: 12px/1.5 var(--serif); }
+.foreign-scout-action { width: 100%; min-height: 44px; margin-top: 8px; }
 .siege-pressure { display: grid; gap: 4px; margin-top: 8px; }
 .siege-pressure>b { color: #d2b987; font: 9px var(--serif); }
 .siege-pressure>small { margin-top: 0; color: #bda178; font-size: 9px; }
