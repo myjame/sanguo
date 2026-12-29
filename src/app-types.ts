@@ -55,6 +55,7 @@ export interface SanguoCheatBridge {
   salt: () => boolean;
   farm: () => boolean;
   herbs: () => boolean;
+  beacon: () => boolean;
   pacify: () => boolean;
   capture: (cityId?: string) => boolean;
   battleMorale: () => boolean;
