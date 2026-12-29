@@ -7,7 +7,7 @@ import {
 } from '../engine/engine';
 import type { SaveMetadata, SaveSlot } from '../engine/storage';
 import {
-  BUILDING_COSTS, CITY_SPECIALTIES, CONSCRIPT_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
+  BUILDING_COSTS, CITY_SPECIALTIES, CONSCRIPT_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
   type CityBuilding, type GameCommand, type GameState,
 } from '../engine/types';
 import type { Settings, SettingsSetter } from '../app-types';
@@ -481,6 +481,19 @@ export const GameScreen = memo(function GameScreen({
               >
                 <span>粮</span><b>就地征粮</b>
                 <small>{city.morale - FORAGE_MORALE_DROP < FORAGE_MIN_MORALE ? '军心过低' : `${SEASONS[state.season]}季 +${FORAGE_YIELD[state.season]} 粮 · 军心 −${FORAGE_MORALE_DROP}`}</small>
+              </button>
+            </div>
+            <div className="action-row">
+              <button
+                type="button"
+                className="city-action city-action-wide"
+                disabled={!actionEnabled || city.fort >= FORT_CAP || playerFaction.gold < REPAIR_COST.gold}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`修缮${cityDef.name}城防`}
+                onClick={() => dispatch({ type: 'REPAIR_WALL', cityId: city.id })}
+              >
+                <span>垣</span><b>修缮城防</b>
+                <small>{city.fort >= FORT_CAP ? '城防已满' : `${REPAIR_COST.gold} 金 · 城防 +1`}</small>
               </button>
               <button
                 className="city-action"

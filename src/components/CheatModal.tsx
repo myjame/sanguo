@@ -406,6 +406,10 @@ export function CheatModal({ state, close, dispatch, onAchievementsChange }: Che
               className="button button-ghost"
               onClick={() => apply({ type: 'CHEAT', effect: 'forage-all' }, '已就地征粮，军心不低于 30。')}
             >就地征粮</button>
+            <button
+              className="button button-ghost"
+              onClick={() => apply({ type: 'CHEAT', effect: 'repair-all' }, '已全境修缮，己方城防升至 7 级。')}
+            >全境修缮</button>
           </div>
         </section>
         <section className="cheat-tool-card">

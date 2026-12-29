@@ -16,7 +16,7 @@ import {
   DECREE_COOLDOWN_TURNS, DECREE_DEFS, DECREE_GOLD_COST, DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
   IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_DEFENSE_BONUS, MUSTER_DURATION, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, PERSUADE_PRISONER_COST,
   REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
-  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
+  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
   type CommandResult, type DebateCard, type DecreeKind, type DuelStance, type FactionState, type GameCommand, type GameDifficulty,
   type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type ImperialRank, type Order,
@@ -1602,6 +1602,13 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       addLog(state, `秘籍工具：就地征粮，共得 ${gained.toLocaleString()} 粮，军心不低于 ${FORAGE_MIN_MORALE}。`, 'event');
       return undefined;
     }
+    case 'repair-all': {
+      const cities = Object.values(state.cities).filter((city) => city.owner === state.playerFaction && city.fort < FORT_CAP);
+      if (!cities.length) return '己方城防已达上限。';
+      for (const city of cities) city.fort = FORT_CAP;
+      addLog(state, '秘籍工具：全境修缮，己方城防均升至 7 级。', 'event');
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -1690,6 +1697,19 @@ function forageCity(state: GameState, cityId: string, factionId: FactionId) {
   city.morale = clamp(city.morale - FORAGE_MORALE_DROP);
   const seasonName = ['春', '夏', '秋', '冬'][state.season];
   addLog(state, `${CITY_BY_ID[cityId].name}${seasonName}季就地征粮 ${yieldFood}，军心降至 ${Math.round(city.morale)}。`, 'economy');
+  return undefined;
+}
+function repairWall(state: GameState, cityId: string, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能修缮己方城池。';
+  if (city.fort >= FORT_CAP) return '城防已达上限。';
+  if (actor.gold < REPAIR_COST.gold) return `金钱不足，修缮城防需 ${REPAIR_COST.gold} 金。`;
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= REPAIR_COST.gold;
+  city.fort = Math.min(FORT_CAP, city.fort + 1);
+  addLog(state, `${CITY_BY_ID[cityId].name}修缮城防，现为 ${city.fort} 级。`, 'economy');
   return undefined;
 }
 function feastCity(state: GameState, cityId: string, factionId: FactionId) {
@@ -3218,6 +3238,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'DRILL_CITY': return drillCity(state, command.cityId, faction);
     case 'REST_CITY': return restCity(state, command.cityId, faction);
     case 'FORAGE_CITY': return forageCity(state, command.cityId, faction);
+    case 'REPAIR_WALL': return repairWall(state, command.cityId, faction);
     case 'FEAST_CITY': return feastCity(state, command.cityId, faction);
     case 'TRIAGE_CITY': return triageCity(state, command.cityId, faction);
     case 'STOCK_GRANARY': return stockGranary(state, command.cityId, faction);

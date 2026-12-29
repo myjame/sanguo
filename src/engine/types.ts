@@ -219,6 +219,7 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'drill-all' }
   | { type: 'CHEAT'; effect: 'rest-all' }
   | { type: 'CHEAT'; effect: 'forage-all' }
+  | { type: 'CHEAT'; effect: 'repair-all' }
   | { type: 'DEPLOY_CUSTOM_GENERAL'; general: CustomGeneralDefinition }
   | { type: 'ISSUE_DECREE'; decree: DecreeKind }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
@@ -227,6 +228,7 @@ export type GameCommand =
   | { type: 'DRILL_CITY'; cityId: string }
   | { type: 'REST_CITY'; cityId: string }
   | { type: 'FORAGE_CITY'; cityId: string }
+  | { type: 'REPAIR_WALL'; cityId: string }
   | { type: 'FEAST_CITY'; cityId: string }
   | { type: 'TRIAGE_CITY'; cityId: string }
   | { type: 'STOCK_GRANARY'; cityId: string }
@@ -309,6 +311,8 @@ export const FORAGE_YIELD = [280, 220, 360, 160] as const;
 export const FORAGE_MORALE_DROP = 4;
 export const FORAGE_MIN_TROOPS = 200;
 export const FORAGE_MIN_MORALE = 30;
+export const REPAIR_COST = { gold: 180 };
+export const FORT_CAP = 7;
 export const FEAST_COST = { gold: 40, food: 180, moraleGain: 14, minTroops: 300 };
 export const TRIAGE_COST = { gold: 40, food: 100, moraleGain: 12, orderGain: 2, maxMorale: 90, minTroops: 200 };
 export const GRANARY_DEPOSIT = 500;

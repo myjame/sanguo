@@ -38,6 +38,7 @@ export interface SanguoCheatBridge {
   drill: () => boolean;
   rest: () => boolean;
   forage: () => boolean;
+  repair: () => boolean;
   pacify: () => boolean;
   capture: (cityId?: string) => boolean;
   battleMorale: () => boolean;

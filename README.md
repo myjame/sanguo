@@ -1,4 +1,4 @@
-# 群雄志 · 三国策略战役 (v3.11.0 · 零依赖离线单机典藏版)
+# 群雄志 · 三国策略战役 (v3.12.0 · 零依赖离线单机典藏版)
 
 纯前端零依赖中国传统水墨卷轴风格三国战略游戏——**无需安装 Node.js、pnpm 或任何第三方依赖，无需联网或启动服务器，直接双击仓库根目录下的 [`play.html`](file:///C:/Users/13286/ai/sanguo/play.html) 即可在现代浏览器中离线游玩！**
 
@@ -76,6 +76,7 @@ window.__SANGUO_CHEAT__.comfort()                   // 抚恤全军，军心与�
 window.__SANGUO_CHEAT__.drill()                     // 全军操练，达标驻军军心升至 100
 window.__SANGUO_CHEAT__.rest()                      // 全军休整，达标驻军军心各升 6
 window.__SANGUO_CHEAT__.forage()                    // 就地征粮，军心不低于 30
+window.__SANGUO_CHEAT__.repair()                    // 全境修缮，己方城防升至 7 级
 window.__SANGUO_CHEAT__.pacify()                    // 四海盟好并解围
 window.__SANGUO_CHEAT__.capture('luoyang')          // 立即占领指定城池
 window.__SANGUO_CHEAT__.battleMorale()              // 战中士气战法全满
