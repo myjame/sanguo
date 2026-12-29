@@ -7,7 +7,7 @@ import {
 } from '../engine/engine';
 import type { SaveMetadata, SaveSlot } from '../engine/storage';
 import {
-  BUILDING_COSTS, CITY_SPECIALTIES, CONSCRIPT_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
+  BUILDING_COSTS, CITY_SPECIALTIES, CONSCRIPT_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
   type CityBuilding, type GameCommand, type GameState,
 } from '../engine/types';
 import type { Settings, SettingsSetter } from '../app-types';
@@ -246,6 +246,7 @@ export const GameScreen = memo(function GameScreen({
   const scoutFromName = scoutFromId ? CITY_BY_ID[scoutFromId].name : undefined;
   const canScout = state.phase === 'planning' && playerFaction.actionPoints > 0 && playerFaction.gold >= SCOUT_GOLD_COST && Boolean(scoutFromId) && !scoutReport;
   const musterReport = city.owner === state.playerFaction ? getActiveMuster(state, state.playerFaction, city.id) : undefined;
+  const bordersForeign = (CITY_BY_ID[city.id]?.neighbors ?? []).some((id) => state.cities[id]?.owner !== state.playerFaction);
   const recruitmentStatus = recruitAmount < 100
     ? remainingRecruitmentCapacity === 0
       ? `本城已达 ${MAX_CITY_RECRUITMENT_TROOPS.toLocaleString()} 人募兵上限。`
@@ -494,6 +495,19 @@ export const GameScreen = memo(function GameScreen({
               >
                 <span>垣</span><b>修缮城防</b>
                 <small>{city.fort >= FORT_CAP ? '城防已满' : `${REPAIR_COST.gold} 金 · 城防 +1`}</small>
+              </button>
+            </div>
+            <div className="action-row">
+              <button
+                type="button"
+                className="city-action city-action-wide"
+                disabled={!actionEnabled || !bordersForeign || playerFaction.gold < BORDER_MARKET_COST.gold}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`在${cityDef.name}边境互市`}
+                onClick={() => dispatch({ type: 'BORDER_MARKET', cityId: city.id })}
+              >
+                <span>市</span><b>边境互市</b>
+                <small>{!bordersForeign ? '不临他境' : `${BORDER_MARKET_COST.gold} 金 · 得粮`}</small>
               </button>
               <button
                 className="city-action"

@@ -410,6 +410,10 @@ export function CheatModal({ state, close, dispatch, onAchievementsChange }: Che
               className="button button-ghost"
               onClick={() => apply({ type: 'CHEAT', effect: 'repair-all' }, '已全境修缮，己方城防升至 7 级。')}
             >全境修缮</button>
+            <button
+              className="button button-ghost"
+              onClick={() => apply({ type: 'CHEAT', effect: 'border-market' }, '边境互市已开，按友善行情得粮。')}
+            >边境互市</button>
           </div>
         </section>
         <section className="cheat-tool-card">

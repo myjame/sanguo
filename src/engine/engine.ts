@@ -16,7 +16,7 @@ import {
   DECREE_COOLDOWN_TURNS, DECREE_DEFS, DECREE_GOLD_COST, DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
   IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_DEFENSE_BONUS, MUSTER_DURATION, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, PERSUADE_PRISONER_COST,
   REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
-  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
+  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
   type CommandResult, type DebateCard, type DecreeKind, type DuelStance, type FactionState, type GameCommand, type GameDifficulty,
   type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type ImperialRank, type Order,
@@ -1609,6 +1609,20 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       addLog(state, '秘籍工具：全境修缮，己方城防均升至 7 级。', 'event');
       return undefined;
     }
+    case 'border-market': {
+      let gained = 0;
+      for (const city of Object.values(state.cities)) {
+        if (city.owner !== state.playerFaction) continue;
+        const borders = CITY_BY_ID[city.id]?.neighbors.some((id) => state.cities[id]?.owner !== state.playerFaction);
+        if (!borders) continue;
+        if (MAX_SAFE_GAME_VALUE - state.factions[state.playerFaction].food < BORDER_MARKET_COST.friendlyFood) break;
+        state.factions[state.playerFaction].food += BORDER_MARKET_COST.friendlyFood;
+        gained += BORDER_MARKET_COST.friendlyFood;
+      }
+      if (!gained) return '没有边境城池可以互市。';
+      addLog(state, `秘籍工具：边境互市，共得 ${gained.toLocaleString()} 粮。`, 'event');
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -1710,6 +1724,41 @@ function repairWall(state: GameState, cityId: string, factionId: FactionId) {
   actor.gold -= REPAIR_COST.gold;
   city.fort = Math.min(FORT_CAP, city.fort + 1);
   addLog(state, `${CITY_BY_ID[cityId].name}修缮城防，现为 ${city.fort} 级。`, 'economy');
+  return undefined;
+}
+function borderMarket(state: GameState, cityId: string, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能在己方城池开市。';
+  const neighbors = CITY_BY_ID[cityId]?.neighbors ?? [];
+  let partner: FactionId | null = null;
+  let partnerRelation = -101;
+  for (const neighborId of neighbors) {
+    const owner = state.cities[neighborId]?.owner ?? null;
+    if (owner === factionId) continue;
+    const relation = owner ? actor.relations[owner] ?? 0 : -1;
+    if (!partner || relation > partnerRelation) {
+      partner = owner;
+      partnerRelation = relation;
+    }
+  }
+  if (partner === null && !neighbors.some((id) => state.cities[id]?.owner !== factionId)) return '此城不临他境，无法互市。';
+  if (actor.gold < BORDER_MARKET_COST.gold) return `金钱不足，边境互市需 ${BORDER_MARKET_COST.gold} 金。`;
+  const friendly = partnerRelation >= 0;
+  const foodGain = friendly ? BORDER_MARKET_COST.friendlyFood : BORDER_MARKET_COST.coldFood;
+  if (MAX_SAFE_GAME_VALUE - actor.food < foodGain) return '粮草已达安全库存上限。';
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= BORDER_MARKET_COST.gold;
+  actor.food += foodGain;
+  if (partner && partnerRelation < 0) {
+    const next = Math.min(100, partnerRelation + BORDER_MARKET_COST.relationGain);
+    actor.relations[partner] = next;
+    const other = state.factions[partner];
+    other.relations[factionId] = Math.min(100, (other.relations[factionId] ?? 0) + BORDER_MARKET_COST.relationGain);
+  }
+  const partnerName = partner ? factionName(partner) : '中立商旅';
+  addLog(state, `${CITY_BY_ID[cityId].name}与${partnerName}边境互市，得粮 ${foodGain}。`, 'diplomacy');
   return undefined;
 }
 function feastCity(state: GameState, cityId: string, factionId: FactionId) {
@@ -3239,6 +3288,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'REST_CITY': return restCity(state, command.cityId, faction);
     case 'FORAGE_CITY': return forageCity(state, command.cityId, faction);
     case 'REPAIR_WALL': return repairWall(state, command.cityId, faction);
+    case 'BORDER_MARKET': return borderMarket(state, command.cityId, faction);
     case 'FEAST_CITY': return feastCity(state, command.cityId, faction);
     case 'TRIAGE_CITY': return triageCity(state, command.cityId, faction);
     case 'STOCK_GRANARY': return stockGranary(state, command.cityId, faction);
