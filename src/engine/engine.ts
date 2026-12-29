@@ -16,7 +16,7 @@ import {
   DECREE_COOLDOWN_TURNS, DECREE_DEFS, DECREE_GOLD_COST, DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
   IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_DEFENSE_BONUS, MUSTER_DURATION, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, PERSUADE_PRISONER_COST,
   REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
-  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_CHEAT_RENOWN, TRIBUTE_COST, MOUNT_CHEAT_TROOPS, MOUNT_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
+  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_CHEAT_RENOWN, TRIBUTE_COST, MOUNT_CHEAT_TROOPS, MOUNT_COST, HARASS_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
   type CommandResult, type DebateCard, type DecreeKind, type DuelStance, type FactionState, type GameCommand, type GameDifficulty,
   type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type ImperialRank, type Order,
@@ -1652,6 +1652,22 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       addLog(state, `秘籍工具：购马补军，己方城池共增兵 ${added.toLocaleString()} 人。`, 'event');
       return undefined;
     }
+    case 'harass-borders': {
+      let hits = 0;
+      const actor = state.factions[state.playerFaction];
+      for (const city of Object.values(state.cities)) {
+        if (!city.owner || city.owner === state.playerFaction) continue;
+        const bordersUs = (CITY_BY_ID[city.id]?.neighbors ?? []).some((id) => state.cities[id]?.owner === state.playerFaction);
+        if (!bordersUs || city.morale <= HARASS_COST.floor) continue;
+        city.morale = clamp(city.morale - HARASS_COST.moraleDrop, HARASS_COST.floor, 100);
+        city.order = clamp(city.order - HARASS_COST.orderDrop, HARASS_COST.floor, 100);
+        hits += 1;
+      }
+      if (!hits) return '没有可以袭扰的邻境敌军。';
+      actor.renown = safeIncrease(actor.renown, hits);
+      addLog(state, `秘籍工具：袭扰邻境 ${hits} 城，军心民心下降。`, 'event');
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -1827,6 +1843,35 @@ function buyMounts(state: GameState, cityId: string, factionId: FactionId) {
   city.troops = safeIncrease(city.troops, MOUNT_COST.troops);
   city.morale = clamp(city.morale + MOUNT_COST.moraleGain);
   addLog(state, `${CITY_BY_ID[cityId].name}购马 ${MOUNT_COST.troops} 匹，驻军升至 ${city.troops.toLocaleString()}。`, 'economy');
+  return undefined;
+}
+function harassBorder(state: GameState, cityId: string, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能从己方城池袭扰。';
+  const neighbors = CITY_BY_ID[cityId]?.neighbors ?? [];
+  let targetId: string | undefined;
+  let targetMorale = -1;
+  for (const neighborId of neighbors) {
+    const neighbor = state.cities[neighborId];
+    if (!neighbor || neighbor.owner === factionId || neighbor.owner === null) continue;
+    if (neighbor.morale <= HARASS_COST.floor) continue;
+    if (neighbor.morale > targetMorale) {
+      targetId = neighborId;
+      targetMorale = neighbor.morale;
+    }
+  }
+  if (!targetId) return '邻境没有还能袭扰的敌军。';
+  if (actor.gold < HARASS_COST.gold) return `金钱不足，袭扰需 ${HARASS_COST.gold} 金。`;
+  if (MAX_SAFE_GAME_VALUE - actor.renown < HARASS_COST.renown) return '声望已达安全上限。';
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  const target = state.cities[targetId];
+  actor.gold -= HARASS_COST.gold;
+  actor.renown = safeIncrease(actor.renown, HARASS_COST.renown);
+  target.morale = clamp(target.morale - HARASS_COST.moraleDrop, HARASS_COST.floor, 100);
+  target.order = clamp(target.order - HARASS_COST.orderDrop, HARASS_COST.floor, 100);
+  addLog(state, `${CITY_BY_ID[cityId].name}袭扰${CITY_BY_ID[targetId].name}，敌军心降至 ${Math.round(target.morale)}。`, 'battle');
   return undefined;
 }
 function feastCity(state: GameState, cityId: string, factionId: FactionId) {
@@ -3392,6 +3437,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'PROMOTE_RANK': return promoteImperialRank(state, faction);
     case 'PRESENT_TRIBUTE': return presentTribute(state, faction);
     case 'BUY_MOUNTS': return buyMounts(state, command.cityId, faction);
+    case 'HARASS_BORDER': return harassBorder(state, command.cityId, faction);
     case 'DEPLOY_CUSTOM_GENERAL': return deployCustomGeneral(state, command.general, faction);
     case 'ISSUE_DECREE': return issueImperialDecree(state, command.decree, faction, false);
     case 'END_TURN': return endTurn(state);

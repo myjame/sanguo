@@ -43,6 +43,7 @@ export interface SanguoCheatBridge {
   settle: () => boolean;
   tribute: () => boolean;
   mounts: () => boolean;
+  harass: () => boolean;
   pacify: () => boolean;
   capture: (cityId?: string) => boolean;
   battleMorale: () => boolean;
