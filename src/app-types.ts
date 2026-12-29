@@ -64,6 +64,7 @@ export interface SanguoCheatBridge {
   hunt: () => boolean;
   volunteers: () => boolean;
   nets: () => boolean;
+  banquet: () => boolean;
   pacify: () => boolean;
   capture: (cityId?: string) => boolean;
   battleMorale: () => boolean;

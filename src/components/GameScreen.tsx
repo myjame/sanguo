@@ -7,7 +7,7 @@ import {
 } from '../engine/engine';
 import type { SaveMetadata, SaveSlot } from '../engine/storage';
 import {
-  BUILDING_COSTS, CITY_SPECIALTIES, CONSCRIPT_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_COST, MOUNT_COST, HARASS_COST, DREDGE_COST, LEVY_COST, DISBAND_COST, SURVEY_COST, GOVERN_COST, DAREDEVIL_COST, MINT_COST, OXEN_COST, SALT_COST, FARM_COST, HERB_COST, BEACON_COST, GRAIN_SALE, ARCHERY_COST, COURTESY_COST, DEVELOP_CAP, DEVELOP_COST, TARIFF_COST, HUNT_COST, VOLUNTEER_COST, FISH_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
+  BUILDING_COSTS, CITY_SPECIALTIES, CONSCRIPT_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_COST, MOUNT_COST, HARASS_COST, DREDGE_COST, LEVY_COST, DISBAND_COST, SURVEY_COST, GOVERN_COST, DAREDEVIL_COST, MINT_COST, OXEN_COST, SALT_COST, FARM_COST, HERB_COST, BEACON_COST, GRAIN_SALE, ARCHERY_COST, COURTESY_COST, DEVELOP_CAP, DEVELOP_COST, TARIFF_COST, HUNT_COST, VOLUNTEER_COST, FISH_COST, BANQUET_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
   type CityBuilding, type GameCommand, type GameState,
 } from '../engine/types';
 import type { Settings, SettingsSetter } from '../app-types';
@@ -809,6 +809,19 @@ export const GameScreen = memo(function GameScreen({
               >
                 <span>鱼</span><b>网鱼</b>
                 <small>{`${FISH_COST.gold} 金 · 得 ${FISH_COST.foodGain} 粮`}</small>
+              </button>
+            </div>}
+            {governorState?.alive && governorState.faction === state.playerFaction && <div className="action-row">
+              <button
+                type="button"
+                className="city-action city-action-wide"
+                disabled={!actionEnabled || governorState.loyalty >= 100 || playerFaction.food < BANQUET_COST.food}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`宴请${cityDef.name}太守${governor?.name ?? ''}`}
+                onClick={() => dispatch({ type: 'HOST_BANQUET', cityId: city.id })}
+              >
+                <span>宴</span><b>宴请太守</b>
+                <small>{governorState.loyalty >= 100 ? '忠诚已满' : `${BANQUET_COST.food} 粮 · 忠诚 +${BANQUET_COST.loyaltyGain}`}</small>
               </button>
             </div>}
             <div className="action-row">

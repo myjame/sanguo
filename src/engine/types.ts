@@ -245,6 +245,7 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'stage-hunts' }
   | { type: 'CHEAT'; effect: 'raise-volunteers' }
   | { type: 'CHEAT'; effect: 'cast-nets' }
+  | { type: 'CHEAT'; effect: 'host-banquets' }
   | { type: 'DEPLOY_CUSTOM_GENERAL'; general: CustomGeneralDefinition }
   | { type: 'ISSUE_DECREE'; decree: DecreeKind }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
@@ -311,6 +312,7 @@ export type GameCommand =
   | { type: 'STAGE_HUNT'; cityId: string }
   | { type: 'RAISE_VOLUNTEERS'; cityId: string }
   | { type: 'CAST_NET'; cityId: string }
+  | { type: 'HOST_BANQUET'; cityId: string }
   | { type: 'BATTLE_ORDER'; order: Order }
   | { type: 'BATTLE_SKILL' }
   | { type: 'BATTLE_DUEL'; stance?: DuelStance }
@@ -392,6 +394,7 @@ export const TARIFF_COST = { goldGain: 90, orderDrop: 2, minOrder: 50, minProspe
 export const HUNT_COST = { food: 50, moraleGain: 3, orderGain: 1, minTroops: 200 };
 export const VOLUNTEER_COST = { gold: 40, troops: 80, orderDrop: 1, minOrder: 55 };
 export const FISH_COST = { gold: 70, foodGain: 200 };
+export const BANQUET_COST = { food: 60, loyaltyGain: 4 };
 export const FEAST_COST = { gold: 40, food: 180, moraleGain: 14, minTroops: 300 };
 export const TRIAGE_COST = { gold: 40, food: 100, moraleGain: 12, orderGain: 2, maxMorale: 90, minTroops: 200 };
 export const GRANARY_DEPOSIT = 500;
