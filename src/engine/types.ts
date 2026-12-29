@@ -237,6 +237,7 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'farm-fields' }
   | { type: 'CHEAT'; effect: 'gather-herbs' }
   | { type: 'CHEAT'; effect: 'light-beacons' }
+  | { type: 'CHEAT'; effect: 'sell-grain' }
   | { type: 'DEPLOY_CUSTOM_GENERAL'; general: CustomGeneralDefinition }
   | { type: 'ISSUE_DECREE'; decree: DecreeKind }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
@@ -295,6 +296,7 @@ export type GameCommand =
   | { type: 'FARM_FIELDS'; cityId: string }
   | { type: 'GATHER_HERBS'; cityId: string }
   | { type: 'LIGHT_BEACON'; cityId: string }
+  | { type: 'SELL_GRAIN'; cityId: string }
   | { type: 'BATTLE_ORDER'; order: Order }
   | { type: 'BATTLE_SKILL' }
   | { type: 'BATTLE_DUEL'; stance?: DuelStance }
@@ -367,6 +369,7 @@ export const SALT_COST = { gold: 100, foodGain: 280 };
 export const FARM_COST = { gold: 60, foodGain: 220 };
 export const HERB_COST = { gold: 50, moraleGain: 5, minTroops: 100 };
 export const BEACON_COST = { gold: 80, orderGain: 3, moraleGain: 2, minTroops: 100 };
+export const GRAIN_SALE = { food: 240, goldGain: 160 };
 export const FEAST_COST = { gold: 40, food: 180, moraleGain: 14, minTroops: 300 };
 export const TRIAGE_COST = { gold: 40, food: 100, moraleGain: 12, orderGain: 2, maxMorale: 90, minTroops: 200 };
 export const GRANARY_DEPOSIT = 500;
