@@ -50,6 +50,7 @@ export interface SanguoCheatBridge {
   survey: () => boolean;
   govern: () => boolean;
   daredevils: () => boolean;
+  mint: () => boolean;
   pacify: () => boolean;
   capture: (cityId?: string) => boolean;
   battleMorale: () => boolean;

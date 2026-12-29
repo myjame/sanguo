@@ -231,6 +231,7 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'survey-fields' }
   | { type: 'CHEAT'; effect: 'govern-all' }
   | { type: 'CHEAT'; effect: 'raise-daredevils' }
+  | { type: 'CHEAT'; effect: 'mint-coin' }
   | { type: 'DEPLOY_CUSTOM_GENERAL'; general: CustomGeneralDefinition }
   | { type: 'ISSUE_DECREE'; decree: DecreeKind }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
@@ -283,6 +284,7 @@ export type GameCommand =
   | { type: 'SURVEY_FIELDS'; cityId: string }
   | { type: 'GOVERN_CITY'; cityId: string }
   | { type: 'RAISE_DAREDEVILS'; cityId: string }
+  | { type: 'MINT_COIN'; cityId: string }
   | { type: 'BATTLE_ORDER'; order: Order }
   | { type: 'BATTLE_SKILL' }
   | { type: 'BATTLE_DUEL'; stance?: DuelStance }
@@ -349,6 +351,7 @@ export const SURVEY_COST = { gold: 90, prosperityGain: 2, orderGain: 2 };
 export const GOVERN_COST = { gold: 120, orderGain: 6 };
 export const DAREDEVIL_COST = { gold: 80, food: 60, troops: 150, moraleDrop: 2, minMorale: 20 };
 export const DAREDEVIL_CHEAT_TROOPS = 1_500;
+export const MINT_COST = { prosperityDrop: 3, goldGain: 250, minProsperity: 30 };
 export const FEAST_COST = { gold: 40, food: 180, moraleGain: 14, minTroops: 300 };
 export const TRIAGE_COST = { gold: 40, food: 100, moraleGain: 12, orderGain: 2, maxMorale: 90, minTroops: 200 };
 export const GRANARY_DEPOSIT = 500;
