@@ -43,6 +43,8 @@ export interface CityState {
   governorId: string | null;
   buildings: Record<CityBuilding, number>;
   siege: SiegePressure;
+  /** Optional grain kept in the city granary. Omitted until grain is stored. */
+  granary?: number;
   /** Optional SAN11 PUK absorbed regional district specialty. */
   specialty?: CitySpecialty;
 }
@@ -212,12 +214,15 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'muster-all' }
   | { type: 'CHEAT'; effect: 'conscript-fill' }
   | { type: 'CHEAT'; effect: 'feast-all' }
+  | { type: 'CHEAT'; effect: 'fill-granary' }
   | { type: 'DEPLOY_CUSTOM_GENERAL'; general: CustomGeneralDefinition }
   | { type: 'ISSUE_DECREE'; decree: DecreeKind }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
   | { type: 'CONSCRIPT_CITY'; cityId: string }
   | { type: 'TRAIN_TROOPS'; cityId: string }
   | { type: 'FEAST_CITY'; cityId: string }
+  | { type: 'STOCK_GRANARY'; cityId: string }
+  | { type: 'WITHDRAW_GRANARY'; cityId: string }
   | { type: 'TRADE_SUPPLIES'; action: 'buy-food' | 'sell-food'; amount: number }
   | { type: 'DEVELOP_CITY'; cityId: string; building: CityBuilding }
   | { type: 'ABSORB_CITY_FACILITY'; cityId: string; specialty: CitySpecialty }
@@ -291,6 +296,9 @@ export const MUSTER_DEFENSE_BONUS = 0.12;
 export const MUSTER_DURATION = 2;
 export const TRAIN_TROOPS_COST = { gold: 60 };
 export const FEAST_COST = { gold: 40, food: 180, moraleGain: 14, minTroops: 300 };
+export const GRANARY_DEPOSIT = 500;
+export const GRANARY_CAP = 3_000;
+export const GRANARY_RESERVE = 300;
 export const SCOUT_GOLD_COST = 80;
 export const SCOUT_ATTACK_BONUS = 0.08;
 /** A report covers the turn it is written and the next two turns. */

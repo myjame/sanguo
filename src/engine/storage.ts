@@ -26,7 +26,7 @@ const SAVE_STATE_KEYS = [
   'cities', 'factions', 'generals', 'battle', 'selectedCityId', 'log', 'eventIndex', 'rngSeed', 'pendingEvent', 'campaignEffects', 'cheatUsed',
   'eternalRoster', 'challengeGoal', 'customGenerals', 'lastDecreeTurn', 'scouts', 'musters',
 ];
-const CITY_STATE_KEYS = ['id', 'owner', 'troops', 'morale', 'fort', 'prosperity', 'order', 'development', 'governorId', 'buildings', 'siege', 'specialty'];
+const CITY_STATE_KEYS = ['id', 'owner', 'troops', 'morale', 'fort', 'prosperity', 'order', 'development', 'governorId', 'buildings', 'siege', 'specialty', 'granary'];
 const FACTION_STATE_KEYS = ['id', 'gold', 'food', 'actionPoints', 'roster', 'relations', 'treaties', 'technology', 'renown', 'active', 'unlockedTraits', 'treasury', 'imperialRank', 'taxPolicy'];
 const GENERAL_STATE_KEYS = ['id', 'faction', 'loyalty', 'injury', 'capturedBy', 'governorCityId', 'usedThisBattle', 'alive', 'customTrait', 'statBonuses', 'treasureId', 'swornId'];
 const BATTLE_STATE_KEYS = [
@@ -206,6 +206,7 @@ export function validateSave(value: unknown): value is GameState {
     if (!(instance.governorId === null || isBoundedString(instance.governorId, MAX_SAVE_IDENTIFIER_LENGTH))) return true;
     if (instance.specialty !== undefined && (typeof instance.specialty !== 'string'
       || !(SPECIALTIES as readonly string[]).includes(instance.specialty))) return true;
+    if (instance.granary !== undefined && (!isSafeInteger(instance.granary) || instance.granary < 1 || instance.granary > 3000)) return true;
     const buildings = instance.buildings;
     if (!isRecord(buildings) || !hasOnlyKeys(buildings, BUILDINGS)) return true;
     return BUILDINGS.some((building) => !isInteger(buildings[building])

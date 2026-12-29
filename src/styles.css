@@ -339,6 +339,7 @@ html.large-text .map-city-troops { font-size: 1.8px; }
 .building-mini-row i { position: absolute; top: -4px; right: -4px; color: #e0cf9e; font: normal 8px sans-serif; }
 .city-actions { margin-top: 11px; }
 .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 7px; }
+.granary-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 7px; }
 .city-action { display: grid; min-height: 51px; grid-template-columns: 24px 1fr; align-content: center; align-items: center; column-gap: 6px; border: 1px solid rgba(225,214,190,.12); padding: 5px 7px; color: #c9c0ad; background: rgba(255,255,255,.018); text-align: left; }
 .city-action:hover:not(:disabled) { border-color: rgba(204,174,114,.42); background: rgba(205,176,113,.07); }
 .city-action-status { grid-column: 1/-1; margin: 0 0 2px; border-left: 2px solid #b99a62; padding: 6px 8px; color: #cabb98; font-size: 9px; line-height: 1.6; background: rgba(202,172,111,.055); }

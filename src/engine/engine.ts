@@ -16,7 +16,7 @@ import {
   DECREE_COOLDOWN_TURNS, DECREE_DEFS, DECREE_GOLD_COST, DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
   IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_DEFENSE_BONUS, MUSTER_DURATION, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, PERSUADE_PRISONER_COST,
   REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
-  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, FEAST_COST, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
+  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, FEAST_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
   type CommandResult, type DebateCard, type DecreeKind, type DuelStance, type FactionState, type GameCommand, type GameDifficulty,
   type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type ImperialRank, type Order,
@@ -1015,17 +1015,19 @@ function calculateFactionEconomy(state: GameState, factionId: FactionId, cities:
         ? safeIncrease(total, effect.amount) : total, 0);
     upkeep = Math.max(20, Math.ceil(troops * (0.024 - faction.technology.logistics * 0.003)));
   }
+  let stored = 0;
+  for (const city of cities) if (city.granary) stored += city.granary;
   const goldIncome = Math.round(cityGoldIncome);
   const foodIncome = Math.round(cityFoodIncome + eventFoodIncome);
   const netFood = foodIncome - upkeep;
-  const wouldStarve = safeIncrease(faction.food, foodIncome) < upkeep;
+  const wouldStarve = safeIncrease(faction.food, foodIncome) + stored < upkeep;
   return {
     currentGold: faction.gold, currentFood: faction.food,
     cityCount: cities.length, troops, goldIncome, cityFoodIncome, eventFoodIncome, foodIncome, upkeep, netFood,
     projectedGold: safeIncrease(faction.gold, goldIncome),
-    projectedFood: netFood >= 0 ? safeIncrease(faction.food, netFood) : Math.max(0, faction.food + netFood),
+    projectedFood: netFood >= 0 ? safeIncrease(faction.food, netFood) : Math.max(0, faction.food + netFood + stored),
     wouldStarve,
-    foodSeasonsRemaining: netFood < 0 ? Math.floor(faction.food / -netFood) : null,
+    foodSeasonsRemaining: netFood < 0 ? Math.floor((faction.food + stored) / -netFood) : null,
   };
 }
 
@@ -1552,6 +1554,13 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       addLog(state, '秘籍工具：遍设酒宴，己方有兵城池军心均升至 100。', 'event');
       return undefined;
     }
+    case 'fill-granary': {
+      const cities = Object.values(state.cities).filter((city) => city.owner === state.playerFaction);
+      if (!cities.length) return '没有己方城池可存粮。';
+      for (const city of cities) city.granary = GRANARY_CAP;
+      addLog(state, `秘籍工具：各城义仓满储 ${GRANARY_CAP.toLocaleString()} 粮。`, 'event');
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -1614,6 +1623,50 @@ function feastCity(state: GameState, cityId: string, factionId: FactionId) {
   city.morale = clamp(city.morale + FEAST_COST.moraleGain);
   addLog(state, `${CITY_BY_ID[cityId].name}犒赏三军，军心升至 ${Math.round(city.morale)}。`, 'economy');
   return undefined;
+}
+function stockGranary(state: GameState, cityId: string, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能在己方城池入仓。';
+  const stored = city.granary ?? 0;
+  if (stored >= GRANARY_CAP) return '义仓已经装满。';
+  const deposit = Math.min(GRANARY_DEPOSIT, GRANARY_CAP - stored);
+  if (actor.food < deposit + GRANARY_RESERVE) return `须留下 ${GRANARY_RESERVE} 粮周转，眼下不够入仓 ${deposit} 粮。`;
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.food -= deposit;
+  city.granary = stored + deposit;
+  addLog(state, `${CITY_BY_ID[cityId].name}入仓 ${deposit} 粮，义仓现有 ${city.granary} 粮。`, 'economy');
+  return undefined;
+}
+function withdrawGranary(state: GameState, cityId: string, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能从己方城池出仓。';
+  const stored = city.granary ?? 0;
+  if (stored <= 0) return '义仓是空的。';
+  if (MAX_SAFE_GAME_VALUE - actor.food < stored) return '国库粮草已达安全上限。';
+  actor.food += stored;
+  delete city.granary;
+  addLog(state, `${CITY_BY_ID[cityId].name}出仓 ${stored} 粮，义仓已空。`, 'economy');
+  return undefined;
+}
+function storedFood(cities: readonly CityState[]) {
+  let total = 0;
+  for (const city of cities) if (city.granary) total += city.granary;
+  return total;
+}
+function drawGranary(cities: CityState[], amount: number) {
+  let remaining = amount;
+  for (const city of cities) {
+    const stored = city.granary ?? 0;
+    if (stored <= 0 || remaining <= 0) continue;
+    const used = Math.min(stored, remaining);
+    remaining -= used;
+    if (stored === used) delete city.granary;
+    else city.granary = stored - used;
+  }
 }
 function scoutCity(state: GameState, fromId: string, targetId: string, factionId: FactionId) {
   if (typeof fromId !== 'string' || typeof targetId !== 'string' || !Object.hasOwn(state.cities, fromId) || !Object.hasOwn(state.cities, targetId)) {
@@ -2236,6 +2289,10 @@ function settleEconomy(state: GameState, factionId: FactionId) {
   }
   const hasYuxi = faction.treasury?.includes('yuxi') || faction.roster.some((id) => state.generals[id]?.treasureId === 'yuxi');
   if (hasYuxi) faction.renown = safeIncrease(faction.renown, 18);
+  if (economy.netFood < 0) {
+    const drawn = Math.min(storedFood(cities), Math.max(0, -economy.netFood - faction.food));
+    if (drawn > 0) drawGranary(cities, drawn);
+  }
   faction.gold = economy.projectedGold;
   faction.food = economy.projectedFood;
   if (economy.wouldStarve) {
@@ -3056,6 +3113,8 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'CONSCRIPT_CITY': return conscriptCity(state, faction, command.cityId);
     case 'TRAIN_TROOPS': return trainTroops(state, command.cityId, faction);
     case 'FEAST_CITY': return feastCity(state, command.cityId, faction);
+    case 'STOCK_GRANARY': return stockGranary(state, command.cityId, faction);
+    case 'WITHDRAW_GRANARY': return withdrawGranary(state, command.cityId, faction);
     case 'TRADE_SUPPLIES': return tradeSupplies(state, command.action, command.amount, faction);
     case 'DEVELOP_CITY': return doDevelop(state, command.cityId, command.building, faction);
     case 'ABSORB_CITY_FACILITY': return absorbCityFacility(state, command.cityId, command.specialty, faction);

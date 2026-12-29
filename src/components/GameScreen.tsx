@@ -7,7 +7,7 @@ import {
 } from '../engine/engine';
 import type { SaveMetadata, SaveSlot } from '../engine/storage';
 import {
-  BUILDING_COSTS, CITY_SPECIALTIES, CONSCRIPT_COST, FEAST_COST, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
+  BUILDING_COSTS, CITY_SPECIALTIES, CONSCRIPT_COST, FEAST_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
   type CityBuilding, type GameCommand, type GameState,
 } from '../engine/types';
 import type { Settings, SettingsSetter } from '../app-types';
@@ -472,6 +472,29 @@ export const GameScreen = memo(function GameScreen({
                 <small>{city.morale >= 100 ? '军心已满' : city.troops < FEAST_COST.minTroops ? `需驻军 ${FEAST_COST.minTroops}` : `${FEAST_COST.gold} 金 · ${FEAST_COST.food} 粮 · 军心 +${FEAST_COST.moraleGain}`}</small>
               </button>
             </div>
+            <div className="granary-row">
+              <button
+                type="button"
+                className="city-action"
+                disabled={!actionEnabled || (city.granary ?? 0) >= GRANARY_CAP || playerFaction.food < GRANARY_DEPOSIT + GRANARY_RESERVE}
+                aria-label={`为${cityDef.name}入仓`}
+                onClick={() => dispatch({ type: 'STOCK_GRANARY', cityId: city.id })}
+              >
+                <span>入</span><b>入仓</b>
+                <small>{(city.granary ?? 0) >= GRANARY_CAP ? '义仓已满' : `${GRANARY_DEPOSIT} 粮 · 留 ${GRANARY_RESERVE}`}</small>
+              </button>
+              <button
+                type="button"
+                className="city-action"
+                disabled={(city.granary ?? 0) <= 0}
+                aria-label={`从${cityDef.name}出仓`}
+                onClick={() => dispatch({ type: 'WITHDRAW_GRANARY', cityId: city.id })}
+              >
+                <span>出</span><b>出仓</b>
+                <small>{(city.granary ?? 0) > 0 ? `${city.granary} 粮 · 不耗军令` : '义仓是空的'}</small>
+              </button>
+            </div>
+            {(city.granary ?? 0) > 0 && <p className="scout-report" role="status">{cityDef.name}义仓 {city.granary} 粮，缺粮时自动支用。</p>}
             <div className="action-row">
               <button
                 className="button button-danger button-full"
