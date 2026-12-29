@@ -210,9 +210,11 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'set-tax'; policy: 'light' | 'standard' | 'heavy' }
   | { type: 'CHEAT'; effect: 'relieve-all' }
   | { type: 'CHEAT'; effect: 'muster-all' }
+  | { type: 'CHEAT'; effect: 'conscript-fill' }
   | { type: 'DEPLOY_CUSTOM_GENERAL'; general: CustomGeneralDefinition }
   | { type: 'ISSUE_DECREE'; decree: DecreeKind }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
+  | { type: 'CONSCRIPT_CITY'; cityId: string }
   | { type: 'TRAIN_TROOPS'; cityId: string }
   | { type: 'TRADE_SUPPLIES'; action: 'buy-food' | 'sell-food'; amount: number }
   | { type: 'DEVELOP_CITY'; cityId: string; building: CityBuilding }
@@ -275,6 +277,8 @@ export const ACTIONS_PER_TURN = 2;
 export const CHEAT_INCREMENT_LIMIT = 5_000_000;
 export const CHEAT_STOCK_LIMIT = 9_999_999;
 export const TROOP_RECRUIT_COST = { gold: 120, food: 160, amount: 500 };
+export const CONSCRIPT_COST = { gold: 70, food: 220, amount: 500, moraleDrop: 8, orderDrop: 4, minMorale: 15, minOrder: 20 };
+export const CONSCRIPT_CHEAT_AMOUNT = 2_000;
 export const MAX_CITY_RECRUITMENT_TROOPS = 120_000;
 export const GENERAL_RECRUIT_COST = { gold: 360, action: 1 };
 export const PATROL_COST = { gold: 100 };

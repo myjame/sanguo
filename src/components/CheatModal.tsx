@@ -378,6 +378,10 @@ export function CheatModal({ state, close, dispatch, onAchievementsChange }: Che
               className="button button-ghost"
               onClick={() => apply({ type: 'CHEAT', effect: 'muster-all' }, '已全境戒严，八季内守城战力 +12%。')}
             >全境戒严</button>
+            <button
+              className="button button-ghost"
+              onClick={() => apply({ type: 'CHEAT', effect: 'conscript-fill' }, '已强征增兵，军心民心不变。')}
+            >强征补兵</button>
           </div>
         </section>
         <section className="cheat-tool-card">

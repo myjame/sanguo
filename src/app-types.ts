@@ -31,6 +31,7 @@ export interface SanguoCheatBridge {
   tax: (policy?: 'light' | 'standard' | 'heavy') => boolean;
   relief: () => boolean;
   muster: () => boolean;
+  conscript: () => boolean;
   pacify: () => boolean;
   capture: (cityId?: string) => boolean;
   battleMorale: () => boolean;

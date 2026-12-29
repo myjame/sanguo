@@ -16,7 +16,7 @@ import {
   DECREE_COOLDOWN_TURNS, DECREE_DEFS, DECREE_GOLD_COST, DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
   IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_DEFENSE_BONUS, MUSTER_DURATION, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, PERSUADE_PRISONER_COST,
   REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
-  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, TROOP_RECRUIT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
+  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
   type CommandResult, type DebateCard, type DecreeKind, type DuelStance, type FactionState, type GameCommand, type GameDifficulty,
   type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type ImperialRank, type Order,
@@ -1067,6 +1067,26 @@ function raiseTroops(state: GameState, factionId: FactionId, cityId: string, amo
   addLog(state, `${CITY_BY_ID[cityId].name}新募 ${amount.toLocaleString()} 名士卒。`, 'economy');
   return undefined;
 }
+function conscriptCity(state: GameState, factionId: FactionId, cityId: string) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能在己方城池强征。';
+  if (city.troops + CONSCRIPT_COST.amount > MAX_CITY_RECRUITMENT_TROOPS) return `强征后会超过 ${MAX_CITY_RECRUITMENT_TROOPS.toLocaleString()} 人的驻军上限。`;
+  if (city.morale - CONSCRIPT_COST.moraleDrop < CONSCRIPT_COST.minMorale) return '军心过低，不宜强征乡勇。';
+  if (city.order - CONSCRIPT_COST.orderDrop < CONSCRIPT_COST.minOrder) return '民心过低，强征恐生变乱。';
+  if (actor.gold < CONSCRIPT_COST.gold || actor.food < CONSCRIPT_COST.food) {
+    return `资源不足：强征乡勇需 ${CONSCRIPT_COST.gold} 金、${CONSCRIPT_COST.food} 粮。`;
+  }
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= CONSCRIPT_COST.gold;
+  actor.food -= CONSCRIPT_COST.food;
+  city.troops = safeIncrease(city.troops, CONSCRIPT_COST.amount);
+  city.morale = clamp(city.morale - CONSCRIPT_COST.moraleDrop);
+  city.order = clamp(city.order - CONSCRIPT_COST.orderDrop);
+  addLog(state, `${CITY_BY_ID[cityId].name}强征乡勇 ${CONSCRIPT_COST.amount} 人，军心降至 ${Math.round(city.morale)}，民心降至 ${Math.round(city.order)}。`, 'economy');
+  return undefined;
+}
 function doDevelop(state: GameState, cityId: string, building: CityBuilding, factionId: FactionId) {
   if (typeof building !== 'string' || !Object.hasOwn(BUILDING_COSTS, building)) return '请选择有效的建设项目。';
   if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
@@ -1510,6 +1530,19 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       if (!reports.length) return '没有己方城池可以戒严。';
       state.musters = reports;
       addLog(state, '秘籍工具：全境戒严，八季内己方城池守城战力提高 12%。', 'event');
+      return undefined;
+    }
+    case 'conscript-fill': {
+      let added = 0;
+      for (const city of Object.values(state.cities)) {
+        if (city.owner !== state.playerFaction) continue;
+        const room = Math.min(CONSCRIPT_CHEAT_AMOUNT, MAX_CITY_RECRUITMENT_TROOPS - city.troops);
+        if (room <= 0) continue;
+        city.troops = safeIncrease(city.troops, room);
+        added += room;
+      }
+      if (!added) return '己方城池已达驻军上限。';
+      addLog(state, `秘籍工具：强征令下，己方城池共增兵 ${added.toLocaleString()} 人，军心民心不变。`, 'event');
       return undefined;
     }
     default:
@@ -2996,6 +3029,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
       state.selectedCityId = command.cityId;
       return undefined;
     case 'RAISE_TROOPS': return raiseTroops(state, faction, command.cityId, command.amount);
+    case 'CONSCRIPT_CITY': return conscriptCity(state, faction, command.cityId);
     case 'TRAIN_TROOPS': return trainTroops(state, command.cityId, faction);
     case 'TRADE_SUPPLIES': return tradeSupplies(state, command.action, command.amount, faction);
     case 'DEVELOP_CITY': return doDevelop(state, command.cityId, command.building, faction);
