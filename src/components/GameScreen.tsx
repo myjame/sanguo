@@ -7,7 +7,7 @@ import {
 } from '../engine/engine';
 import type { SaveMetadata, SaveSlot } from '../engine/storage';
 import {
-  BUILDING_COSTS, CITY_SPECIALTIES, CONSCRIPT_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_COST, MOUNT_COST, HARASS_COST, DREDGE_COST, LEVY_COST, DISBAND_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
+  BUILDING_COSTS, CITY_SPECIALTIES, CONSCRIPT_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_COST, MOUNT_COST, HARASS_COST, DREDGE_COST, LEVY_COST, DISBAND_COST, SURVEY_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
   type CityBuilding, type GameCommand, type GameState,
 } from '../engine/types';
 import type { Settings, SettingsSetter } from '../app-types';
@@ -589,6 +589,19 @@ export const GameScreen = memo(function GameScreen({
               >
                 <span>归</span><b>遣散归农</b>
                 <small>{city.troops < DISBAND_COST.minTroops ? `需驻军 ${DISBAND_COST.minTroops}` : `−${DISBAND_COST.troops} 人 · 收回 ${DISBAND_COST.foodGain} 粮`}</small>
+              </button>
+            </div>
+            <div className="action-row">
+              <button
+                type="button"
+                className="city-action city-action-wide"
+                disabled={!actionEnabled || city.prosperity >= 100 || playerFaction.gold < SURVEY_COST.gold}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`清丈${cityDef.name}田亩`}
+                onClick={() => dispatch({ type: 'SURVEY_FIELDS', cityId: city.id })}
+              >
+                <span>丈</span><b>清丈田亩</b>
+                <small>{city.prosperity >= 100 ? '繁荣已满' : `${SURVEY_COST.gold} 金 · 繁荣 +${SURVEY_COST.prosperityGain}`}</small>
               </button>
             </div>
             <div className="action-row">

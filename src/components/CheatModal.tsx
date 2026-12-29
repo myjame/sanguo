@@ -442,6 +442,10 @@ export function CheatModal({ state, close, dispatch, onAchievementsChange }: Che
               className="button button-ghost"
               onClick={() => apply({ type: 'CHEAT', effect: 'disband-troops' }, '已遣散归农，收回军粮。')}
             >遣散归农</button>
+            <button
+              className="button button-ghost"
+              onClick={() => apply({ type: 'CHEAT', effect: 'survey-fields' }, '已清丈田亩，未满城池繁荣各升 2。')}
+            >清丈田亩</button>
           </div>
         </section>
         <section className="cheat-tool-card">
