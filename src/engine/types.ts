@@ -200,6 +200,7 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'free-decree'; decree?: DecreeKind }
   | { type: 'CHEAT'; effect: 'scout-all' }
   | { type: 'CHEAT'; effect: 'set-tax'; policy: 'light' | 'standard' | 'heavy' }
+  | { type: 'CHEAT'; effect: 'relieve-all' }
   | { type: 'DEPLOY_CUSTOM_GENERAL'; general: CustomGeneralDefinition }
   | { type: 'ISSUE_DECREE'; decree: DecreeKind }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
@@ -208,6 +209,7 @@ export type GameCommand =
   | { type: 'DEVELOP_CITY'; cityId: string; building: CityBuilding }
   | { type: 'ABSORB_CITY_FACILITY'; cityId: string; specialty: CitySpecialty }
   | { type: 'PATROL_CITY'; cityId: string }
+  | { type: 'RELIEVE_CITY'; cityId: string }
   | { type: 'SCOUT_CITY'; fromId: string; targetId: string }
   | { type: 'SET_TAX'; policy: 'light' | 'standard' | 'heavy' }
   | { type: 'STRATAGEM'; fromId: string; targetId: string; kind: StratagemKind; commanderId: string }
@@ -266,6 +268,7 @@ export const TROOP_RECRUIT_COST = { gold: 120, food: 160, amount: 500 };
 export const MAX_CITY_RECRUITMENT_TROOPS = 120_000;
 export const GENERAL_RECRUIT_COST = { gold: 360, action: 1 };
 export const PATROL_COST = { gold: 100 };
+export const RELIEF_COST = { food: 400 };
 export const TRAIN_TROOPS_COST = { gold: 60 };
 export const SCOUT_GOLD_COST = 80;
 export const SCOUT_ATTACK_BONUS = 0.08;

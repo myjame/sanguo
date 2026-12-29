@@ -14,7 +14,7 @@ import {
 import {
   ACTIONS_PER_TURN, BUILDING_COSTS, CHEAT_INCREMENT_LIMIT, CHEAT_STOCK_LIMIT, CITY_SPECIALTIES, COALITION_CRUSADE_COST, DEBATE_CARDS,
   DECREE_COOLDOWN_TURNS, DECREE_DEFS, DECREE_GOLD_COST, DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
-  IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, PATROL_COST, PERSUADE_PRISONER_COST,
+  IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, PATROL_COST, RELIEF_COST, PERSUADE_PRISONER_COST,
   REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
   TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, TROOP_RECRUIT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
@@ -1480,6 +1480,13 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       if (command.policy !== 'light' && command.policy !== 'standard' && command.policy !== 'heavy') return '请选择有效的赋税。';
       return applyTaxPolicy(state, state.playerFaction, command.policy, true);
     }
+    case 'relieve-all': {
+      const cities = Object.values(state.cities).filter((city) => city.owner === state.playerFaction && city.order < 100);
+      if (!cities.length) return '己方城池民心已满。';
+      for (const city of cities) city.order = 100;
+      addLog(state, '秘籍工具：开仓遍赈，己方城池民心均升至 100。', 'event');
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -1638,6 +1645,31 @@ function patrolCity(state: GameState, cityId: string, factionId: FactionId) {
   city.order = clamp(city.order + orderGain);
   city.morale = clamp(city.morale + moraleGain);
   addLog(state, `${CITY_BY_ID[cityId].name}巡查安民，民心升至 ${Math.round(city.order)}，士气升至 ${Math.round(city.morale)}。`, 'economy');
+  return undefined;
+}
+function relieveCity(state: GameState, cityId: string, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能赈济己方城池。';
+  if (city.order >= 100) return '该城民心已达上限。';
+  if (actor.food < RELIEF_COST.food) return `粮草不足，开仓赈济需 ${RELIEF_COST.food} 粮。`;
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.food -= RELIEF_COST.food;
+  const governorDef = city.governorId ? GENERAL_BY_ID[city.governorId] : undefined;
+  let governance = governorDef ? getEffectiveGeneralStats(state, governorDef).governance : 0;
+  if (!governance) {
+    governance = 50;
+    for (const id of livingRoster(state, factionId)) {
+      const def = GENERAL_BY_ID[id];
+      const value = def ? getEffectiveGeneralStats(state, def).governance : 0;
+      if (value > governance) governance = value;
+    }
+  }
+  const orderGain = clamp(Math.round(14 + governance / 12 + actor.technology.administration * 2), 14, 24);
+  city.order = clamp(city.order + orderGain);
+  city.prosperity = clamp(city.prosperity + 1.2, 10, 100);
+  addLog(state, `${CITY_BY_ID[cityId].name}开仓赈济，民心升至 ${Math.round(city.order)}。`, 'economy');
   return undefined;
 }
 function executeStratagem(
@@ -2923,6 +2955,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'DEVELOP_CITY': return doDevelop(state, command.cityId, command.building, faction);
     case 'ABSORB_CITY_FACILITY': return absorbCityFacility(state, command.cityId, command.specialty, faction);
     case 'PATROL_CITY': return patrolCity(state, command.cityId, faction);
+    case 'RELIEVE_CITY': return relieveCity(state, command.cityId, faction);
     case 'SCOUT_CITY': return scoutCity(state, command.fromId, command.targetId, faction);
     case 'SET_TAX': return applyTaxPolicy(state, faction, command.policy, false);
     case 'STRATAGEM': return executeStratagem(state, command.fromId, command.targetId, command.kind, command.commanderId, faction);

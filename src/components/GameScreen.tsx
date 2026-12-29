@@ -7,7 +7,7 @@ import {
 } from '../engine/engine';
 import type { SaveMetadata, SaveSlot } from '../engine/storage';
 import {
-  BUILDING_COSTS, CITY_SPECIALTIES, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, PATROL_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
+  BUILDING_COSTS, CITY_SPECIALTIES, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
   type CityBuilding, type GameCommand, type GameState,
 } from '../engine/types';
 import type { Settings, SettingsSetter } from '../app-types';
@@ -427,13 +427,22 @@ export const GameScreen = memo(function GameScreen({
             </div>
             <div className="action-row">
               <button
-                className="city-action city-action-wide"
+                className="city-action"
                 disabled={!actionEnabled || city.troops <= 0 || city.morale >= 100 || playerFaction.gold < TRAIN_TROOPS_COST.gold}
                 aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
                 onClick={() => dispatch({ type: 'TRAIN_TROOPS', cityId: city.id })}
               >
                 <span>练</span><b>练兵整训</b>
-                <small>{city.morale >= 100 ? '军心士气已满' : `${TRAIN_TROOPS_COST.gold} 金 · 大阅提升军心`}</small>
+                <small>{city.morale >= 100 ? '军心士气已满' : `${TRAIN_TROOPS_COST.gold} 金 · 提升军心`}</small>
+              </button>
+              <button
+                className="city-action"
+                disabled={!actionEnabled || city.order >= 100 || playerFaction.food < RELIEF_COST.food}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                onClick={() => dispatch({ type: 'RELIEVE_CITY', cityId: city.id })}
+              >
+                <span>赈</span><b>开仓赈济</b>
+                <small>{city.order >= 100 ? '民心已满' : `${RELIEF_COST.food} 粮 · 提升民心`}</small>
               </button>
             </div>
             <div className="action-row">

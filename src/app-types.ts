@@ -29,6 +29,7 @@ export interface SanguoCheatBridge {
   decree: (kind?: 'tuntian' | 'jianbi' | 'anmin' | 'dayue') => boolean;
   scout: () => boolean;
   tax: (policy?: 'light' | 'standard' | 'heavy') => boolean;
+  relief: () => boolean;
   pacify: () => boolean;
   capture: (cityId?: string) => boolean;
   battleMorale: () => boolean;
