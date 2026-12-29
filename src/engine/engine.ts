@@ -16,7 +16,7 @@ import {
   DECREE_COOLDOWN_TURNS, DECREE_DEFS, DECREE_GOLD_COST, DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
   IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_DEFENSE_BONUS, MUSTER_DURATION, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, PERSUADE_PRISONER_COST,
   REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
-  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_CHEAT_RENOWN, TRIBUTE_COST, MOUNT_CHEAT_TROOPS, MOUNT_COST, HARASS_COST, DREDGE_COST, LEVY_COST, DISBAND_COST, SURVEY_COST, GOVERN_COST, DAREDEVIL_CHEAT_TROOPS, DAREDEVIL_COST, MINT_COST, OXEN_COST, SALT_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
+  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_CHEAT_RENOWN, TRIBUTE_COST, MOUNT_CHEAT_TROOPS, MOUNT_COST, HARASS_COST, DREDGE_COST, LEVY_COST, DISBAND_COST, SURVEY_COST, GOVERN_COST, DAREDEVIL_CHEAT_TROOPS, DAREDEVIL_COST, MINT_COST, OXEN_COST, SALT_COST, FARM_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
   type CommandResult, type DebateCard, type DecreeKind, type DuelStance, type FactionState, type GameCommand, type GameDifficulty,
   type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type ImperialRank, type Order,
@@ -1778,6 +1778,20 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       addLog(state, `秘籍工具：沿海煮盐，共得 ${gained.toLocaleString()} 粮。`, 'event');
       return undefined;
     }
+    case 'farm-fields': {
+      const cities = Object.values(state.cities).filter((city) => city.owner === state.playerFaction && CITY_BY_ID[city.id]?.terrain === 'plain');
+      if (!cities.length) return '没有可以屯田的平原城池。';
+      let gained = 0;
+      const actor = state.factions[state.playerFaction];
+      for (let index = 0; index < cities.length; index += 1) {
+        if (MAX_SAFE_GAME_VALUE - actor.food < FARM_COST.foodGain) break;
+        actor.food += FARM_COST.foodGain;
+        gained += FARM_COST.foodGain;
+      }
+      if (!gained) return '粮草已达安全上限。';
+      addLog(state, `秘籍工具：平原屯田，共得 ${gained.toLocaleString()} 粮。`, 'event');
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -2111,6 +2125,20 @@ function boilSalt(state: GameState, cityId: string, factionId: FactionId) {
   actor.gold -= SALT_COST.gold;
   actor.food += SALT_COST.foodGain;
   addLog(state, `${CITY_BY_ID[cityId].name}煮盐，得粮 ${SALT_COST.foodGain}。`, 'economy');
+  return undefined;
+}
+function farmFields(state: GameState, cityId: string, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能在己方城池屯田。';
+  if (CITY_BY_ID[cityId]?.terrain !== 'plain') return '只有平原城池可以屯田。';
+  if (actor.gold < FARM_COST.gold) return `金钱不足，屯田需 ${FARM_COST.gold} 金。`;
+  if (MAX_SAFE_GAME_VALUE - actor.food < FARM_COST.foodGain) return '粮草已达安全库存上限。';
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= FARM_COST.gold;
+  actor.food += FARM_COST.foodGain;
+  addLog(state, `${CITY_BY_ID[cityId].name}屯田，得粮 ${FARM_COST.foodGain}。`, 'economy');
   return undefined;
 }
 function feastCity(state: GameState, cityId: string, factionId: FactionId) {
@@ -3686,6 +3714,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'MINT_COIN': return mintCoin(state, command.cityId, faction);
     case 'BUY_OXEN': return buyOxen(state, command.cityId, faction);
     case 'BOIL_SALT': return boilSalt(state, command.cityId, faction);
+    case 'FARM_FIELDS': return farmFields(state, command.cityId, faction);
     case 'DEPLOY_CUSTOM_GENERAL': return deployCustomGeneral(state, command.general, faction);
     case 'ISSUE_DECREE': return issueImperialDecree(state, command.decree, faction, false);
     case 'END_TURN': return endTurn(state);
