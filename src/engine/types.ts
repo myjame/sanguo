@@ -223,6 +223,7 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'border-market' }
   | { type: 'CHEAT'; effect: 'settle-all' }
   | { type: 'CHEAT'; effect: 'tribute' }
+  | { type: 'CHEAT'; effect: 'buy-mounts' }
   | { type: 'DEPLOY_CUSTOM_GENERAL'; general: CustomGeneralDefinition }
   | { type: 'ISSUE_DECREE'; decree: DecreeKind }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
@@ -267,6 +268,7 @@ export type GameCommand =
   | { type: 'SWORN_BROTHERHOOD'; generalId: string; partnerId: string }
   | { type: 'PROMOTE_RANK' }
   | { type: 'PRESENT_TRIBUTE' }
+  | { type: 'BUY_MOUNTS'; cityId: string }
   | { type: 'BATTLE_ORDER'; order: Order }
   | { type: 'BATTLE_SKILL' }
   | { type: 'BATTLE_DUEL'; stance?: DuelStance }
@@ -323,6 +325,8 @@ export const BORDER_MARKET_COST = { gold: 150, friendlyFood: 320, coldFood: 220,
 export const SETTLE_COST = { food: 200, prosperityGain: 4, orderGain: 1 };
 export const TRIBUTE_COST = { gold: 200, renown: 30 };
 export const TRIBUTE_CHEAT_RENOWN = 300;
+export const MOUNT_COST = { gold: 100, troops: 200, moraleGain: 2 };
+export const MOUNT_CHEAT_TROOPS = 2_000;
 export const FEAST_COST = { gold: 40, food: 180, moraleGain: 14, minTroops: 300 };
 export const TRIAGE_COST = { gold: 40, food: 100, moraleGain: 12, orderGain: 2, maxMorale: 90, minTroops: 200 };
 export const GRANARY_DEPOSIT = 500;

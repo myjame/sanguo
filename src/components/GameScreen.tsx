@@ -7,7 +7,7 @@ import {
 } from '../engine/engine';
 import type { SaveMetadata, SaveSlot } from '../engine/storage';
 import {
-  BUILDING_COSTS, CITY_SPECIALTIES, CONSCRIPT_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
+  BUILDING_COSTS, CITY_SPECIALTIES, CONSCRIPT_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_COST, MOUNT_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
   type CityBuilding, type GameCommand, type GameState,
 } from '../engine/types';
 import type { Settings, SettingsSetter } from '../app-types';
@@ -528,6 +528,19 @@ export const GameScreen = memo(function GameScreen({
               >
                 <span>赈</span><b>开仓赈济</b>
                 <small>{city.order >= 100 ? '民心已满' : `${RELIEF_COST.food} 粮 · 提升民心`}</small>
+              </button>
+            </div>
+            <div className="action-row">
+              <button
+                type="button"
+                className="city-action city-action-wide"
+                disabled={!actionEnabled || city.troops + MOUNT_COST.troops > MAX_CITY_RECRUITMENT_TROOPS || playerFaction.gold < MOUNT_COST.gold}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`为${cityDef.name}购马`}
+                onClick={() => dispatch({ type: 'BUY_MOUNTS', cityId: city.id })}
+              >
+                <span>马</span><b>购马</b>
+                <small>{`${MOUNT_COST.gold} 金 · +${MOUNT_COST.troops} 人 · 军心 +${MOUNT_COST.moraleGain}`}</small>
               </button>
             </div>
             <div className="action-row">

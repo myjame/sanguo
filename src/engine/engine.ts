@@ -16,7 +16,7 @@ import {
   DECREE_COOLDOWN_TURNS, DECREE_DEFS, DECREE_GOLD_COST, DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
   IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_DEFENSE_BONUS, MUSTER_DURATION, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, PERSUADE_PRISONER_COST,
   REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
-  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_CHEAT_RENOWN, TRIBUTE_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
+  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_CHEAT_RENOWN, TRIBUTE_COST, MOUNT_CHEAT_TROOPS, MOUNT_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
   type CommandResult, type DebateCard, type DecreeKind, type DuelStance, type FactionState, type GameCommand, type GameDifficulty,
   type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type ImperialRank, type Order,
@@ -1639,6 +1639,19 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       addLog(state, `秘籍工具：献捷请封，声望增加 ${TRIBUTE_CHEAT_RENOWN}。`, 'event');
       return undefined;
     }
+    case 'buy-mounts': {
+      let added = 0;
+      for (const city of Object.values(state.cities)) {
+        if (city.owner !== state.playerFaction) continue;
+        const room = Math.min(MOUNT_CHEAT_TROOPS, MAX_CITY_RECRUITMENT_TROOPS - city.troops);
+        if (room <= 0) continue;
+        city.troops = safeIncrease(city.troops, room);
+        added += room;
+      }
+      if (!added) return '己方城池已达驻军上限。';
+      addLog(state, `秘籍工具：购马补军，己方城池共增兵 ${added.toLocaleString()} 人。`, 'event');
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -1800,6 +1813,20 @@ function presentTribute(state: GameState, factionId: FactionId) {
   actor.gold -= TRIBUTE_COST.gold;
   actor.renown = safeIncrease(actor.renown, TRIBUTE_COST.renown);
   addLog(state, `献捷请封，声望升至 ${actor.renown}。`, 'diplomacy');
+  return undefined;
+}
+function buyMounts(state: GameState, cityId: string, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能为己方城池购马。';
+  if (city.troops + MOUNT_COST.troops > MAX_CITY_RECRUITMENT_TROOPS) return '购马后会超过驻军上限。';
+  if (actor.gold < MOUNT_COST.gold) return `金钱不足，购马需 ${MOUNT_COST.gold} 金。`;
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  actor.gold -= MOUNT_COST.gold;
+  city.troops = safeIncrease(city.troops, MOUNT_COST.troops);
+  city.morale = clamp(city.morale + MOUNT_COST.moraleGain);
+  addLog(state, `${CITY_BY_ID[cityId].name}购马 ${MOUNT_COST.troops} 匹，驻军升至 ${city.troops.toLocaleString()}。`, 'economy');
   return undefined;
 }
 function feastCity(state: GameState, cityId: string, factionId: FactionId) {
@@ -3364,6 +3391,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'SWORN_BROTHERHOOD': return formSwornBrotherhood(state, command.generalId, command.partnerId, faction);
     case 'PROMOTE_RANK': return promoteImperialRank(state, faction);
     case 'PRESENT_TRIBUTE': return presentTribute(state, faction);
+    case 'BUY_MOUNTS': return buyMounts(state, command.cityId, faction);
     case 'DEPLOY_CUSTOM_GENERAL': return deployCustomGeneral(state, command.general, faction);
     case 'ISSUE_DECREE': return issueImperialDecree(state, command.decree, faction, false);
     case 'END_TURN': return endTurn(state);

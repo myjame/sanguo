@@ -422,6 +422,10 @@ export function CheatModal({ state, close, dispatch, onAchievementsChange }: Che
               className="button button-ghost"
               onClick={() => apply({ type: 'CHEAT', effect: 'tribute' }, '已献捷请封，声望 +300。')}
             >献捷请封</button>
+            <button
+              className="button button-ghost"
+              onClick={() => apply({ type: 'CHEAT', effect: 'buy-mounts' }, '已购马补军，不耗金钱。')}
+            >购马补军</button>
           </div>
         </section>
         <section className="cheat-tool-card">
