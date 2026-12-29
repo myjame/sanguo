@@ -16,7 +16,7 @@ import {
   DECREE_COOLDOWN_TURNS, DECREE_DEFS, DECREE_GOLD_COST, DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
   IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_DEFENSE_BONUS, MUSTER_DURATION, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, PERSUADE_PRISONER_COST,
   REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
-  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_CHEAT_RENOWN, TRIBUTE_COST, MOUNT_CHEAT_TROOPS, MOUNT_COST, HARASS_COST, DREDGE_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
+  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_CHEAT_RENOWN, TRIBUTE_COST, MOUNT_CHEAT_TROOPS, MOUNT_COST, HARASS_COST, DREDGE_COST, LEVY_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, TROOP_RECRUIT_COST, CONSCRIPT_CHEAT_AMOUNT, CONSCRIPT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
   type CommandResult, type DebateCard, type DecreeKind, type DuelStance, type FactionState, type GameCommand, type GameDifficulty,
   type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type ImperialRank, type Order,
@@ -1680,6 +1680,21 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       addLog(state, '秘籍工具：疏浚河渠，江河城池繁荣各升 3。', 'event');
       return undefined;
     }
+    case 'levy-labor': {
+      const cities = Object.values(state.cities).filter((city) => city.owner === state.playerFaction && city.order - LEVY_COST.orderDrop >= LEVY_COST.minOrder);
+      if (!cities.length) return '没有民心足够征发徭役的城池。';
+      let gained = 0;
+      const actor = state.factions[state.playerFaction];
+      for (const city of cities) {
+        if (MAX_SAFE_GAME_VALUE - actor.gold < LEVY_COST.goldGain) break;
+        city.order = clamp(city.order - LEVY_COST.orderDrop);
+        actor.gold += LEVY_COST.goldGain;
+        gained += LEVY_COST.goldGain;
+      }
+      if (!gained) return '金钱已达安全上限。';
+      addLog(state, `秘籍工具：征发徭役，共得 ${gained.toLocaleString()} 金。`, 'event');
+      return undefined;
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -1900,6 +1915,19 @@ function dredgeCity(state: GameState, cityId: string, factionId: FactionId) {
   city.prosperity = clamp(city.prosperity + DREDGE_COST.prosperityGain, 10, 100);
   city.order = clamp(city.order + DREDGE_COST.orderGain);
   addLog(state, `${CITY_BY_ID[cityId].name}疏浚河渠，繁荣升至 ${Math.round(city.prosperity)}%。`, 'economy');
+  return undefined;
+}
+function levyLabor(state: GameState, cityId: string, factionId: FactionId) {
+  if (typeof cityId !== 'string' || !Object.hasOwn(state.cities, cityId)) return '找不到该城池。';
+  const city = state.cities[cityId];
+  const actor = state.factions[factionId];
+  if (!city || city.owner !== factionId) return '只能在己方城池征发徭役。';
+  if (city.order - LEVY_COST.orderDrop < LEVY_COST.minOrder) return `民心将低于 ${LEVY_COST.minOrder}，不宜征发。`;
+  if (MAX_SAFE_GAME_VALUE - actor.gold < LEVY_COST.goldGain) return '金钱已达安全上限。';
+  if (!spendAction(state, factionId)) return '本回合行动点不足。';
+  city.order = clamp(city.order - LEVY_COST.orderDrop);
+  actor.gold += LEVY_COST.goldGain;
+  addLog(state, `${CITY_BY_ID[cityId].name}征发徭役，得金 ${LEVY_COST.goldGain}，民心降至 ${Math.round(city.order)}。`, 'economy');
   return undefined;
 }
 function feastCity(state: GameState, cityId: string, factionId: FactionId) {
@@ -3467,6 +3495,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'BUY_MOUNTS': return buyMounts(state, command.cityId, faction);
     case 'HARASS_BORDER': return harassBorder(state, command.cityId, faction);
     case 'DREDGE_CITY': return dredgeCity(state, command.cityId, faction);
+    case 'LEVY_LABOR': return levyLabor(state, command.cityId, faction);
     case 'DEPLOY_CUSTOM_GENERAL': return deployCustomGeneral(state, command.general, faction);
     case 'ISSUE_DECREE': return issueImperialDecree(state, command.decree, faction, false);
     case 'END_TURN': return endTurn(state);

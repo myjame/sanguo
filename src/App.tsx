@@ -420,7 +420,7 @@ export default function App() {
     window.__SANGUO_CHEAT__ = {
       help: () => [
         'open()', 'state()', 'undo()', 'quickSave()', 'gold(amount)', 'food(amount)', 'troops(amount, cityId)', 'renown(amount)', 'ap()',
-        'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'swear()', 'spawnHero(name)', 'decree(kind)', 'scout()', 'tax(policy)', 'relief()', 'muster()', 'conscript()', 'feast()', 'granary()', 'comfort()', 'drill()', 'rest()', 'forage()', 'repair()', 'market()', 'settle()', 'tribute()', 'mounts()', 'harass()', 'dredge()', 'pacify()', 'capture(cityId)',
+        'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'swear()', 'spawnHero(name)', 'decree(kind)', 'scout()', 'tax(policy)', 'relief()', 'muster()', 'conscript()', 'feast()', 'granary()', 'comfort()', 'drill()', 'rest()', 'forage()', 'repair()', 'market()', 'settle()', 'tribute()', 'mounts()', 'harass()', 'dredge()', 'levy()', 'pacify()', 'capture(cityId)',
         'battleMorale()', 'battleReinforce()', 'battleDemoralize()', 'battleWin()', 'win()', 'eternal()', 'unlockAchievements()',
         'challengeCode(title, maxTurns)', 'victorySeal()', 'shareCode()',
       ],
@@ -477,6 +477,7 @@ export default function App() {
       mounts: () => dispatch({ type: 'CHEAT', effect: 'buy-mounts' }),
       harass: () => dispatch({ type: 'CHEAT', effect: 'harass-borders' }),
       dredge: () => dispatch({ type: 'CHEAT', effect: 'dredge-all' }),
+      levy: () => dispatch({ type: 'CHEAT', effect: 'levy-labor' }),
       pacify: () => dispatch({ type: 'CHEAT', effect: 'pacify-all' }),
       capture: (cityId) => {
         const current = gameRef.current;
