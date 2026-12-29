@@ -27,7 +27,7 @@ const SAVE_STATE_KEYS = [
   'eternalRoster', 'challengeGoal', 'customGenerals', 'lastDecreeTurn', 'scouts',
 ];
 const CITY_STATE_KEYS = ['id', 'owner', 'troops', 'morale', 'fort', 'prosperity', 'order', 'development', 'governorId', 'buildings', 'siege', 'specialty'];
-const FACTION_STATE_KEYS = ['id', 'gold', 'food', 'actionPoints', 'roster', 'relations', 'treaties', 'technology', 'renown', 'active', 'unlockedTraits', 'treasury', 'imperialRank'];
+const FACTION_STATE_KEYS = ['id', 'gold', 'food', 'actionPoints', 'roster', 'relations', 'treaties', 'technology', 'renown', 'active', 'unlockedTraits', 'treasury', 'imperialRank', 'taxPolicy'];
 const GENERAL_STATE_KEYS = ['id', 'faction', 'loyalty', 'injury', 'capturedBy', 'governorCityId', 'usedThisBattle', 'alive', 'customTrait', 'statBonuses', 'treasureId', 'swornId'];
 const BATTLE_STATE_KEYS = [
   'id', 'sourceCityId', 'targetCityId', 'attacker', 'defender', 'originalAttacker', 'originalDefender', 'elapsedTicks',
@@ -206,6 +206,7 @@ export function validateSave(value: unknown): value is GameState {
       || !isSafeInteger(faction.food) || faction.food < 0) return true;
     if (faction.imperialRank !== undefined && (typeof faction.imperialRank !== 'string'
       || !(IMPERIAL_RANK_ORDER as readonly string[]).includes(faction.imperialRank))) return true;
+    if (faction.taxPolicy !== undefined && faction.taxPolicy !== 'light' && faction.taxPolicy !== 'heavy') return true;
     const maxActions = faction.imperialRank
       ? IMPERIAL_RANKS[faction.imperialRank as ImperialRank].maxActions
       : ACTIONS_PER_TURN;

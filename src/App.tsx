@@ -420,7 +420,7 @@ export default function App() {
     window.__SANGUO_CHEAT__ = {
       help: () => [
         'open()', 'state()', 'undo()', 'quickSave()', 'gold(amount)', 'food(amount)', 'troops(amount, cityId)', 'renown(amount)', 'ap()',
-        'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'swear()', 'spawnHero(name)', 'decree(kind)', 'scout()', 'pacify()', 'capture(cityId)',
+        'buffGeneral(generalId)', 'unlockPuk()', 'treasures()', 'promote()', 'swear()', 'spawnHero(name)', 'decree(kind)', 'scout()', 'tax(policy)', 'pacify()', 'capture(cityId)',
         'battleMorale()', 'battleReinforce()', 'battleDemoralize()', 'battleWin()', 'win()', 'eternal()', 'unlockAchievements()',
         'challengeCode(title, maxTurns)', 'victorySeal()', 'shareCode()',
       ],
@@ -460,6 +460,7 @@ export default function App() {
       spawnHero: (name) => dispatch({ type: 'CHEAT', effect: 'spawn-custom-god', ...(name ? { name } : {}) }),
       decree: (kind) => dispatch({ type: 'CHEAT', effect: 'free-decree', ...(kind ? { decree: kind } : {}) }),
       scout: () => dispatch({ type: 'CHEAT', effect: 'scout-all' }),
+      tax: (policy = 'heavy') => dispatch({ type: 'CHEAT', effect: 'set-tax', policy }),
       pacify: () => dispatch({ type: 'CHEAT', effect: 'pacify-all' }),
       capture: (cityId) => {
         const current = gameRef.current;

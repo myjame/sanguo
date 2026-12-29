@@ -16,11 +16,11 @@ import {
   DECREE_COOLDOWN_TURNS, DECREE_DEFS, DECREE_GOLD_COST, DIPLOMACY_EXCHANGE_COSTS, DUEL_STANCES, GENERAL_RECRUIT_COST, GENERAL_STAT_LABELS, GRANT_TRAIT_COST,
   IMPERIAL_RANKS, IMPERIAL_RANK_ORDER, MAX_CITY_RECRUITMENT_TROOPS, PATROL_COST, PERSUADE_PRISONER_COST,
   REWARD_GENERAL_COST, SEARCH_TREASURE_COST, STRATAGEM_COSTS, SWORN_OATH_COST, TRADE_AMOUNT_LIMIT,
-  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, TROOP_RECRUIT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST,
+  TRAIN_GENERAL_COST, TRAIN_TROOPS_COST, TROOP_RECRUIT_COST, UNIT_FORMATIONS, SCOUT_ATTACK_BONUS, SCOUT_DURATION, SCOUT_GOLD_COST, TAX_POLICIES,
   type BattleSide, type BattleState, type CampaignEffect, type CityBuilding, type CitySpecialty, type CityState,
   type CommandResult, type DebateCard, type DecreeKind, type DuelStance, type FactionState, type GameCommand, type GameDifficulty,
   type GameLogEntry, type GameState, type GeneralStatKey, type HistoricalEventChoice, type ImperialRank, type Order,
-  type PendingHistoricalEvent, type StratagemKind, type UnitFormation,
+  type PendingHistoricalEvent, type StratagemKind, type TaxPolicy, type UnitFormation,
 } from './types';
 import {
   CUSTOM_GENERAL_IDS, isValidCustomGeneral, MAX_CUSTOM_GENERALS, registerRuntimeCustomGenerals,
@@ -937,7 +937,9 @@ function calculateCityIncome(state: GameState, cityId: string, governorId: strin
   }
   if (city.specialty === 'mint') gold *= 1.32;
   if (city.specialty === 'granary') food *= 1.32;
-  return { gold: gold * (1 + faction.technology.administration * 0.08), food };
+  const administeredGold = gold * (1 + faction.technology.administration * 0.08);
+  if (!faction.taxPolicy) return { gold: administeredGold, food };
+  return { gold: administeredGold * TAX_POLICIES[faction.taxPolicy].goldRate, food };
 }
 
 export function getHighestGoldIncomeCity(state: GameState, candidates: readonly CityState[]): CityState | undefined {
@@ -1474,6 +1476,10 @@ function applyCheatEffect(state: GameState, command: Extract<GameCommand, { type
       addLog(state, '秘籍工具：斥候遍布天下，八季内攻取他城战力提高 8%。', 'event');
       return undefined;
     }
+    case 'set-tax': {
+      if (command.policy !== 'light' && command.policy !== 'standard' && command.policy !== 'heavy') return '请选择有效的赋税。';
+      return applyTaxPolicy(state, state.playerFaction, command.policy, true);
+    }
     default:
       return '无法识别该秘籍。';
   }
@@ -1537,6 +1543,19 @@ function scoutCity(state: GameState, fromId: string, targetId: string, factionId
   const untilTurn = state.turn + SCOUT_DURATION;
   state.scouts = [...(state.scouts ?? []), { cityId: targetId, factionId, untilTurn }];
   addLog(state, `自${CITY_BY_ID[fromId].name}遣斥候潜入${CITY_BY_ID[targetId].name}，探报至第 ${untilTurn} 回合，期间攻取该城战力 +8%。`, 'battle');
+  return undefined;
+}
+function applyTaxPolicy(state: GameState, factionId: FactionId, policy: TaxPolicy, free: boolean) {
+  if (policy !== 'light' && policy !== 'standard' && policy !== 'heavy') return '请选择有效的赋税。';
+  const actor = state.factions[factionId];
+  const current = actor.taxPolicy ?? 'standard';
+  if (current === policy) return `当前已是${TAX_POLICIES[policy].name}。`;
+  if (!free && !spendAction(state, factionId)) return '本回合行动点不足。';
+  if (policy === 'standard') delete actor.taxPolicy;
+  else actor.taxPolicy = policy;
+  addLog(state, free
+    ? `秘籍工具：赋税改为${TAX_POLICIES[policy].name}（${TAX_POLICIES[policy].summary}）。`
+    : `颁布${TAX_POLICIES[policy].name}：${TAX_POLICIES[policy].summary}。`, free ? 'event' : 'economy');
   return undefined;
 }
 function tradeSupplies(state: GameState, action: 'buy-food' | 'sell-food', amount: number, factionId: FactionId) {
@@ -2084,6 +2103,8 @@ function settleEconomy(state: GameState, factionId: FactionId) {
     city.morale = clamp(city.morale + (governor ? 1.1 + governorEffects.cityMoraleRecovery : 0.55) + academyMoraleBonus);
     if (governor && state.generals[governor.id]) state.generals[governor.id].loyalty = clamp(state.generals[governor.id].loyalty + 1);
     city.prosperity = clamp(city.prosperity + 0.25 + city.order / 250 + mintProsperityBonus + shanhaiBonus, 10, 100);
+    const taxOrder = faction.taxPolicy ? TAX_POLICIES[faction.taxPolicy].orderDelta : 0;
+    if (taxOrder) city.order = clamp(city.order + taxOrder);
   }
   const hasYuxi = faction.treasury?.includes('yuxi') || faction.roster.some((id) => state.generals[id]?.treasureId === 'yuxi');
   if (hasYuxi) faction.renown = safeIncrease(faction.renown, 18);
@@ -2903,6 +2924,7 @@ function handlePlanningCommand(state: GameState, command: GameCommand): string |
     case 'ABSORB_CITY_FACILITY': return absorbCityFacility(state, command.cityId, command.specialty, faction);
     case 'PATROL_CITY': return patrolCity(state, command.cityId, faction);
     case 'SCOUT_CITY': return scoutCity(state, command.fromId, command.targetId, faction);
+    case 'SET_TAX': return applyTaxPolicy(state, faction, command.policy, false);
     case 'STRATAGEM': return executeStratagem(state, command.fromId, command.targetId, command.kind, command.commanderId, faction);
     case 'RECRUIT_GENERAL': return recruitGeneral(state, command.cityId, command.generalId, faction);
     case 'REWARD_GENERAL': return rewardGeneral(state, command.generalId, faction);

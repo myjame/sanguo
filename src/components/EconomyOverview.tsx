@@ -1,15 +1,19 @@
 import { getFactionEconomy } from '../engine/engine';
+import { TAX_POLICIES, type TaxPolicy } from '../engine/types';
 
 type Economy = ReturnType<typeof getFactionEconomy>;
 
 const number = (value: number) => Math.round(value).toLocaleString('zh-CN');
 const signed = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${number(Math.abs(value))}`;
 
-export function EconomyOverview({ economy, onOpenCities, onOpenAutomation, onOpenTrade }: {
+export function EconomyOverview({ economy, onOpenCities, onOpenAutomation, onOpenTrade, taxPolicy = 'standard', canSetTax = false, onSetTax }: {
   economy: Economy;
   onOpenCities: () => void;
   onOpenAutomation: () => void;
   onOpenTrade?: () => void;
+  taxPolicy?: TaxPolicy;
+  canSetTax?: boolean;
+  onSetTax?: (policy: TaxPolicy) => void;
 }) {
   const status = economy.wouldStarve ? '本季将缺粮' : economy.netFood < 0 ? '正在消耗储粮' : '本季收支充足';
   return <section className={`economy-overview ${economy.wouldStarve ? 'economy-shortage' : economy.netFood < 0 ? 'economy-deficit' : ''}`} aria-label="本季收支预估">
@@ -22,6 +26,16 @@ export function EconomyOverview({ economy, onOpenCities, onOpenAutomation, onOpe
       <div><dt>粮草净余</dt><dd className={economy.netFood < 0 ? 'economy-negative' : ''}>{signed(economy.netFood)} <small>粮 / 季</small></dd></div>
     </dl>
     <p className="economy-projection">本次结算后预计余 <b>{number(economy.projectedGold)} 金</b> · <b>{number(economy.projectedFood)} 粮</b></p>
+    {onSetTax && <div className="tax-options" role="group" aria-label="赋税诏令">
+      {(Object.keys(TAX_POLICIES) as TaxPolicy[]).map((policy) => <button
+        key={policy}
+        type="button"
+        className={`button button-ghost${taxPolicy === policy ? ' tax-selected' : ''}`}
+        aria-pressed={taxPolicy === policy}
+        disabled={!canSetTax || taxPolicy === policy}
+        onClick={() => onSetTax(policy)}
+      >{TAX_POLICIES[policy].name}<small>{TAX_POLICIES[policy].summary}</small></button>)}
+    </div>}
     {economy.wouldStarve ? <p className="economy-warning" role="status">现有储粮加本季收入仍不足以养兵，将触发军心 −12、民心 −7 的缺粮惩罚。可建设农田、研究后勤，或先调整军务。</p>
       : economy.foodSeasonsRemaining !== null && <p className="economy-warning">按当前固定收支，储粮可完整支付 {number(economy.foodSeasonsRemaining)} 季净支出；扩军前留足军粮。</p>}
     <details className="economy-details"><summary>查看收支明细与估算口径</summary>

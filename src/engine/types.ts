@@ -75,6 +75,8 @@ export interface FactionState {
   treasury?: string[];
   /** Optional court/imperial dignity rank unlocked by territory & renown. */
   imperialRank?: ImperialRank;
+  /** Optional tax decree. Omitted means the standard levy, so older saves stay unchanged. */
+  taxPolicy?: 'light' | 'heavy';
 }
 export interface BattleSide {
   faction: FactionId | null;
@@ -197,6 +199,7 @@ export type GameCommand =
   | { type: 'CHEAT'; effect: 'spawn-custom-god'; name?: string }
   | { type: 'CHEAT'; effect: 'free-decree'; decree?: DecreeKind }
   | { type: 'CHEAT'; effect: 'scout-all' }
+  | { type: 'CHEAT'; effect: 'set-tax'; policy: 'light' | 'standard' | 'heavy' }
   | { type: 'DEPLOY_CUSTOM_GENERAL'; general: CustomGeneralDefinition }
   | { type: 'ISSUE_DECREE'; decree: DecreeKind }
   | { type: 'RAISE_TROOPS'; cityId: string; amount: number }
@@ -206,6 +209,7 @@ export type GameCommand =
   | { type: 'ABSORB_CITY_FACILITY'; cityId: string; specialty: CitySpecialty }
   | { type: 'PATROL_CITY'; cityId: string }
   | { type: 'SCOUT_CITY'; fromId: string; targetId: string }
+  | { type: 'SET_TAX'; policy: 'light' | 'standard' | 'heavy' }
   | { type: 'STRATAGEM'; fromId: string; targetId: string; kind: StratagemKind; commanderId: string }
   | { type: 'RECRUIT_GENERAL'; generalId: string; cityId: string }
   | { type: 'REWARD_GENERAL'; generalId: string }
@@ -267,6 +271,12 @@ export const SCOUT_GOLD_COST = 80;
 export const SCOUT_ATTACK_BONUS = 0.08;
 /** A report covers the turn it is written and the next two turns. */
 export const SCOUT_DURATION = 2;
+export const TAX_POLICIES = {
+  light: { name: '薄赋养民', goldRate: 0.85, orderDelta: 3, summary: '金钱 −15%，每季民心 +3' },
+  standard: { name: '常赋', goldRate: 1, orderDelta: 0, summary: '依常例征收' },
+  heavy: { name: '重赋充帑', goldRate: 1.22, orderDelta: -4, summary: '金钱 +22%，每季民心 −4' },
+} as const;
+export type TaxPolicy = keyof typeof TAX_POLICIES;
 export const TRADE_AMOUNT_LIMIT = 50_000;
 export const REWARD_GENERAL_COST = 150;
 export const PERSUADE_PRISONER_COST = 180;
