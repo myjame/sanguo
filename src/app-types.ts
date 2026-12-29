@@ -46,6 +46,7 @@ export interface SanguoCheatBridge {
   harass: () => boolean;
   dredge: () => boolean;
   levy: () => boolean;
+  disband: () => boolean;
   pacify: () => boolean;
   capture: (cityId?: string) => boolean;
   battleMorale: () => boolean;
