@@ -7,7 +7,7 @@ import {
 } from '../engine/engine';
 import type { SaveMetadata, SaveSlot } from '../engine/storage';
 import {
-  BUILDING_COSTS, CITY_SPECIALTIES, CONSCRIPT_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_COST, MOUNT_COST, HARASS_COST, DREDGE_COST, LEVY_COST, DISBAND_COST, SURVEY_COST, GOVERN_COST, DAREDEVIL_COST, MINT_COST, OXEN_COST, SALT_COST, FARM_COST, HERB_COST, BEACON_COST, GRAIN_SALE, ARCHERY_COST, COURTESY_COST, DEVELOP_CAP, DEVELOP_COST, TARIFF_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
+  BUILDING_COSTS, CITY_SPECIALTIES, CONSCRIPT_COST, DRILL_COST, REST_COST, FORAGE_MIN_MORALE, FORAGE_MIN_TROOPS, FORAGE_MORALE_DROP, FORAGE_YIELD, FORT_CAP, REPAIR_COST, BORDER_MARKET_COST, SETTLE_COST, TRIBUTE_COST, MOUNT_COST, HARASS_COST, DREDGE_COST, LEVY_COST, DISBAND_COST, SURVEY_COST, GOVERN_COST, DAREDEVIL_COST, MINT_COST, OXEN_COST, SALT_COST, FARM_COST, HERB_COST, BEACON_COST, GRAIN_SALE, ARCHERY_COST, COURTESY_COST, DEVELOP_CAP, DEVELOP_COST, TARIFF_COST, HUNT_COST, FEAST_COST, TRIAGE_COST, GRANARY_CAP, GRANARY_DEPOSIT, GRANARY_RESERVE, IMPERIAL_RANKS, MAX_CITY_RECRUITMENT_TROOPS, MUSTER_GOLD_COST, PATROL_COST, RELIEF_COST, SCOUT_GOLD_COST, SEASONS, TRAIN_TROOPS_COST,
   type CityBuilding, type GameCommand, type GameState,
 } from '../engine/types';
 import type { Settings, SettingsSetter } from '../app-types';
@@ -770,6 +770,19 @@ export const GameScreen = memo(function GameScreen({
               >
                 <span>税</span><b>征商税</b>
                 <small>{city.prosperity < TARIFF_COST.minProsperity ? '繁荣不足' : city.order - TARIFF_COST.orderDrop < TARIFF_COST.minOrder ? '民心不足' : `民心 −${TARIFF_COST.orderDrop} · 得 ${TARIFF_COST.goldGain} 金`}</small>
+              </button>
+            </div>
+            <div className="action-row">
+              <button
+                type="button"
+                className="city-action city-action-wide"
+                disabled={!actionEnabled || city.troops < HUNT_COST.minTroops || (city.morale >= 100 && city.order >= 100) || playerFaction.food < HUNT_COST.food}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`在${cityDef.name}校猎`}
+                onClick={() => dispatch({ type: 'STAGE_HUNT', cityId: city.id })}
+              >
+                <span>猎</span><b>校猎</b>
+                <small>{city.troops < HUNT_COST.minTroops ? '驻军不足' : city.morale >= 100 && city.order >= 100 ? '军心民心已满' : `${HUNT_COST.food} 粮 · 军心 +${HUNT_COST.moraleGain} · 民心 +${HUNT_COST.orderGain}`}</small>
               </button>
             </div>
             <div className="action-row">
