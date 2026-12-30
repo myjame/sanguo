@@ -778,6 +778,31 @@ describe('world map interactions', () => {
     expect(maps[1].getAttribute('aria-describedby')?.split(' ')).toContain(secondDescriptionId);
   });
 
+  it('highlights actual holdings without changing cities and clears the emphasis on layer change', async () => {
+    const state = createGameState('three-kingdoms-214', 'cao-wei', 916);
+    state.cities.xuchang.owner = null;
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+    const onSelect = vi.fn();
+    await act(async () => root!.render(createElement(WorldMap, { state, onSelect })));
+    const buttons = [...host.querySelectorAll<HTMLButtonElement>('.holding-key button')];
+    expect(buttons.reduce((sum, b) => sum + Number(b.querySelector('b')!.textContent), 0)).toBe(CITIES.length);
+    const neutral = buttons.find(b => b.textContent?.includes('中立'))!;
+    await act(async () => neutral.click());
+    expect(host.querySelector('#map-city-xuchang')?.classList.contains('holding-highlight')).toBe(true);
+    await act(async () => buttons[0].click());
+    expect(neutral.getAttribute('aria-pressed')).toBe('false');
+    expect(host.querySelectorAll('.holding-highlight')).toHaveLength(CITIES.filter(c => state.cities[c.id].owner === state.playerFaction).length);
+    await act(async () => buttons[0].click());
+    expect(host.querySelector('.holding-highlight')).toBeNull();
+    await act(async () => neutral.click());
+    const layer = host.querySelector<HTMLSelectElement>('[aria-label="地图信息图层"]')!;
+    await act(async () => { layer.value = 'troops'; layer.dispatchEvent(new Event('change', { bubbles: true })); });
+    expect(host.querySelector('.holding-highlight')).toBeNull();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it('keeps city labels readable at the largest mobile text size', async () => {
     const state = createGameState('three-kingdoms-214', 'cao-wei', 916);
     host = document.createElement('div');

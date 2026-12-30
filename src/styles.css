@@ -1889,3 +1889,26 @@ html.large-text .city-actions .city-action :is(b,small) { font-size: 1em; }
   .game-main .campaign-title { flex-direction: row; }
   .dispatch-link { order: 3; flex-basis: 100%; }
 }
+
+/* Map labels share a scale with the selected city's vermilion seal. */
+.world-map :is(.map-city-name,.city-name-seal) { font-size: 2.95px; font-weight: 700; }
+html.large-text .world-map :is(.map-city-name,.city-name-seal) { font-size: 3.45px; }
+@media (max-width: 700px) {
+  .world-map :is(.map-city-name,.city-name-seal) { font-size: 3.4px; }
+  html.large-text .world-map :is(.map-city-name,.city-name-seal) { font-size: 3.8px; }
+}
+.world-map .map-city-name { stroke-width: .62px; }
+.world-map .city-name-seal rect { fill: #862e20; stroke: #fff2d3; stroke-width: .17; }
+.world-map .map-city-name.name-selected { fill: #fff7db; stroke: none; }
+.world-map[data-highlight] .map-city:where(:not(.holding-highlight,.selected,:hover,:focus-visible)) { opacity: .54; }
+.holding-highlight .city-halo { opacity: .48; stroke: #473621; stroke-width: .25; }
+.holding-highlight .map-city-name:not(.name-selected) { fill: #1c2019; stroke: #fff6db; stroke-width: .85px; }
+.high-contrast .world-map[data-highlight] .map-city { opacity: 1; }
+.high-contrast .holding-highlight .city-halo { stroke: black; stroke-width: .5; }
+.map-frame .map-legend { gap: 3px 9px; padding-block: 4px; }
+.holding-key { display: flex; flex-wrap: wrap; gap: 2px; }
+.holding-key button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 5px; min-height: 44px; min-width: 44px; border: 1px solid #6f59382e; background: #fff8e138; color: #382f20; font: 600 13px var(--serif); }
+.holding-key i { width: 10px; height: 10px; border: 1px solid #493c2f99; border-radius: 50%; }
+.holding-key button:hover { background: #f6ebcd; }
+.holding-key button[aria-pressed=true] { background: #fff1cf; border-color: #94543b; box-shadow: inset 0 -3px #943d27; color: #792a1c; }
+.holding-key button:focus-visible { outline: 2px solid #802919; }

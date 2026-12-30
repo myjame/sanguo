@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent } from 'react';
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent } from 'react';
 import { CITIES, CITY_LANDMARKS, FACTIONS, SCENARIOS, type CityDefinition } from '../data/content';
 import { getGeneral, MAX_SIEGE_PRESSURE } from '../engine/engine';
 import { CITY_SPECIALTIES, SEASONS, type CityState, type GameState } from '../engine/types';
@@ -58,7 +58,19 @@ const MAP_DATA_LAYERS = {
   prosperity: defineMapDataLayer('繁荣', '%', 55, 80),
 };
 type MapOverlayMode = 'faction' | keyof typeof MAP_DATA_LAYERS;
-const FACTION_OVERLAY_DESCRIPTION = '势力图层按归属着色，图例分为我方、其他势力和中立。';
+const FACTION_OVERLAY_DESCRIPTION = '势力图层按归属着色，点选我方、其他势力或中立城池的图例可突出其领地，再点取消。';
+
+function getHoldings(state: GameState) {
+  const counts = new Map<CityState['owner'], number>();
+  for (const { id } of CITIES) {
+    const { owner } = state.cities[id];
+    counts.set(owner, (counts.get(owner) ?? 0) + 1);
+  }
+  return [...counts].map(([owner, count]) => {
+    const faction = owner ? FACTIONS_BY_ID.get(owner) : undefined;
+    return { owner, count, name: faction?.name ?? '中立', color: faction?.color ?? '#7b7569' };
+  }).sort((a, b) => Number(b.owner === state.playerFaction) - Number(a.owner === state.playerFaction) || b.count - a.count);
+}
 const CITY_LABEL_OFFSETS_X = new Map([
   ['wuling', 1.5],
   ['yongan', -1.5],
@@ -344,6 +356,7 @@ type MapCityMarkerProps = Pick<CityState, 'owner' | 'troops' | 'order' | 'fort' 
   isFocused: boolean;
   isNeighborCity: boolean;
   isOwned: boolean;
+  highlighted: boolean;
   isObjective: boolean;
   overlayMode: MapOverlayMode;
   showTroopLabels: boolean;
@@ -369,6 +382,7 @@ const MapCityMarker = memo(function MapCityMarker({
   isFocused,
   isNeighborCity,
   isOwned,
+  highlighted,
   isObjective,
   overlayMode,
   showTroopLabels,
@@ -446,7 +460,7 @@ const MapCityMarker = memo(function MapCityMarker({
       }}
       onPointerLeave={() => onCityHover(null)}
       className={['map-city', selected && 'selected', isNeighborCity && 'neighbor-city', isOwned && 'owned',
-        isObjective && 'objective-city', overlayStyle.className].filter(Boolean).join(' ')}
+        highlighted && 'holding-highlight', isObjective && 'objective-city', overlayStyle.className].filter(Boolean).join(' ')}
       transform={`translate(${point.x} ${point.y})`}
     >
       <circle className="city-halo" r={selected ? 3.6 : 2.8} fill={faction?.color ?? '#8a8376'} opacity={selected ? '.28' : '.15'} />
@@ -460,6 +474,9 @@ const MapCityMarker = memo(function MapCityMarker({
       <circle className="city-dot" r={overlayStyle.markerRadius} fill={faction?.color ?? '#7b7569'} stroke={isOwned ? '#fff5d7' : '#3e3930'} strokeWidth={selected ? '.65' : '.45'} />
       {prosperity >= 85 && <circle className="metropolis-ring" r={overlayStyle.markerRadius * 0.62} fill="none" stroke="#2f2518" strokeWidth=".18" opacity=".55" />}
       {owner && <circle r=".42" cy="-.05" fill="#fff6df" opacity=".88" />}
+      {selected && <g transform={`translate(${CITY_LABEL_OFFSETS_X.get(id) ?? 0} -2.25)`} aria-hidden="true" className="city-name-seal">
+        <rect x={`${-name.length / 2 - .2}em`} y="-1em" width={`${name.length + .4}em`} height="1.2em" rx=".2" />
+      </g>}
       <text className={`map-city-name ${selected ? 'name-selected' : ''}`} x={CITY_LABEL_OFFSETS_X.get(id) ?? 0} y="-2.25" textAnchor="middle">{name}</text>
       {showTroopLabels && <text className="map-city-troops" y="3.65" textAnchor="middle">{troops >= 10000 ? `${(troops / 10000).toFixed(1)}万` : troopCount}</text>}
       {selected && <circle r="3.1" fill="none" stroke="#a53f2a" strokeWidth=".48" strokeDasharray="1 1" className="selection-ring" />}
@@ -469,6 +486,7 @@ const MapCityMarker = memo(function MapCityMarker({
 
 const MapScene = memo(function MapScene({
   state,
+  highlightedOwner,
   showTroopLabels,
   overlayMode,
   focusedCityId,
@@ -481,6 +499,7 @@ const MapScene = memo(function MapScene({
   onCityDetails,
 }: {
   state: GameState;
+  highlightedOwner: CityState['owner'] | undefined;
   showTroopLabels: boolean;
   overlayMode: MapOverlayMode;
   focusedCityId: string;
@@ -517,6 +536,7 @@ const MapScene = memo(function MapScene({
           isFocused={id === focusedCityId}
           isNeighborCity={neighboringCityIds.has(id)}
           isOwned={owner === playerFaction}
+          highlighted={owner === highlightedOwner}
           isObjective={objectiveCityIds.has(id)}
           overlayMode={overlayMode}
           showTroopLabels={showTroopLabels}
@@ -532,6 +552,7 @@ const MapScene = memo(function MapScene({
     </>
   );
 }, (previous, next) => previous.state === next.state
+  && previous.highlightedOwner === next.highlightedOwner
   && previous.focusedCityId === next.focusedCityId
   && previous.overlayMode === next.overlayMode
   && previous.showTroopLabels === next.showTroopLabels
@@ -548,6 +569,9 @@ export const WorldMap = memo(function WorldMap({
 }: WorldMapProps) {
   const [zoom, setZoom] = useState(1);
   const [overlayMode, setOverlayMode] = useState<MapOverlayMode>('faction');
+  const [highlight, setHighlight] = useState<CityState['owner']>();
+  const holdings = useMemo(() => getHoldings(state), [state]);
+  const activeHolding = holdings.find(({ owner }) => owner === highlight);
   const mapId = useId();
   const mapTipId = `${mapId}-tip`;
   const overlayDescriptionId = `${mapId}-overlay-description`;
@@ -633,6 +657,7 @@ export const WorldMap = memo(function WorldMap({
         <svg
           ref={mapRef}
           className={`world-map ${zoom > 1 ? 'map-pannable' : ''}`}
+          data-highlight={activeHolding?.name}
           viewBox={`${mapCamera.view.x} ${mapCamera.view.y} ${mapCamera.view.width} ${mapCamera.view.height}`}
           role="group"
           aria-label="可交互城池地图"
@@ -695,7 +720,7 @@ export const WorldMap = memo(function WorldMap({
             event.stopPropagation();
           }}
         >
-          <MapScene state={state} showTroopLabels={zoom >= MAP_TROOP_LABEL_ZOOM} overlayMode={overlayMode} focusedCityId={focusedCityId} cityOrders={cityOrders} cityMenuId={`${mapId}-city-menu`} cityMenuCityId={cityMenu?.cityId ?? null} onSelectCity={focusCity} onCityHover={setHoveredCity} onCityMenu={openCityMenu} onCityDetails={openCityDetails} />
+          <MapScene state={state} highlightedOwner={activeHolding?.owner} showTroopLabels={zoom >= MAP_TROOP_LABEL_ZOOM} overlayMode={overlayMode} focusedCityId={focusedCityId} cityOrders={cityOrders} cityMenuId={`${mapId}-city-menu`} cityMenuCityId={cityMenu?.cityId ?? null} onSelectCity={focusCity} onCityHover={setHoveredCity} onCityMenu={openCityMenu} onCityDetails={openCityDetails} />
         </svg>
         <div className="map-season-seal" aria-hidden="true">{SEASONS[state.season]}</div>
         <div className="map-compass" aria-hidden="true"><span>北</span><i>✦</i></div>
@@ -718,7 +743,10 @@ export const WorldMap = memo(function WorldMap({
             aria-label="地图信息图层"
             aria-describedby={overlayDescriptionId}
             value={overlayMode}
-            onChange={(event) => setOverlayMode(event.target.value as MapOverlayMode)}
+            onChange={(event) => {
+              setHighlight(undefined);
+              setOverlayMode(event.target.value as MapOverlayMode);
+            }}
           >
             <option value="faction">势力</option>
             {Object.entries(MAP_DATA_LAYERS).map(([mode, { label }]) => <option key={mode} value={mode}>{label}</option>)}
@@ -726,12 +754,20 @@ export const WorldMap = memo(function WorldMap({
         </label>
         {dataLayer
           ? dataLayer.legend.map(({ tier, range }) => <span key={tier}><i className={`legend-dot overlay-${overlayMode}-${tier}`}/>{range}</span>)
-          : <><span><i className="legend-dot own"/>我方</span><span><i className="legend-dot enemy"/>其他势力</span><span><i className="legend-dot neutral"/>中立</span></>}
+          : <div className="holding-key" role="group" aria-label="突出势力领地">
+            <span className="visually-hidden">我方与其他势力的控城数，点选突出领地，再点取消。</span>
+            {holdings.map(({ owner, name, color, count }) => <button type="button" key={owner ?? 'neutral'}
+              aria-pressed={highlight === owner} aria-label={`${owner === state.playerFaction ? '我方' : ''}${name}，${count} 城`}
+              title={`${name} · ${count} 城，${highlight === owner ? '取消突出显示' : '突出显示领地'}`}
+              onClick={() => setHighlight(highlight === owner ? undefined : owner)}>
+              <i style={{ backgroundColor: color }} />{name} <b>{count}</b>
+            </button>)}
+          </div>}
         <span><i className="legend-dot objective"/>剧本目标</span>
         <span className="map-tip" id={mapTipId}>悬停看城 · 点击选城 · 右键军令（Shift+F10） · 滚轮缩放 · 拖动地图 · 方向键换城</span>
       </div>
       <div id={overlayDescriptionId} className="visually-hidden" role="status" aria-atomic="true">
-        {dataLayer?.description ?? FACTION_OVERLAY_DESCRIPTION}
+        {dataLayer?.description ?? FACTION_OVERLAY_DESCRIPTION}{activeHolding && ` 当前突出${activeHolding.name} ${activeHolding.count} 城。`}
       </div>
     </section>
   );
