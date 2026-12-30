@@ -30,6 +30,7 @@ import { ChronicleModal } from './ChronicleModal';
 import { CodexModal } from './CodexModal';
 import { CourtModal } from './CourtModal';
 import { CustomHeroModal } from './CustomHeroModal';
+import { CommandPalette } from './CommandPalette';
 import type { AchievementStore } from '../engine/achievements';
 import type { CustomGeneralDefinition } from '../engine/custom-generals';
 import { encodeVictorySeal } from '../engine/challenge-code';
@@ -161,6 +162,7 @@ export const GameScreen = memo(function GameScreen({
   customHeroes = [], onSaveCustomHeroes, achievements, onRefreshAchievements,
 }: GameScreenProps) {
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [troopAmount, setTroopAmount] = useState(500);
   const [orderGroup, setOrderGroup] = useState<(typeof orderGroups)[number]>('常用');
   const [cityDetails, setCityDetails] = useState(false);
@@ -276,9 +278,17 @@ export const GameScreen = memo(function GameScreen({
   useEffect(() => {
     if (state.phase !== 'planning' || modal !== null || automationOpen || cityDetails || confirmEnd || state.pendingEvent) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const key = event.key.toLowerCase();
       const target = event.target;
-      if (target instanceof HTMLElement && (target.matches('input, select, textarea') || target.isContentEditable)) return;
+      const editingText = target instanceof HTMLElement
+        && (target.matches('input, select, textarea') || target.isContentEditable);
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && key === 'k' && !editingText && !cheatOpen) {
+        event.preventDefault();
+        setCommandPaletteOpen((open) => !open);
+        return;
+      }
+      if (commandPaletteOpen || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (editingText) return;
       if (event.key === 'F5') {
         event.preventDefault();
         onQuickSave?.();
@@ -295,7 +305,6 @@ export const GameScreen = memo(function GameScreen({
         return;
       }
       if (cheatOpen) return;
-      const key = event.key.toLowerCase();
       if (key === 'z' && onUndo) {
         if (onUndo()) event.preventDefault();
         return;
@@ -888,6 +897,17 @@ export const GameScreen = memo(function GameScreen({
       <div className="faction-overview"><div className="overview-head"><div><span className="eyebrow">诸侯势力 · 动态局势</span><h3>天下群雄</h3></div><button className="text-button" onClick={() => setModal('diplomacy')}>纵横外交 <span>→</span></button></div><div className="faction-table">{activeEnemies.slice(0, 8).map((other) => <button key={other.id} onClick={() => setModal('diplomacy')} className="faction-chip" style={{ '--faction-color': other.color } as CSSProperties}><i>{other.name.slice(0,1)}</i><span>{other.name}</span><b>{ownedCountByFaction[other.id] ?? 0}<small>城</small></b></button>)}</div></div>
     </main>
     <aside className="intel-sidebar" id="campaign-intel" tabIndex={-1}><div className="intel-heading"><div><span className="eyebrow">时局 · 战报</span><h2>军情简报</h2></div><span className="live-pulse"/></div><div className="intel-summary"><span className="summary-seal">报</span><div><b>{state.year} 年 · {['春耕','夏战','秋收','冬藏'][state.season]}</b><small>{owned.length} 城 · 其余 {activeEnemies.length} 方势力</small></div></div><CampaignEffects effects={activeCampaignEffects}/><div className="event-log">{visibleLog.map((entry, index) => <article key={entry.id} className={`log-entry log-${entry.kind} ${index === 0 ? 'latest' : ''}`}><span className="log-mark">{entry.kind === 'battle' ? '⚔' : entry.kind === 'economy' ? '粮' : entry.kind === 'diplomacy' ? '书' : entry.kind === 'event' ? '史' : '·'}</span><div><small>第 {entry.turn} 回合 · {entry.kind === 'event' ? '史事' : entry.kind === 'battle' ? '军报' : entry.kind === 'diplomacy' ? '外交' : entry.kind === 'economy' ? '内政' : '纪要'}</small><p>{entry.text}</p></div></article>)}</div><div className="intel-footer"><span className="save-dot"/>{saveStatus}<button onClick={onSave}>管理存档 →</button></div><div className="objective-card"><span className="eyebrow">本局目标</span><p>{scenario.objective}</p>{state.challengeGoal && <div className="challenge-goal-banner">战帖「{state.challengeGoal.title}」 · 尚余 {Math.max(0, state.challengeGoal.maxTurns - (state.turn - state.challengeGoal.startTurn))} 季</div>}<div className="objective-progress" role="progressbar" aria-label="剧本目标进度" aria-valuemin={0} aria-valuemax={objectiveProgress.requiredCityIds.length} aria-valuenow={objectiveProgress.controlledCityIds.length} aria-valuetext={`${objectiveProgress.controlledCityIds.length} / ${objectiveProgress.requiredCityIds.length} 关键城池已控制`}><i style={{ width: `${objectiveProgress.requiredCityIds.length ? objectiveProgress.controlledCityIds.length / objectiveProgress.requiredCityIds.length * 100 : 0}%` }}/></div><small>{objectiveProgress.controlledCityIds.length} / {objectiveProgress.requiredCityIds.length} 关键城池</small><ScenarioObjectiveCityList state={state} objective={objectiveProgress} onSelectCity={selectMapCity}/><small>或统一全境取胜</small></div></aside>
+    {commandPaletteOpen && <CommandPalette
+      state={state}
+      close={() => setCommandPaletteOpen(false)}
+      onSelectCity={selectMapCity}
+      onOpenModal={(nextModal) => { setCommandPaletteOpen(false); openModal(nextModal); }}
+      onOpenAutomation={() => { setCommandPaletteOpen(false); setAutomationOpen(true); }}
+      onSave={() => { setCommandPaletteOpen(false); onSave(); }}
+      onSettings={() => { setCommandPaletteOpen(false); onSettings(); }}
+      canOpenCodex={Boolean(achievements)}
+      canManageCustomHeroes={Boolean(onSaveCustomHeroes)}
+    />}
     {modal === 'cities' && <CityOverviewModal state={state} close={() => setModal(null)} onSelect={selectMapCity} dispatch={dispatchAndClose} initialTab={cityOverviewTab}/>}
     {modal === 'attack' && <AttackModal state={state} initialTargetId={mapOrderTarget?.order === 'attack' ? mapOrderTarget.cityId : undefined} close={closeMapOrderModal} dispatch={dispatchAndClose}/>}
     {modal === 'move' && <MoveModal state={state} initialTargetId={mapOrderTarget?.order === 'move' ? mapOrderTarget.cityId : undefined} close={closeMapOrderModal} dispatch={dispatchAndClose}/>}
@@ -1004,4 +1024,3 @@ function RailButton({ glyph, label, badge, active = false, onClick }: { glyph: s
     </button>
   );
 }
-

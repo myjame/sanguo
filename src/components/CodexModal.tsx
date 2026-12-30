@@ -30,6 +30,7 @@ const TERRAIN_NAMES = {
 const FACTION_NAME_MAP = new Map<string, string>(FACTIONS.map((item) => [item.id, item.name]));
 
 const HOTKEY_GUIDE: ReadonlyArray<[string, string]> = [
+  ['Ctrl / ⌘ + K', '打开战略指令面板，快速定位城池或进入政务页面'],
   ['F5 / F9', '快速存至手动存档 1 / 一键快读（可用 Z 悔棋恢复）'],
   ['Z', '悔棋回溯上一步军令或自动方案（最多保留 16 步）'],
   ['F2 / `', '呼出「神策秘籍工具」（战局阶段与战场均可用）'],

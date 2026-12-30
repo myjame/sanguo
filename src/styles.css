@@ -422,6 +422,34 @@ html.large-text .map-city-troops { font-size: 1.8px; }
 /* Modals, actions and saves */
 .modal-scrim, .battle-scrim, .endgame-scrim { position: fixed; z-index: 30; inset: 0; display: grid; align-items: center; justify-items: center; overflow: auto; padding: 20px; background: rgba(8,11,10,.75); backdrop-filter: blur(4px); }
 .strategy-modal { width: min(520px,100%); max-height: min(86vh,760px); overflow: auto; border: 1px solid rgba(218,198,153,.27); padding: 20px; background: linear-gradient(150deg,#272c29,#1c201f); box-shadow: 0 25px 80px #0007; }
+.command-palette-dialog { width: min(620px,100%); }
+.command-palette-search { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 10px; margin-top: 16px; }
+.command-palette-search label { color: #d1c5a8; font-size: 11px; white-space: nowrap; }
+.command-palette-search input { width: 100%; min-width: 0; height: 48px; border: 1px solid #756543; padding: 0 12px; color: #f1eadb; font-size: 14px; background: #141918; }
+.command-palette-search input::placeholder { color: #9a9689; }
+.command-palette-search input:focus-visible { outline: 2px solid #d4b77a; outline-offset: 2px; }
+.command-palette-search kbd { border: 1px solid #756543; border-radius: 2px; padding: 5px 7px; color: #e0d2b1; font: 11px ui-monospace,monospace; white-space: nowrap; }
+.command-palette-hint { margin: 10px 0 8px; color: #c7bdab; font-size: 11px; }
+.command-palette-results { display: grid; max-height: min(54vh,440px); overflow: auto; gap: 5px; padding: 2px; }
+.command-palette-option { display: flex; width: 100%; min-height: 52px; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid rgba(218,198,153,.14); padding: 7px 10px; color: #e5ddce; text-align: left; background: #202522; }
+.command-palette-option:hover, .command-palette-option.active { border-color: #b3965d; background: #343329; }
+.command-palette-option:focus-visible { outline: 2px solid #d4b77a; outline-offset: 1px; }
+.command-palette-option b, .command-palette-option small { display: block; }
+.command-palette-option b { font: 600 13px var(--serif); }
+.command-palette-option small { margin-top: 4px; color: #c2bbaa; font-size: 10px; }
+.command-palette-option i { min-width: 25px; color: #cdb47d; font: normal 17px var(--serif); text-align: center; }
+.command-palette-empty { margin: 0; border: 1px dashed rgba(218,198,153,.24); padding: 24px 12px; color: #d3c9b6; text-align: center; }
+.high-contrast .command-palette-search label,
+.high-contrast .command-palette-hint,
+.high-contrast .command-palette-option small,
+.high-contrast .command-palette-empty { color: #fff1c4; }
+.high-contrast .command-palette-option { border-color: rgba(255,248,232,.42); }
+html.large-text .command-palette-search input { font-size: max(16px, 1em); }
+html.large-text .command-palette-search label,
+html.large-text .command-palette-search kbd,
+html.large-text .command-palette-hint,
+html.large-text .command-palette-option :is(b, small),
+html.large-text .command-palette-empty { font-size: max(12px, 1em); }
 .modal-wide { width: min(710px,100%); }
 .modal-heading { display: flex; align-items: start; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
 .modal-heading h2 { margin: 5px 0; color: #e9e0cd; font: 600 20px var(--serif); }

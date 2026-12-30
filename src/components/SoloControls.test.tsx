@@ -77,6 +77,60 @@ describe('solo QoL controls and offline clipboard fallback', () => {
     expect(onQuickLoad).toHaveBeenCalledOnce();
   });
 
+  it('opens the Ctrl+K desktop palette and leaves text-field shortcuts alone', async () => {
+    const state = createGameState('three-kingdoms-214', 'cao-wei', 2105);
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+    await act(async () => root!.render(createElement(GameScreen, {
+      state,
+      dispatch: vi.fn(() => true),
+      openModal: vi.fn(),
+      setModal: vi.fn(),
+      toast: '',
+      saveStatus: '自动存档已开启',
+      saveListError: '',
+      onRefreshSaves: vi.fn(async () => true),
+      onHome: vi.fn(),
+      onNewGame: vi.fn(),
+      onSave: vi.fn(),
+      onSettings: vi.fn(),
+      modal: null,
+      saves: [],
+      saveToSlot: vi.fn(),
+      loadSlot: vi.fn(),
+      exportCurrent: vi.fn(),
+      importSaveFile: vi.fn(),
+      isSaving: false,
+      settings: { sound: false, reducedMotion: false, highContrast: false, largeText: false },
+      setSettings: vi.fn(),
+      systemReducedMotion: false,
+      setToast: vi.fn(),
+      cheatOpen: false,
+      setCheatOpen: vi.fn(),
+      automationOpen: false,
+      setAutomationOpen: vi.fn(),
+      executeAutomation: vi.fn(async () => ({ applied: 0 })),
+    })));
+
+    await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'k', ctrlKey: true, bubbles: true, cancelable: true,
+    })));
+    const input = host.querySelector<HTMLInputElement>('#command-palette-query');
+    expect(input).not.toBeNull();
+    expect(document.activeElement).toBe(input);
+
+    await act(async () => input!.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'k', ctrlKey: true, bubbles: true, cancelable: true,
+    })));
+    expect(host.querySelector('#command-palette-query')).not.toBeNull();
+
+    await act(async () => input!.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'Escape', bubbles: true, cancelable: true,
+    })));
+    expect(host.querySelector('#command-palette-query')).toBeNull();
+  });
+
   it('falls back to document.execCommand when navigator.clipboard is unavailable on file://', async () => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
     const execCommand = vi.fn(() => true);

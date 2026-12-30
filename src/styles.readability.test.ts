@@ -74,6 +74,13 @@ describe('campaign setup layout and readability', () => {
 });
 
 describe('interface text sizes', () => {
+  it('keeps the desktop command palette searchable and keyboard-sized', () => {
+    expect(stylesheet).toContain('.command-palette-search input { width: 100%; min-width: 0; height: 48px;');
+    expect(stylesheet).toContain('.command-palette-option { display: flex; width: 100%; min-height: 52px;');
+    expect(stylesheet).toContain('.command-palette-option:focus-visible { outline: 2px solid #d4b77a;');
+    expect(stylesheet).toContain('.command-palette-option small { margin-top: 4px; color: #c2bbaa; font-size: 10px; }');
+  });
+
   it('fits the wide desktop map to the available viewport height', () => {
     expect(stylesheet).toContain(
       '.game-shell { grid-template-columns: 72px minmax(960px, min(1560px, max(960px, min(calc(130.77dvh - 98px), calc(100vw - 366px))))) 294px; justify-content: center; }',
