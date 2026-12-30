@@ -162,6 +162,7 @@ export const GameScreen = memo(function GameScreen({
 }: GameScreenProps) {
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [troopAmount, setTroopAmount] = useState(500);
+  const [orderGroup, setOrderGroup] = useState<(typeof orderGroups)[number]>('常用');
   const [cityDetails, setCityDetails] = useState(false);
   const [cityOverviewTab, setCityOverviewTab] = useState<CityOverviewTab>('cities');
   const [mapOrderTarget, setMapOrderTarget] = useState<{ order: MapCityOrder | 'stratagem'; cityId: string } | null>(null);
@@ -340,12 +341,17 @@ export const GameScreen = memo(function GameScreen({
     </header>
       <nav className="command-rail" aria-label="策略主菜单"><div className="rail-section"><span className="rail-caption">军政</span><RailButton glyph="奏" label="朝堂" active={modal === 'court'} onClick={() => openModal('court')}/><RailButton glyph="城" label="城池" active={modal === 'cities'} onClick={() => openCityOverview('cities')}/><RailButton glyph="将" label="武将" badge={state.factions[state.playerFaction].roster.length} onClick={() => openModal('generals')}/><RailButton glyph="交" label="外交" onClick={() => openModal('diplomacy')}/><RailButton glyph="研" label="科技" onClick={() => openModal('technology')}/><RailButton glyph="史" label="史册" active={modal === 'chronicle'} onClick={() => openModal('chronicle')}/><RailButton glyph="帖" label="战帖" active={modal === 'challenges'} onClick={() => openModal('challenges')}/>{onSaveCustomHeroes && <RailButton glyph="英" label="自建" active={modal === 'custom-heroes'} onClick={() => openModal('custom-heroes')}/>}{achievements && <RailButton glyph="鉴" label="宝鉴" active={modal === 'codex'} onClick={() => openModal('codex')}/>}{state.phase === 'planning' && <RailButton glyph="循" label="自动方案" onClick={() => setAutomationOpen(true)}/>}{state.phase === 'planning' && <RailButton glyph="策" label="秘籍工具" onClick={() => setCheatOpen(true)}/>}</div><div className="rail-bottom"><RailButton glyph="册" label="存档" onClick={onSave}/><RailButton glyph="⚙" label="设置" onClick={onSettings}/><button className="rail-version" onClick={onNewGame}>新战役</button></div></nav>
     <main className="game-main" id="game-main" tabIndex={-1}>
-      <div className="campaign-title"><div><span className="eyebrow">{state.scenarioName} · {faction.epithet} · {IMPERIAL_RANKS[currentRank].name}</span><h1>{faction.name}<small> · 战略总览</small></h1></div><div className="campaign-rank"><span>势力声望</span><b>{playerFactionState.renown}</b><i>✦</i>{state.phase === 'planning' && <button type="button" className="button button-small button-gold tribute-btn" disabled={playerFactionState.actionPoints <= 0 || playerFactionState.gold < TRIBUTE_COST.gold} aria-label="献捷请封" onClick={() => dispatch({ type: 'PRESENT_TRIBUTE' })}>献捷 +{TRIBUTE_COST.renown}</button>}{nextRank && state.phase === 'planning' && <button type="button" className="button button-small button-gold promote-rank-btn" onClick={() => dispatch({ type: 'PROMOTE_RANK' })}>晋封{IMPERIAL_RANKS[nextRank].name}</button>}</div></div>
+      <div className="campaign-title"><div><span className="eyebrow">{state.scenarioName} · {faction.epithet} · {IMPERIAL_RANKS[currentRank].name}</span><h1>{faction.name}<small> · 战略总览</small></h1></div>
+          <a className="dispatch-link" href="#campaign-intel"><b>军报</b><span>{visibleLog[0]?.text ?? scenario.objective}</span> ↓</a>
+        <div className="campaign-rank"><span>势力声望</span><b>{playerFactionState.renown}</b><i>✦</i>{state.phase === 'planning' && <button type="button" className="button button-small button-gold tribute-btn" disabled={playerFactionState.actionPoints <= 0 || playerFactionState.gold < TRIBUTE_COST.gold} aria-label="献捷请封" onClick={() => dispatch({ type: 'PRESENT_TRIBUTE' })}>献捷 +{TRIBUTE_COST.renown}</button>}{nextRank && state.phase === 'planning' && <button type="button" className="button button-small button-gold promote-rank-btn" onClick={() => dispatch({ type: 'PROMOTE_RANK' })}>晋封{IMPERIAL_RANKS[nextRank].name}</button>}</div></div>
       <div className="play-area">
-        <div className="map-column"><WorldMap state={state} onSelect={selectMapCity} cityOrders={mapCityOrders} secondaryOrders={mapSecondaryOrders} onCityAction={handleMapCityAction}/><div className="strategic-strip"><div className="strip-item"><span className="strip-icon">势</span><div><small>控制城池</small><b>{owned.length} <i>/ {CITIES.length}</i></b></div></div><div className="strip-item"><span className="strip-icon">军</span><div><small>总兵力</small><b>{currency(getTroopTotal(owned))}</b></div></div><div className="strip-item"><span className="strip-icon">将</span><div><small>在册武将</small><b>{state.factions[state.playerFaction].roster.length}</b></div></div><div className="strip-item"><span className="strip-icon">招</span><div><small>可招贤士</small><b>{recruitGenerals} 人可寻</b></div></div></div>{state.phase === 'planning' && <EconomyOverview economy={economy} taxPolicy={playerFaction.taxPolicy ?? 'standard'} canSetTax={playerFaction.actionPoints > 0} onSetTax={(policy) => dispatch({ type: 'SET_TAX', policy })} onOpenCities={() => openCityOverview('cities')} onOpenTrade={() => openCityOverview('trade')} onOpenAutomation={() => setAutomationOpen(true)}/>}</div>
+        <div className="map-column"><WorldMap state={state} onSelect={selectMapCity} cityOrders={mapCityOrders} secondaryOrders={mapSecondaryOrders} onCityAction={handleMapCityAction}/>
+          <div className="strategic-strip"><div className="strip-item"><span className="strip-icon">势</span><div><small>控制城池</small><b>{owned.length} <i>/ {CITIES.length}</i></b></div></div><div className="strip-item"><span className="strip-icon">军</span><div><small>总兵力</small><b>{currency(getTroopTotal(owned))}</b></div></div><div className="strip-item"><span className="strip-icon">将</span><div><small>在册武将</small><b>{state.factions[state.playerFaction].roster.length}</b></div></div><div className="strip-item"><span className="strip-icon">招</span><div><small>可招贤士</small><b>{recruitGenerals} 人可寻</b></div></div></div>{state.phase === 'planning' && <EconomyOverview economy={economy} taxPolicy={playerFaction.taxPolicy ?? 'standard'} canSetTax={playerFaction.actionPoints > 0} onSetTax={(policy) => dispatch({ type: 'SET_TAX', policy })} onOpenCities={() => openCityOverview('cities')} onOpenTrade={() => openCityOverview('trade')} onOpenAutomation={() => setAutomationOpen(true)}/>}</div>
         <aside className="city-panel">
-          <div className="city-panel-top"><span className="eyebrow">{cityDef.region} · {cityDef.terrain === 'mountain' || cityDef.terrain === 'pass' ? '山地要冲' : cityDef.terrain === 'river' ? '江河水网' : cityDef.terrain === 'coast' ? '沿海城池' : '平原城邑'}</span><button type="button" className="city-more" aria-label={`查看${cityDef.name}详情`} aria-haspopup="dialog" onClick={() => setCityDetails(true)}>城池详情<span aria-hidden="true">↗</span></button></div>
-          <div className="city-title-row"><div><h2>{cityDef.name}</h2><span className="city-province">{cityOwner?.name ?? '中立城池'} · {cityOwner?.epithet ?? '未定归属'}</span></div><span className="city-seal" style={{ '--faction-color': cityOwner?.color ?? '#80786a' } as CSSProperties}>{cityOwner?.name.slice(0,1) ?? '中'}</span></div>
+          <div className="city-heading">
+            <div className="city-title-row"><div><h2>{cityDef.name}</h2><span className="city-province">{cityOwner?.name ?? '中立城池'} · {cityOwner?.epithet ?? '未定归属'}</span></div><span className="city-seal" style={{ '--faction-color': cityOwner?.color ?? '#80786a' } as CSSProperties}>{cityOwner?.name.slice(0,1) ?? '中'}</span></div>
+            <div className="city-panel-top"><span className="eyebrow">{cityDef.region} · {cityDef.terrain === 'mountain' || cityDef.terrain === 'pass' ? '山地要冲' : cityDef.terrain === 'river' ? '江河水网' : cityDef.terrain === 'coast' ? '沿海城池' : '平原城邑'}</span><button type="button" className="city-more" aria-label={`查看${cityDef.name}详情`} aria-haspopup="dialog" onClick={() => setCityDetails(true)}>城池详情<span aria-hidden="true">↗</span></button></div>
+          </div>
           <div className="city-stats"><div><span>驻军</span><b>{currency(city.troops)}<small>人</small></b></div><div title="民心低于 60 会降低本城金钱与粮草产出"><span>民心</span><b>{Math.round(city.order)}<small>/100</small></b>{city.order < 60 && <small className="city-order-penalty">产出 −{Math.round((1 - getCityOrderEfficiency(city.order)) * 100)}%</small>}</div><div><span>城防</span><b>{city.fort}<small>级</small></b></div></div>
           <div className="city-progress"><div><span>城池繁荣</span><b>{Math.round(city.prosperity)}%</b></div><div className="progress-track"><i style={{ width: `${city.prosperity}%` }}/></div></div>
           <div className="governor-line"><span>太守</span>{city.owner === state.playerFaction ? <select value={city.governorId ?? ''} onChange={(event) => dispatch({ type: 'APPOINT_GOVERNOR', cityId: city.id, generalId: event.target.value || null })} disabled={!actionEnabled} aria-describedby={!actionEnabled ? 'city-action-status' : undefined} aria-label={`为${cityDef.name}任命太守`}><option value="">尚未任命</option>{state.factions[state.playerFaction].roster.map((id) => {
@@ -382,66 +388,170 @@ export const GameScreen = memo(function GameScreen({
           </div>}
           {city.owner === state.playerFaction ? <div className="city-actions">
             {!actionEnabled && <p className="city-action-status" id="city-action-status" role="status">{actionDisabledMessage}</p>}
-            {musterReport
-              ? <p className="scout-report" role="status">戒严在案：{cityDef.name}守城战力 +12%，至第 {musterReport.untilTurn} 回合。</p>
-              : <button type="button" className="city-action city-action-wide" disabled={!actionEnabled || playerFaction.gold < MUSTER_GOLD_COST} aria-label={`在${cityDef.name}戒严整备`} onClick={() => dispatch({ type: 'MUSTER_CITY', cityId: city.id })}><span>戒</span><b>戒严整备</b><small>{playerFaction.gold < MUSTER_GOLD_COST ? `需 ${MUSTER_GOLD_COST} 金` : `${MUSTER_GOLD_COST} 金 · 1 军令 · 三季守城 +12%`}</small></button>}
-            <button
-              type="button"
-              className="city-action city-action-wide"
-              disabled={!actionEnabled || city.troops + CONSCRIPT_COST.amount > MAX_CITY_RECRUITMENT_TROOPS || city.morale - CONSCRIPT_COST.moraleDrop < CONSCRIPT_COST.minMorale || city.order - CONSCRIPT_COST.orderDrop < CONSCRIPT_COST.minOrder || playerFaction.gold < CONSCRIPT_COST.gold || playerFaction.food < CONSCRIPT_COST.food}
-              aria-label={`在${cityDef.name}强征乡勇`}
-              onClick={() => dispatch({ type: 'CONSCRIPT_CITY', cityId: city.id })}
-            >
-              <span>征</span><b>强征乡勇</b>
-              <small>{city.morale - CONSCRIPT_COST.moraleDrop < CONSCRIPT_COST.minMorale ? '军心过低' : city.order - CONSCRIPT_COST.orderDrop < CONSCRIPT_COST.minOrder ? '民心过低' : `${CONSCRIPT_COST.gold} 金 · ${CONSCRIPT_COST.food} 粮 · +${CONSCRIPT_COST.amount} 人`}</small>
-            </button>
-            <div className="action-row">
-              <button className="city-action primary" disabled={!actionEnabled} aria-describedby={!actionEnabled ? 'city-action-status' : undefined} onClick={() => setModal('recruit')}>
-                <span>招</span><b>招募武将</b><small>{recruitGenerals} 人可寻</small>
-              </button>
-              <button className="city-action" disabled={!actionEnabled} aria-describedby={!actionEnabled ? 'city-action-status' : undefined} onClick={() => setModal('build')}>
-                <span>建</span><b>城池建设</b><small>{Object.keys(BUILDING_COSTS).length} 类设施</small>
-              </button>
+            <div className="order-switch" role="group" aria-label="军令分类">
+              {orderGroups.map((name) => <button type="button" key={name} aria-pressed={orderGroup === name} onClick={() => setOrderGroup(name)}>{name}</button>)}
             </div>
-            <div className="action-row">
+            {orderGroup === '常用' && <div className="common-orders" role="group" aria-label="常用军令">
+              <div className="action-row">
+                <button
+                  className="button button-danger button-full"
+                  disabled={Boolean(attackDescriptionId)}
+                  aria-label={`从${cityDef.name}出征${attackTargetCount > 0 ? `，可进攻 ${attackTargetCount} 处城池` : ''}`}
+                  aria-describedby={attackDescriptionId}
+                  onClick={() => setModal('attack')}
+                ><span aria-hidden="true">⚔</span> 出征{attackTargetCount > 0 && ` · 目标 ${attackTargetCount} 处`}</button>
+                {actionEnabled && attackBlockedMessage && <p className="city-action-status" id="city-attack-status" role="status">{attackBlockedMessage}</p>}
+              </div>
+              <div className="troop-stepper" role="group" aria-label="调整募兵数量">
+                <span>募兵数量</span>
+                <button disabled={recruitAmount <= 100} onClick={() => setTroopAmount(Math.max(100, recruitAmount - 100))} aria-label="减少募兵">−</button>
+                <output aria-label="当前募兵数量" aria-live="polite" aria-atomic="true">{recruitAmount}</output>
+                <button disabled={recruitAmount === 0 || recruitAmount >= maximumRecruitmentAmount} onClick={() => setTroopAmount(Math.min(maximumRecruitmentAmount, recruitAmount + 100))} aria-label="增加募兵">＋</button>
+                <small>一次行动</small>
+              </div>
+              <div className="action-row">
+                <button
+                  className="city-action"
+                  aria-describedby={actionEnabled ? 'troop-recruitment-status' : 'city-action-status troop-recruitment-status'}
+                  disabled={!actionEnabled || recruitAmount < 100 || !canAffordRecruitment}
+                  onClick={() => dispatch({ type: 'RAISE_TROOPS', cityId: city.id, amount: recruitAmount })}
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    setTroopAmount((value) => value >= 1500 ? 100 : value + 100);
+                  }}
+                >
+                  <span>募</span><b>{recruitAmount > 0 ? `募兵 ${recruitAmount}` : '无法募兵'}</b>
+                  <small id="troop-recruitment-status">{recruitmentStatus}</small>
+                </button>
+                <button className="city-action" disabled={!actionEnabled} aria-describedby={!actionEnabled ? 'city-action-status' : undefined} onClick={() => openModal('move')}>
+                  <span>调</span><b>调兵转运</b><small>相邻城池互调</small>
+                </button>
+              </div>
+              <div className="action-row">
+                <button className="city-action primary" disabled={!actionEnabled} aria-describedby={!actionEnabled ? 'city-action-status' : undefined} onClick={() => setModal('recruit')}>
+                  <span>招</span><b>招募武将</b><small>{recruitGenerals} 人可寻</small>
+                </button>
+                <button className="city-action" disabled={!actionEnabled} aria-describedby={!actionEnabled ? 'city-action-status' : undefined} onClick={() => setModal('build')}>
+                  <span>建</span><b>城池建设</b><small>{Object.keys(BUILDING_COSTS).length} 类设施</small>
+                </button>
+              </div>
+              <div className="action-row">
+                <button
+                  className="city-action"
+                  disabled={!actionEnabled || (city.order >= 100 && city.morale >= 100) || playerFaction.gold < PATROL_COST.gold}
+                  aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                  onClick={() => dispatch({ type: 'PATROL_CITY', cityId: city.id })}
+                >
+                  <span>巡</span><b>巡查安民</b>
+                  <small>{city.order >= 100 && city.morale >= 100 ? '民心士气已满' : `${PATROL_COST.gold} 金 · 升民心士气`}</small>
+                </button>
+                <button
+                  className="city-action"
+                  disabled={!actionEnabled || attackTargetCount === 0}
+                  aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                  onClick={() => setModal('stratagem')}
+                >
+                  <span>计</span><b>计略谋攻</b>
+                  <small>{attackTargetCount > 0 ? '流言 · 火计 · 扰粮' : '暂无相邻目标'}</small>
+                </button>
+              </div>
+            </div>}
+            {orderGroup === '兵备' && <div className="action-row order-grid" role="group" aria-label="兵备军令">
+              {musterReport
+                ? <p className="scout-report" role="status">戒严在案：{cityDef.name}守城战力 +12%，至第 {musterReport.untilTurn} 回合。</p>
+                : <button type="button" className="city-action city-action-wide" disabled={!actionEnabled || playerFaction.gold < MUSTER_GOLD_COST} aria-describedby={!actionEnabled ? 'city-action-status' : undefined} aria-label={`在${cityDef.name}戒严整备`} onClick={() => dispatch({ type: 'MUSTER_CITY', cityId: city.id })}><span>戒</span><b>戒严整备</b><small>{playerFaction.gold < MUSTER_GOLD_COST ? `需 ${MUSTER_GOLD_COST} 金` : `${MUSTER_GOLD_COST} 金 · 1 军令 · 三季守城 +12%`}</small></button>}
               <button
-                className="city-action"
-                aria-describedby={actionEnabled ? 'troop-recruitment-status' : 'city-action-status troop-recruitment-status'}
-                disabled={!actionEnabled || recruitAmount < 100 || !canAffordRecruitment}
-                onClick={() => dispatch({ type: 'RAISE_TROOPS', cityId: city.id, amount: recruitAmount })}
-                onContextMenu={(event) => {
-                  event.preventDefault();
-                  setTroopAmount((value) => value >= 1500 ? 100 : value + 100);
-                }}
-              >
-                <span>募</span><b>{recruitAmount > 0 ? `募兵 ${recruitAmount}` : '无法募兵'}</b>
-                <small id="troop-recruitment-status">{recruitmentStatus}</small>
-              </button>
-              <button className="city-action" disabled={!actionEnabled} aria-describedby={!actionEnabled ? 'city-action-status' : undefined} onClick={() => openModal('move')}>
-                <span>调</span><b>调兵转运</b><small>相邻城池互调</small>
-              </button>
-            </div>
-            <div className="action-row">
-              <button
-                className="city-action"
-                disabled={!actionEnabled || (city.order >= 100 && city.morale >= 100) || playerFaction.gold < PATROL_COST.gold}
+                type="button"
+                className="city-action city-action-wide"
+                disabled={!actionEnabled || city.troops + CONSCRIPT_COST.amount > MAX_CITY_RECRUITMENT_TROOPS || city.morale - CONSCRIPT_COST.moraleDrop < CONSCRIPT_COST.minMorale || city.order - CONSCRIPT_COST.orderDrop < CONSCRIPT_COST.minOrder || playerFaction.gold < CONSCRIPT_COST.gold || playerFaction.food < CONSCRIPT_COST.food}
                 aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                onClick={() => dispatch({ type: 'PATROL_CITY', cityId: city.id })}
+                aria-label={`在${cityDef.name}强征乡勇`}
+                onClick={() => dispatch({ type: 'CONSCRIPT_CITY', cityId: city.id })}
               >
-                <span>巡</span><b>巡查安民</b>
-                <small>{city.order >= 100 && city.morale >= 100 ? '民心士气已满' : `${PATROL_COST.gold} 金 · 升民心士气`}</small>
+                <span>征</span><b>强征乡勇</b>
+                <small>{city.morale - CONSCRIPT_COST.moraleDrop < CONSCRIPT_COST.minMorale ? '军心过低' : city.order - CONSCRIPT_COST.orderDrop < CONSCRIPT_COST.minOrder ? '民心过低' : `${CONSCRIPT_COST.gold} 金 · ${CONSCRIPT_COST.food} 粮 · +${CONSCRIPT_COST.amount} 人`}</small>
               </button>
               <button
-                className="city-action"
-                disabled={!actionEnabled || attackTargetCount === 0}
+                type="button"
+                className="city-action city-action-wide"
+                disabled={!actionEnabled || city.troops + MOUNT_COST.troops > MAX_CITY_RECRUITMENT_TROOPS || playerFaction.gold < MOUNT_COST.gold}
                 aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                onClick={() => setModal('stratagem')}
+                aria-label={`为${cityDef.name}购马`}
+                onClick={() => dispatch({ type: 'BUY_MOUNTS', cityId: city.id })}
               >
-                <span>计</span><b>计略谋攻</b>
-                <small>{attackTargetCount > 0 ? '流言 · 火计 · 扰粮' : '暂无相邻目标'}</small>
+                <span>马</span><b>购马</b>
+                <small>{`${MOUNT_COST.gold} 金 · +${MOUNT_COST.troops} 人 · 军心 +${MOUNT_COST.moraleGain}`}</small>
               </button>
-            </div>
-            <div className="action-row">
+              <button
+                type="button"
+                className="city-action"
+                disabled={!actionEnabled || !bordersForeign || playerFaction.gold < HARASS_COST.gold}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`从${cityDef.name}袭扰邻境`}
+                onClick={() => dispatch({ type: 'HARASS_BORDER', cityId: city.id })}
+              >
+                <span>扰</span><b>袭扰邻境</b>
+                <small>{!bordersForeign ? '不临他境' : `${HARASS_COST.gold} 金 · 挫敌军心`}</small>
+              </button>
+              <button
+                type="button"
+                className="city-action city-action-wide"
+                disabled={!actionEnabled || city.troops + DAREDEVIL_COST.troops > MAX_CITY_RECRUITMENT_TROOPS || city.morale - DAREDEVIL_COST.moraleDrop < DAREDEVIL_COST.minMorale || playerFaction.gold < DAREDEVIL_COST.gold || playerFaction.food < DAREDEVIL_COST.food}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`在${cityDef.name}募死士`}
+                onClick={() => dispatch({ type: 'RAISE_DAREDEVILS', cityId: city.id })}
+              >
+                <span>死</span><b>募死士</b>
+                <small>{city.morale - DAREDEVIL_COST.moraleDrop < DAREDEVIL_COST.minMorale ? '军心过低' : `${DAREDEVIL_COST.gold} 金 · ${DAREDEVIL_COST.food} 粮 · +${DAREDEVIL_COST.troops} 人`}</small>
+              </button>
+              <button
+                type="button"
+                className="city-action city-action-wide"
+                disabled={!actionEnabled || city.troops + VOLUNTEER_COST.troops > MAX_CITY_RECRUITMENT_TROOPS || city.order - VOLUNTEER_COST.orderDrop < VOLUNTEER_COST.minOrder || playerFaction.gold < VOLUNTEER_COST.gold}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`在${cityDef.name}募义从`}
+                onClick={() => dispatch({ type: 'RAISE_VOLUNTEERS', cityId: city.id })}
+              >
+                <span>义</span><b>募义从</b>
+                <small>{city.order - VOLUNTEER_COST.orderDrop < VOLUNTEER_COST.minOrder ? '民心不足' : `${VOLUNTEER_COST.gold} 金 · 民心 −${VOLUNTEER_COST.orderDrop} · +${VOLUNTEER_COST.troops} 人`}</small>
+              </button>
+              <button
+                type="button"
+                className="city-action city-action-wide"
+                disabled={!actionEnabled || city.fort >= FORT_CAP || playerFaction.gold < REPAIR_COST.gold}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`修缮${cityDef.name}城防`}
+                onClick={() => dispatch({ type: 'REPAIR_WALL', cityId: city.id })}
+              >
+                <span>垣</span><b>修缮城防</b>
+                <small>{city.fort >= FORT_CAP ? '城防已满' : `${REPAIR_COST.gold} 金 · 城防 +1`}</small>
+              </button>
+              {cityDef.terrain === 'pass' && <div className="action-row">
+                <button
+                  type="button"
+                  className="city-action city-action-wide"
+                  disabled={!actionEnabled || city.troops < BEACON_COST.minTroops || (city.order >= 100 && city.morale >= 100) || playerFaction.gold < BEACON_COST.gold}
+                  aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                  aria-label={`在${cityDef.name}设烽`}
+                  onClick={() => dispatch({ type: 'LIGHT_BEACON', cityId: city.id })}
+                >
+                  <span>烽</span><b>设烽</b>
+                  <small>{city.troops < BEACON_COST.minTroops ? '驻军不足' : city.order >= 100 && city.morale >= 100 ? '民心军心已满' : `${BEACON_COST.gold} 金 · 民心 +${BEACON_COST.orderGain} · 军心 +${BEACON_COST.moraleGain}`}</small>
+                </button>
+              </div>}
+              <button
+                type="button"
+                className="city-action"
+                disabled={!actionEnabled || city.troops < DISBAND_COST.minTroops}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`遣散${cityDef.name}多余驻军`}
+                onClick={() => dispatch({ type: 'DISBAND_TROOPS', cityId: city.id })}
+              >
+                <span>归</span><b>遣散归农</b>
+                <small>{city.troops < DISBAND_COST.minTroops ? `需驻军 ${DISBAND_COST.minTroops}` : `−${DISBAND_COST.troops} 人 · 收回 ${DISBAND_COST.foodGain} 粮`}</small>
+              </button>
+            </div>}
+            {orderGroup === '操练' && <div className="action-row order-grid" role="group" aria-label="操练军令">
               <button
                 className="city-action"
                 disabled={!actionEnabled || city.troops <= 0 || city.morale >= 100 || playerFaction.gold < TRAIN_TROOPS_COST.gold}
@@ -475,254 +585,6 @@ export const GameScreen = memo(function GameScreen({
               </button>
               <button
                 type="button"
-                className="city-action"
-                disabled={!actionEnabled || city.troops < FORAGE_MIN_TROOPS || city.morale - FORAGE_MORALE_DROP < FORAGE_MIN_MORALE}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`在${cityDef.name}就地征粮`}
-                onClick={() => dispatch({ type: 'FORAGE_CITY', cityId: city.id })}
-              >
-                <span>粮</span><b>就地征粮</b>
-                <small>{city.morale - FORAGE_MORALE_DROP < FORAGE_MIN_MORALE ? '军心过低' : `${SEASONS[state.season]}季 +${FORAGE_YIELD[state.season]} 粮 · 军心 −${FORAGE_MORALE_DROP}`}</small>
-              </button>
-            </div>
-            <div className="action-row">
-              <button
-                type="button"
-                className="city-action city-action-wide"
-                disabled={!actionEnabled || city.fort >= FORT_CAP || playerFaction.gold < REPAIR_COST.gold}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`修缮${cityDef.name}城防`}
-                onClick={() => dispatch({ type: 'REPAIR_WALL', cityId: city.id })}
-              >
-                <span>垣</span><b>修缮城防</b>
-                <small>{city.fort >= FORT_CAP ? '城防已满' : `${REPAIR_COST.gold} 金 · 城防 +1`}</small>
-              </button>
-            </div>
-            <div className="action-row">
-              <button
-                type="button"
-                className="city-action city-action-wide"
-                disabled={!actionEnabled || !bordersForeign || playerFaction.gold < BORDER_MARKET_COST.gold}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`在${cityDef.name}边境互市`}
-                onClick={() => dispatch({ type: 'BORDER_MARKET', cityId: city.id })}
-              >
-                <span>市</span><b>边境互市</b>
-                <small>{!bordersForeign ? '不临他境' : `${BORDER_MARKET_COST.gold} 金 · 得粮`}</small>
-              </button>
-              <button
-                type="button"
-                className="city-action"
-                disabled={!actionEnabled || city.prosperity >= 100 || playerFaction.food < SETTLE_COST.food}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`在${cityDef.name}安置流民`}
-                onClick={() => dispatch({ type: 'SETTLE_REFUGEES', cityId: city.id })}
-              >
-                <span>民</span><b>安置流民</b>
-                <small>{city.prosperity >= 100 ? '繁荣已满' : `${SETTLE_COST.food} 粮 · 繁荣 +${SETTLE_COST.prosperityGain}`}</small>
-              </button>
-              <button
-                className="city-action"
-                disabled={!actionEnabled || city.order >= 100 || playerFaction.food < RELIEF_COST.food}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                onClick={() => dispatch({ type: 'RELIEVE_CITY', cityId: city.id })}
-              >
-                <span>赈</span><b>开仓赈济</b>
-                <small>{city.order >= 100 ? '民心已满' : `${RELIEF_COST.food} 粮 · 提升民心`}</small>
-              </button>
-            </div>
-            <div className="action-row">
-              <button
-                type="button"
-                className="city-action city-action-wide"
-                disabled={!actionEnabled || city.troops + MOUNT_COST.troops > MAX_CITY_RECRUITMENT_TROOPS || playerFaction.gold < MOUNT_COST.gold}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`为${cityDef.name}购马`}
-                onClick={() => dispatch({ type: 'BUY_MOUNTS', cityId: city.id })}
-              >
-                <span>马</span><b>购马</b>
-                <small>{`${MOUNT_COST.gold} 金 · +${MOUNT_COST.troops} 人 · 军心 +${MOUNT_COST.moraleGain}`}</small>
-              </button>
-              <button
-                type="button"
-                className="city-action"
-                disabled={!actionEnabled || !bordersForeign || playerFaction.gold < HARASS_COST.gold}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`从${cityDef.name}袭扰邻境`}
-                onClick={() => dispatch({ type: 'HARASS_BORDER', cityId: city.id })}
-              >
-                <span>扰</span><b>袭扰邻境</b>
-                <small>{!bordersForeign ? '不临他境' : `${HARASS_COST.gold} 金 · 挫敌军心`}</small>
-              </button>
-            </div>
-            {(cityDef.terrain === 'river' || cityDef.terrain === 'coast') && <div className="action-row">
-              <button
-                type="button"
-                className="city-action city-action-wide"
-                disabled={!actionEnabled || city.prosperity >= 100 || playerFaction.gold < DREDGE_COST.gold}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`疏浚${cityDef.name}河渠`}
-                onClick={() => dispatch({ type: 'DREDGE_CITY', cityId: city.id })}
-              >
-                <span>浚</span><b>疏浚河渠</b>
-                <small>{city.prosperity >= 100 ? '繁荣已满' : `${DREDGE_COST.gold} 金 · 繁荣 +${DREDGE_COST.prosperityGain}`}</small>
-              </button>
-            </div>}
-            <div className="action-row">
-              <button
-                type="button"
-                className="city-action city-action-wide"
-                disabled={!actionEnabled || city.order - LEVY_COST.orderDrop < LEVY_COST.minOrder}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`在${cityDef.name}征发徭役`}
-                onClick={() => dispatch({ type: 'LEVY_LABOR', cityId: city.id })}
-              >
-                <span>役</span><b>征发徭役</b>
-                <small>{city.order - LEVY_COST.orderDrop < LEVY_COST.minOrder ? '民心不足' : `民心 −${LEVY_COST.orderDrop} · 得 ${LEVY_COST.goldGain} 金`}</small>
-              </button>
-              <button
-                type="button"
-                className="city-action"
-                disabled={!actionEnabled || city.troops < DISBAND_COST.minTroops}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`遣散${cityDef.name}多余驻军`}
-                onClick={() => dispatch({ type: 'DISBAND_TROOPS', cityId: city.id })}
-              >
-                <span>归</span><b>遣散归农</b>
-                <small>{city.troops < DISBAND_COST.minTroops ? `需驻军 ${DISBAND_COST.minTroops}` : `−${DISBAND_COST.troops} 人 · 收回 ${DISBAND_COST.foodGain} 粮`}</small>
-              </button>
-            </div>
-            <div className="action-row">
-              <button
-                type="button"
-                className="city-action city-action-wide"
-                disabled={!actionEnabled || city.prosperity >= 100 || playerFaction.gold < SURVEY_COST.gold}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`清丈${cityDef.name}田亩`}
-                onClick={() => dispatch({ type: 'SURVEY_FIELDS', cityId: city.id })}
-              >
-                <span>丈</span><b>清丈田亩</b>
-                <small>{city.prosperity >= 100 ? '繁荣已满' : `${SURVEY_COST.gold} 金 · 繁荣 +${SURVEY_COST.prosperityGain}`}</small>
-              </button>
-              <button
-                type="button"
-                className="city-action"
-                disabled={!actionEnabled || city.order >= 100 || playerFaction.gold < GOVERN_COST.gold}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`在${cityDef.name}亲理民政`}
-                onClick={() => dispatch({ type: 'GOVERN_CITY', cityId: city.id })}
-              >
-                <span>治</span><b>亲理民政</b>
-                <small>{city.order >= 100 ? '民心已满' : `${GOVERN_COST.gold} 金 · 民心 +${GOVERN_COST.orderGain}`}</small>
-              </button>
-            </div>
-            <div className="action-row">
-              <button
-                type="button"
-                className="city-action city-action-wide"
-                disabled={!actionEnabled || city.troops + DAREDEVIL_COST.troops > MAX_CITY_RECRUITMENT_TROOPS || city.morale - DAREDEVIL_COST.moraleDrop < DAREDEVIL_COST.minMorale || playerFaction.gold < DAREDEVIL_COST.gold || playerFaction.food < DAREDEVIL_COST.food}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`在${cityDef.name}募死士`}
-                onClick={() => dispatch({ type: 'RAISE_DAREDEVILS', cityId: city.id })}
-              >
-                <span>死</span><b>募死士</b>
-                <small>{city.morale - DAREDEVIL_COST.moraleDrop < DAREDEVIL_COST.minMorale ? '军心过低' : `${DAREDEVIL_COST.gold} 金 · ${DAREDEVIL_COST.food} 粮 · +${DAREDEVIL_COST.troops} 人`}</small>
-              </button>
-            </div>
-            <div className="action-row">
-              <button
-                type="button"
-                className="city-action city-action-wide"
-                disabled={!actionEnabled || city.prosperity - MINT_COST.prosperityDrop < MINT_COST.minProsperity}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`在${cityDef.name}开炉铸钱`}
-                onClick={() => dispatch({ type: 'MINT_COIN', cityId: city.id })}
-              >
-                <span>铸</span><b>开炉铸钱</b>
-                <small>{city.prosperity - MINT_COST.prosperityDrop < MINT_COST.minProsperity ? '繁荣不足' : `繁荣 −${MINT_COST.prosperityDrop} · 得 ${MINT_COST.goldGain} 金`}</small>
-              </button>
-            </div>
-            <div className="action-row">
-              <button
-                type="button"
-                className="city-action city-action-wide"
-                disabled={!actionEnabled || city.prosperity >= 100 || playerFaction.gold < OXEN_COST.gold}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`为${cityDef.name}买牛耕田`}
-                onClick={() => dispatch({ type: 'BUY_OXEN', cityId: city.id })}
-              >
-                <span>牛</span><b>买牛耕田</b>
-                <small>{city.prosperity >= 100 ? '繁荣已满' : `${OXEN_COST.gold} 金 · 繁荣 +${OXEN_COST.prosperityGain}`}</small>
-              </button>
-            </div>
-            {cityDef.terrain === 'coast' && <div className="action-row">
-              <button
-                type="button"
-                className="city-action city-action-wide"
-                disabled={!actionEnabled || playerFaction.gold < SALT_COST.gold}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`在${cityDef.name}煮盐`}
-                onClick={() => dispatch({ type: 'BOIL_SALT', cityId: city.id })}
-              >
-                <span>盐</span><b>煮盐</b>
-                <small>{`${SALT_COST.gold} 金 · 得 ${SALT_COST.foodGain} 粮`}</small>
-              </button>
-            </div>}
-            {cityDef.terrain === 'plain' && <div className="action-row">
-              <button
-                type="button"
-                className="city-action city-action-wide"
-                disabled={!actionEnabled || playerFaction.gold < FARM_COST.gold}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`在${cityDef.name}屯田`}
-                onClick={() => dispatch({ type: 'FARM_FIELDS', cityId: city.id })}
-              >
-                <span>屯</span><b>屯田</b>
-                <small>{`${FARM_COST.gold} 金 · 得 ${FARM_COST.foodGain} 粮`}</small>
-              </button>
-            </div>}
-            {cityDef.terrain === 'mountain' && <div className="action-row">
-              <button
-                type="button"
-                className="city-action city-action-wide"
-                disabled={!actionEnabled || city.troops < HERB_COST.minTroops || city.morale >= 100 || playerFaction.gold < HERB_COST.gold}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`在${cityDef.name}采药`}
-                onClick={() => dispatch({ type: 'GATHER_HERBS', cityId: city.id })}
-              >
-                <span>药</span><b>采药</b>
-                <small>{city.troops < HERB_COST.minTroops ? '驻军不足' : city.morale >= 100 ? '军心已满' : `${HERB_COST.gold} 金 · 军心 +${HERB_COST.moraleGain}`}</small>
-              </button>
-            </div>}
-            {cityDef.terrain === 'pass' && <div className="action-row">
-              <button
-                type="button"
-                className="city-action city-action-wide"
-                disabled={!actionEnabled || city.troops < BEACON_COST.minTroops || (city.order >= 100 && city.morale >= 100) || playerFaction.gold < BEACON_COST.gold}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`在${cityDef.name}设烽`}
-                onClick={() => dispatch({ type: 'LIGHT_BEACON', cityId: city.id })}
-              >
-                <span>烽</span><b>设烽</b>
-                <small>{city.troops < BEACON_COST.minTroops ? '驻军不足' : city.order >= 100 && city.morale >= 100 ? '民心军心已满' : `${BEACON_COST.gold} 金 · 民心 +${BEACON_COST.orderGain} · 军心 +${BEACON_COST.moraleGain}`}</small>
-              </button>
-            </div>}
-            <div className="action-row">
-              <button
-                type="button"
-                className="city-action city-action-wide"
-                disabled={!actionEnabled || playerFaction.food < GRAIN_SALE.food}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`在${cityDef.name}粜粮`}
-                onClick={() => dispatch({ type: 'SELL_GRAIN', cityId: city.id })}
-              >
-                <span>粜</span><b>粜粮</b>
-                <small>{playerFaction.food < GRAIN_SALE.food ? '粮草不足' : `${GRAIN_SALE.food} 粮 · 得 ${GRAIN_SALE.goldGain} 金`}</small>
-              </button>
-            </div>
-            <div className="action-row">
-              <button
-                type="button"
                 className="city-action city-action-wide"
                 disabled={!actionEnabled || city.troops < ARCHERY_COST.minTroops || city.morale >= 100 || playerFaction.gold < ARCHERY_COST.gold || playerFaction.food < ARCHERY_COST.food}
                 aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
@@ -732,47 +594,6 @@ export const GameScreen = memo(function GameScreen({
                 <span>射</span><b>习射</b>
                 <small>{city.troops < ARCHERY_COST.minTroops ? '驻军不足' : city.morale >= 100 ? '军心已满' : `${ARCHERY_COST.gold} 金 · ${ARCHERY_COST.food} 粮 · 军心 +${ARCHERY_COST.moraleGain}`}</small>
               </button>
-            </div>
-            {governorState?.alive && governorState.faction === state.playerFaction && <div className="action-row">
-              <button
-                type="button"
-                className="city-action city-action-wide"
-                disabled={!actionEnabled || governorState.loyalty >= 100 || playerFaction.gold < COURTESY_COST.gold}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`礼遇${cityDef.name}太守${governor?.name ?? ''}`}
-                onClick={() => dispatch({ type: 'COURTESY_GOVERNOR', cityId: city.id })}
-              >
-                <span>礼</span><b>礼遇太守</b>
-                <small>{governorState.loyalty >= 100 ? '忠诚已满' : `${COURTESY_COST.gold} 金 · 忠诚 +${COURTESY_COST.loyaltyGain}`}</small>
-              </button>
-            </div>}
-            <div className="action-row">
-              <button
-                type="button"
-                className="city-action city-action-wide"
-                disabled={!actionEnabled || city.development >= DEVELOP_CAP || playerFaction.gold < DEVELOP_COST.gold}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`在${cityDef.name}兴修`}
-                onClick={() => dispatch({ type: 'IMPROVE_WARDS', cityId: city.id })}
-              >
-                <span>修</span><b>兴修里巷</b>
-                <small>{city.development >= DEVELOP_CAP ? '发展已满' : `${DEVELOP_COST.gold} 金 · 发展 ${city.development}/${DEVELOP_CAP}`}</small>
-              </button>
-            </div>
-            <div className="action-row">
-              <button
-                type="button"
-                className="city-action city-action-wide"
-                disabled={!actionEnabled || city.prosperity < TARIFF_COST.minProsperity || city.order - TARIFF_COST.orderDrop < TARIFF_COST.minOrder}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`在${cityDef.name}征商税`}
-                onClick={() => dispatch({ type: 'COLLECT_TARIFF', cityId: city.id })}
-              >
-                <span>税</span><b>征商税</b>
-                <small>{city.prosperity < TARIFF_COST.minProsperity ? '繁荣不足' : city.order - TARIFF_COST.orderDrop < TARIFF_COST.minOrder ? '民心不足' : `民心 −${TARIFF_COST.orderDrop} · 得 ${TARIFF_COST.goldGain} 金`}</small>
-              </button>
-            </div>
-            <div className="action-row">
               <button
                 type="button"
                 className="city-action city-action-wide"
@@ -784,47 +605,6 @@ export const GameScreen = memo(function GameScreen({
                 <span>猎</span><b>校猎</b>
                 <small>{city.troops < HUNT_COST.minTroops ? '驻军不足' : city.morale >= 100 && city.order >= 100 ? '军心民心已满' : `${HUNT_COST.food} 粮 · 军心 +${HUNT_COST.moraleGain} · 民心 +${HUNT_COST.orderGain}`}</small>
               </button>
-            </div>
-            <div className="action-row">
-              <button
-                type="button"
-                className="city-action city-action-wide"
-                disabled={!actionEnabled || city.troops + VOLUNTEER_COST.troops > MAX_CITY_RECRUITMENT_TROOPS || city.order - VOLUNTEER_COST.orderDrop < VOLUNTEER_COST.minOrder || playerFaction.gold < VOLUNTEER_COST.gold}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`在${cityDef.name}募义从`}
-                onClick={() => dispatch({ type: 'RAISE_VOLUNTEERS', cityId: city.id })}
-              >
-                <span>义</span><b>募义从</b>
-                <small>{city.order - VOLUNTEER_COST.orderDrop < VOLUNTEER_COST.minOrder ? '民心不足' : `${VOLUNTEER_COST.gold} 金 · 民心 −${VOLUNTEER_COST.orderDrop} · +${VOLUNTEER_COST.troops} 人`}</small>
-              </button>
-            </div>
-            {cityDef.terrain === 'river' && <div className="action-row">
-              <button
-                type="button"
-                className="city-action city-action-wide"
-                disabled={!actionEnabled || playerFaction.gold < FISH_COST.gold}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`在${cityDef.name}网鱼`}
-                onClick={() => dispatch({ type: 'CAST_NET', cityId: city.id })}
-              >
-                <span>鱼</span><b>网鱼</b>
-                <small>{`${FISH_COST.gold} 金 · 得 ${FISH_COST.foodGain} 粮`}</small>
-              </button>
-            </div>}
-            {governorState?.alive && governorState.faction === state.playerFaction && <div className="action-row">
-              <button
-                type="button"
-                className="city-action city-action-wide"
-                disabled={!actionEnabled || governorState.loyalty >= 100 || playerFaction.food < BANQUET_COST.food}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
-                aria-label={`宴请${cityDef.name}太守${governor?.name ?? ''}`}
-                onClick={() => dispatch({ type: 'HOST_BANQUET', cityId: city.id })}
-              >
-                <span>宴</span><b>宴请太守</b>
-                <small>{governorState.loyalty >= 100 ? '忠诚已满' : `${BANQUET_COST.food} 粮 · 忠诚 +${BANQUET_COST.loyaltyGain}`}</small>
-              </button>
-            </div>}
-            <div className="action-row">
               <button
                 type="button"
                 className="city-action"
@@ -847,47 +627,255 @@ export const GameScreen = memo(function GameScreen({
                 <span>恤</span><b>抚恤伤兵</b>
                 <small>{city.morale >= TRIAGE_COST.maxMorale ? '军心尚可' : `${TRIAGE_COST.gold} 金 · ${TRIAGE_COST.food} 粮 · 军心 +${TRIAGE_COST.moraleGain}`}</small>
               </button>
-            </div>
-            <div className="granary-row">
+            </div>}
+            {orderGroup === '民政' && <div className="action-row order-grid" role="group" aria-label="民政军令">
               <button
                 type="button"
                 className="city-action"
-                disabled={!actionEnabled || (city.granary ?? 0) >= GRANARY_CAP || playerFaction.food < GRANARY_DEPOSIT + GRANARY_RESERVE}
-                aria-label={`为${cityDef.name}入仓`}
-                onClick={() => dispatch({ type: 'STOCK_GRANARY', cityId: city.id })}
+                disabled={!actionEnabled || city.prosperity >= 100 || playerFaction.food < SETTLE_COST.food}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`在${cityDef.name}安置流民`}
+                onClick={() => dispatch({ type: 'SETTLE_REFUGEES', cityId: city.id })}
               >
-                <span>入</span><b>入仓</b>
-                <small>{(city.granary ?? 0) >= GRANARY_CAP ? '义仓已满' : `${GRANARY_DEPOSIT} 粮 · 留 ${GRANARY_RESERVE}`}</small>
+                <span>民</span><b>安置流民</b>
+                <small>{city.prosperity >= 100 ? '繁荣已满' : `${SETTLE_COST.food} 粮 · 繁荣 +${SETTLE_COST.prosperityGain}`}</small>
+              </button>
+              <button
+                className="city-action"
+                disabled={!actionEnabled || city.order >= 100 || playerFaction.food < RELIEF_COST.food}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                onClick={() => dispatch({ type: 'RELIEVE_CITY', cityId: city.id })}
+              >
+                <span>赈</span><b>开仓赈济</b>
+                <small>{city.order >= 100 ? '民心已满' : `${RELIEF_COST.food} 粮 · 提升民心`}</small>
+              </button>
+              <button
+                type="button"
+                className="city-action city-action-wide"
+                disabled={!actionEnabled || city.prosperity >= 100 || playerFaction.gold < SURVEY_COST.gold}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`清丈${cityDef.name}田亩`}
+                onClick={() => dispatch({ type: 'SURVEY_FIELDS', cityId: city.id })}
+              >
+                <span>丈</span><b>清丈田亩</b>
+                <small>{city.prosperity >= 100 ? '繁荣已满' : `${SURVEY_COST.gold} 金 · 繁荣 +${SURVEY_COST.prosperityGain}`}</small>
               </button>
               <button
                 type="button"
                 className="city-action"
-                disabled={(city.granary ?? 0) <= 0}
-                aria-label={`从${cityDef.name}出仓`}
-                onClick={() => dispatch({ type: 'WITHDRAW_GRANARY', cityId: city.id })}
+                disabled={!actionEnabled || city.order >= 100 || playerFaction.gold < GOVERN_COST.gold}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`在${cityDef.name}亲理民政`}
+                onClick={() => dispatch({ type: 'GOVERN_CITY', cityId: city.id })}
               >
-                <span>出</span><b>出仓</b>
-                <small>{(city.granary ?? 0) > 0 ? `${city.granary} 粮 · 不耗军令` : '义仓是空的'}</small>
+                <span>治</span><b>亲理民政</b>
+                <small>{city.order >= 100 ? '民心已满' : `${GOVERN_COST.gold} 金 · 民心 +${GOVERN_COST.orderGain}`}</small>
               </button>
-            </div>
-            {(city.granary ?? 0) > 0 && <p className="scout-report" role="status">{cityDef.name}义仓 {city.granary} 粮，缺粮时自动支用。</p>}
-            <div className="action-row">
               <button
-                className="button button-danger button-full"
-                disabled={Boolean(attackDescriptionId)}
-                aria-label={`从${cityDef.name}出征${attackTargetCount > 0 ? `，可进攻 ${attackTargetCount} 处城池` : ''}`}
-                aria-describedby={attackDescriptionId}
-                onClick={() => setModal('attack')}
-              ><span aria-hidden="true">⚔</span> 出征{attackTargetCount > 0 && ` · 目标 ${attackTargetCount} 处`}</button>
-              {actionEnabled && attackBlockedMessage && <p className="city-action-status" id="city-attack-status" role="status">{attackBlockedMessage}</p>}
-            </div>
-            <div className="troop-stepper" role="group" aria-label="调整募兵数量">
-              <span>募兵数量</span>
-              <button disabled={recruitAmount <= 100} onClick={() => setTroopAmount(Math.max(100, recruitAmount - 100))} aria-label="减少募兵">−</button>
-              <output aria-label="当前募兵数量" aria-live="polite" aria-atomic="true">{recruitAmount}</output>
-              <button disabled={recruitAmount === 0 || recruitAmount >= maximumRecruitmentAmount} onClick={() => setTroopAmount(Math.min(maximumRecruitmentAmount, recruitAmount + 100))} aria-label="增加募兵">＋</button>
-              <small>一次行动</small>
-            </div>
+                type="button"
+                className="city-action city-action-wide"
+                disabled={!actionEnabled || city.prosperity >= 100 || playerFaction.gold < OXEN_COST.gold}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`为${cityDef.name}买牛耕田`}
+                onClick={() => dispatch({ type: 'BUY_OXEN', cityId: city.id })}
+              >
+                <span>牛</span><b>买牛耕田</b>
+                <small>{city.prosperity >= 100 ? '繁荣已满' : `${OXEN_COST.gold} 金 · 繁荣 +${OXEN_COST.prosperityGain}`}</small>
+              </button>
+              <button
+                type="button"
+                className="city-action city-action-wide"
+                disabled={!actionEnabled || city.development >= DEVELOP_CAP || playerFaction.gold < DEVELOP_COST.gold}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`在${cityDef.name}兴修`}
+                onClick={() => dispatch({ type: 'IMPROVE_WARDS', cityId: city.id })}
+              >
+                <span>修</span><b>兴修里巷</b>
+                <small>{city.development >= DEVELOP_CAP ? '发展已满' : `${DEVELOP_COST.gold} 金 · 发展 ${city.development}/${DEVELOP_CAP}`}</small>
+              </button>
+              {(cityDef.terrain === 'river' || cityDef.terrain === 'coast') && <div className="action-row">
+                <button
+                  type="button"
+                  className="city-action city-action-wide"
+                  disabled={!actionEnabled || city.prosperity >= 100 || playerFaction.gold < DREDGE_COST.gold}
+                  aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                  aria-label={`疏浚${cityDef.name}河渠`}
+                  onClick={() => dispatch({ type: 'DREDGE_CITY', cityId: city.id })}
+                >
+                  <span>浚</span><b>疏浚河渠</b>
+                  <small>{city.prosperity >= 100 ? '繁荣已满' : `${DREDGE_COST.gold} 金 · 繁荣 +${DREDGE_COST.prosperityGain}`}</small>
+                </button>
+              </div>}
+              {governorState?.alive && governorState.faction === state.playerFaction && <div className="action-row">
+                <button
+                  type="button"
+                  className="city-action city-action-wide"
+                  disabled={!actionEnabled || governorState.loyalty >= 100 || playerFaction.gold < COURTESY_COST.gold}
+                  aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                  aria-label={`礼遇${cityDef.name}太守${governor?.name ?? ''}`}
+                  onClick={() => dispatch({ type: 'COURTESY_GOVERNOR', cityId: city.id })}
+                >
+                  <span>礼</span><b>礼遇太守</b>
+                  <small>{governorState.loyalty >= 100 ? '忠诚已满' : `${COURTESY_COST.gold} 金 · 忠诚 +${COURTESY_COST.loyaltyGain}`}</small>
+                </button>
+              </div>}
+              {governorState?.alive && governorState.faction === state.playerFaction && <div className="action-row">
+                <button
+                  type="button"
+                  className="city-action city-action-wide"
+                  disabled={!actionEnabled || governorState.loyalty >= 100 || playerFaction.food < BANQUET_COST.food}
+                  aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                  aria-label={`宴请${cityDef.name}太守${governor?.name ?? ''}`}
+                  onClick={() => dispatch({ type: 'HOST_BANQUET', cityId: city.id })}
+                >
+                  <span>宴</span><b>宴请太守</b>
+                  <small>{governorState.loyalty >= 100 ? '忠诚已满' : `${BANQUET_COST.food} 粮 · 忠诚 +${BANQUET_COST.loyaltyGain}`}</small>
+                </button>
+              </div>}
+              {cityDef.terrain === 'mountain' && <div className="action-row">
+                <button
+                  type="button"
+                  className="city-action city-action-wide"
+                  disabled={!actionEnabled || city.troops < HERB_COST.minTroops || city.morale >= 100 || playerFaction.gold < HERB_COST.gold}
+                  aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                  aria-label={`在${cityDef.name}采药`}
+                  onClick={() => dispatch({ type: 'GATHER_HERBS', cityId: city.id })}
+                >
+                  <span>药</span><b>采药</b>
+                  <small>{city.troops < HERB_COST.minTroops ? '驻军不足' : city.morale >= 100 ? '军心已满' : `${HERB_COST.gold} 金 · 军心 +${HERB_COST.moraleGain}`}</small>
+                </button>
+              </div>}
+            </div>}
+            {orderGroup === '钱粮' && <div className="action-row order-grid" role="group" aria-label="钱粮军令">
+              <button
+                type="button"
+                className="city-action city-action-wide"
+                disabled={!actionEnabled || !bordersForeign || playerFaction.gold < BORDER_MARKET_COST.gold}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`在${cityDef.name}边境互市`}
+                onClick={() => dispatch({ type: 'BORDER_MARKET', cityId: city.id })}
+              >
+                <span>市</span><b>边境互市</b>
+                <small>{!bordersForeign ? '不临他境' : `${BORDER_MARKET_COST.gold} 金 · 得粮`}</small>
+              </button>
+              <button
+                type="button"
+                className="city-action"
+                disabled={!actionEnabled || city.troops < FORAGE_MIN_TROOPS || city.morale - FORAGE_MORALE_DROP < FORAGE_MIN_MORALE}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`在${cityDef.name}就地征粮`}
+                onClick={() => dispatch({ type: 'FORAGE_CITY', cityId: city.id })}
+              >
+                <span>粮</span><b>就地征粮</b>
+                <small>{city.morale - FORAGE_MORALE_DROP < FORAGE_MIN_MORALE ? '军心过低' : `${SEASONS[state.season]}季 +${FORAGE_YIELD[state.season]} 粮 · 军心 −${FORAGE_MORALE_DROP}`}</small>
+              </button>
+              {cityDef.terrain === 'coast' && <div className="action-row">
+                <button
+                  type="button"
+                  className="city-action city-action-wide"
+                  disabled={!actionEnabled || playerFaction.gold < SALT_COST.gold}
+                  aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                  aria-label={`在${cityDef.name}煮盐`}
+                  onClick={() => dispatch({ type: 'BOIL_SALT', cityId: city.id })}
+                >
+                  <span>盐</span><b>煮盐</b>
+                  <small>{`${SALT_COST.gold} 金 · 得 ${SALT_COST.foodGain} 粮`}</small>
+                </button>
+              </div>}
+              {cityDef.terrain === 'plain' && <div className="action-row">
+                <button
+                  type="button"
+                  className="city-action city-action-wide"
+                  disabled={!actionEnabled || playerFaction.gold < FARM_COST.gold}
+                  aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                  aria-label={`在${cityDef.name}屯田`}
+                  onClick={() => dispatch({ type: 'FARM_FIELDS', cityId: city.id })}
+                >
+                  <span>屯</span><b>屯田</b>
+                  <small>{`${FARM_COST.gold} 金 · 得 ${FARM_COST.foodGain} 粮`}</small>
+                </button>
+              </div>}
+              {cityDef.terrain === 'river' && <div className="action-row">
+                <button
+                  type="button"
+                  className="city-action city-action-wide"
+                  disabled={!actionEnabled || playerFaction.gold < FISH_COST.gold}
+                  aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                  aria-label={`在${cityDef.name}网鱼`}
+                  onClick={() => dispatch({ type: 'CAST_NET', cityId: city.id })}
+                >
+                  <span>鱼</span><b>网鱼</b>
+                  <small>{`${FISH_COST.gold} 金 · 得 ${FISH_COST.foodGain} 粮`}</small>
+                </button>
+              </div>}
+              <button
+                type="button"
+                className="city-action city-action-wide"
+                disabled={!actionEnabled || playerFaction.food < GRAIN_SALE.food}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`在${cityDef.name}粜粮`}
+                onClick={() => dispatch({ type: 'SELL_GRAIN', cityId: city.id })}
+              >
+                <span>粜</span><b>粜粮</b>
+                <small>{playerFaction.food < GRAIN_SALE.food ? '粮草不足' : `${GRAIN_SALE.food} 粮 · 得 ${GRAIN_SALE.goldGain} 金`}</small>
+              </button>
+              <button
+                type="button"
+                className="city-action city-action-wide"
+                disabled={!actionEnabled || city.prosperity < TARIFF_COST.minProsperity || city.order - TARIFF_COST.orderDrop < TARIFF_COST.minOrder}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`在${cityDef.name}征商税`}
+                onClick={() => dispatch({ type: 'COLLECT_TARIFF', cityId: city.id })}
+              >
+                <span>税</span><b>征商税</b>
+                <small>{city.prosperity < TARIFF_COST.minProsperity ? '繁荣不足' : city.order - TARIFF_COST.orderDrop < TARIFF_COST.minOrder ? '民心不足' : `民心 −${TARIFF_COST.orderDrop} · 得 ${TARIFF_COST.goldGain} 金`}</small>
+              </button>
+              <button
+                type="button"
+                className="city-action city-action-wide"
+                disabled={!actionEnabled || city.order - LEVY_COST.orderDrop < LEVY_COST.minOrder}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`在${cityDef.name}征发徭役`}
+                onClick={() => dispatch({ type: 'LEVY_LABOR', cityId: city.id })}
+              >
+                <span>役</span><b>征发徭役</b>
+                <small>{city.order - LEVY_COST.orderDrop < LEVY_COST.minOrder ? '民心不足' : `民心 −${LEVY_COST.orderDrop} · 得 ${LEVY_COST.goldGain} 金`}</small>
+              </button>
+              <button
+                type="button"
+                className="city-action city-action-wide"
+                disabled={!actionEnabled || city.prosperity - MINT_COST.prosperityDrop < MINT_COST.minProsperity}
+                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                aria-label={`在${cityDef.name}开炉铸钱`}
+                onClick={() => dispatch({ type: 'MINT_COIN', cityId: city.id })}
+              >
+                <span>铸</span><b>开炉铸钱</b>
+                <small>{city.prosperity - MINT_COST.prosperityDrop < MINT_COST.minProsperity ? '繁荣不足' : `繁荣 −${MINT_COST.prosperityDrop} · 得 ${MINT_COST.goldGain} 金`}</small>
+              </button>
+              <div className="granary-row">
+                <button
+                  type="button"
+                  className="city-action"
+                  disabled={!actionEnabled || (city.granary ?? 0) >= GRANARY_CAP || playerFaction.food < GRANARY_DEPOSIT + GRANARY_RESERVE}
+                  aria-label={`为${cityDef.name}入仓`}
+                  onClick={() => dispatch({ type: 'STOCK_GRANARY', cityId: city.id })}
+                >
+                  <span>入</span><b>入仓</b>
+                  <small>{(city.granary ?? 0) >= GRANARY_CAP ? '义仓已满' : `${GRANARY_DEPOSIT} 粮 · 留 ${GRANARY_RESERVE}`}</small>
+                </button>
+                <button
+                  type="button"
+                  className="city-action"
+                  disabled={(city.granary ?? 0) <= 0}
+                  aria-label={`从${cityDef.name}出仓`}
+                  onClick={() => dispatch({ type: 'WITHDRAW_GRANARY', cityId: city.id })}
+                >
+                  <span>出</span><b>出仓</b>
+                  <small>{(city.granary ?? 0) > 0 ? `${city.granary} 粮 · 不耗军令` : '义仓是空的'}</small>
+                </button>
+              </div>
+              {(city.granary ?? 0) > 0 && <p className="scout-report" role="status">{cityDef.name}义仓 {city.granary} 粮，缺粮时自动支用。</p>}
+            </div>}
           </div> : <div className="foreign-city-note"><span>⌖</span><div><b>{city.owner ? '他方控制' : '无主之地'}</b><small>{city.owner ? `对方势力 · ${state.factions[state.playerFaction].relations[city.owner] ?? 0} 关系` : '可派兵攻取，守军不会主动扩张'}</small>{city.siege > 0 && <div className="siege-pressure" role="progressbar" aria-label={`${cityDef.name}围城压力`} aria-valuemin={0} aria-valuemax={3} aria-valuenow={city.siege}><b>围城压力 {city.siege}/3</b><small>下次攻城战我军战力 +{city.siege * 8}% · 满值可破坏城防</small><i><span style={{ width: `${city.siege / 3 * 100}%` }}/></i></div>}</div></div>}
           {city.owner !== state.playerFaction && (scoutReport
             ? <p className="scout-report" role="status">探报在案：攻取{cityDef.name}战力 +8%，至第 {scoutReport.untilTurn} 回合。</p>
@@ -899,7 +887,7 @@ export const GameScreen = memo(function GameScreen({
       </div>
       <div className="faction-overview"><div className="overview-head"><div><span className="eyebrow">诸侯势力 · 动态局势</span><h3>天下群雄</h3></div><button className="text-button" onClick={() => setModal('diplomacy')}>纵横外交 <span>→</span></button></div><div className="faction-table">{activeEnemies.slice(0, 8).map((other) => <button key={other.id} onClick={() => setModal('diplomacy')} className="faction-chip" style={{ '--faction-color': other.color } as CSSProperties}><i>{other.name.slice(0,1)}</i><span>{other.name}</span><b>{ownedCountByFaction[other.id] ?? 0}<small>城</small></b></button>)}</div></div>
     </main>
-    <aside className="intel-sidebar"><div className="intel-heading"><div><span className="eyebrow">时局 · 战报</span><h2>军情简报</h2></div><span className="live-pulse"/></div><div className="intel-summary"><span className="summary-seal">报</span><div><b>{state.year} 年 · {['春耕','夏战','秋收','冬藏'][state.season]}</b><small>{owned.length} 城 · 其余 {activeEnemies.length} 方势力</small></div></div><CampaignEffects effects={activeCampaignEffects}/><div className="event-log">{visibleLog.map((entry, index) => <article key={entry.id} className={`log-entry log-${entry.kind} ${index === 0 ? 'latest' : ''}`}><span className="log-mark">{entry.kind === 'battle' ? '⚔' : entry.kind === 'economy' ? '粮' : entry.kind === 'diplomacy' ? '书' : entry.kind === 'event' ? '史' : '·'}</span><div><small>第 {entry.turn} 回合 · {entry.kind === 'event' ? '史事' : entry.kind === 'battle' ? '军报' : entry.kind === 'diplomacy' ? '外交' : entry.kind === 'economy' ? '内政' : '纪要'}</small><p>{entry.text}</p></div></article>)}</div><div className="intel-footer"><span className="save-dot"/>{saveStatus}<button onClick={onSave}>管理存档 →</button></div><div className="objective-card"><span className="eyebrow">本局目标</span><p>{scenario.objective}</p>{state.challengeGoal && <div className="challenge-goal-banner">战帖「{state.challengeGoal.title}」 · 尚余 {Math.max(0, state.challengeGoal.maxTurns - (state.turn - state.challengeGoal.startTurn))} 季</div>}<div className="objective-progress" role="progressbar" aria-label="剧本目标进度" aria-valuemin={0} aria-valuemax={objectiveProgress.requiredCityIds.length} aria-valuenow={objectiveProgress.controlledCityIds.length} aria-valuetext={`${objectiveProgress.controlledCityIds.length} / ${objectiveProgress.requiredCityIds.length} 关键城池已控制`}><i style={{ width: `${objectiveProgress.requiredCityIds.length ? objectiveProgress.controlledCityIds.length / objectiveProgress.requiredCityIds.length * 100 : 0}%` }}/></div><small>{objectiveProgress.controlledCityIds.length} / {objectiveProgress.requiredCityIds.length} 关键城池</small><ScenarioObjectiveCityList state={state} objective={objectiveProgress} onSelectCity={selectMapCity}/><small>或统一全境取胜</small></div></aside>
+    <aside className="intel-sidebar" id="campaign-intel" tabIndex={-1}><div className="intel-heading"><div><span className="eyebrow">时局 · 战报</span><h2>军情简报</h2></div><span className="live-pulse"/></div><div className="intel-summary"><span className="summary-seal">报</span><div><b>{state.year} 年 · {['春耕','夏战','秋收','冬藏'][state.season]}</b><small>{owned.length} 城 · 其余 {activeEnemies.length} 方势力</small></div></div><CampaignEffects effects={activeCampaignEffects}/><div className="event-log">{visibleLog.map((entry, index) => <article key={entry.id} className={`log-entry log-${entry.kind} ${index === 0 ? 'latest' : ''}`}><span className="log-mark">{entry.kind === 'battle' ? '⚔' : entry.kind === 'economy' ? '粮' : entry.kind === 'diplomacy' ? '书' : entry.kind === 'event' ? '史' : '·'}</span><div><small>第 {entry.turn} 回合 · {entry.kind === 'event' ? '史事' : entry.kind === 'battle' ? '军报' : entry.kind === 'diplomacy' ? '外交' : entry.kind === 'economy' ? '内政' : '纪要'}</small><p>{entry.text}</p></div></article>)}</div><div className="intel-footer"><span className="save-dot"/>{saveStatus}<button onClick={onSave}>管理存档 →</button></div><div className="objective-card"><span className="eyebrow">本局目标</span><p>{scenario.objective}</p>{state.challengeGoal && <div className="challenge-goal-banner">战帖「{state.challengeGoal.title}」 · 尚余 {Math.max(0, state.challengeGoal.maxTurns - (state.turn - state.challengeGoal.startTurn))} 季</div>}<div className="objective-progress" role="progressbar" aria-label="剧本目标进度" aria-valuemin={0} aria-valuemax={objectiveProgress.requiredCityIds.length} aria-valuenow={objectiveProgress.controlledCityIds.length} aria-valuetext={`${objectiveProgress.controlledCityIds.length} / ${objectiveProgress.requiredCityIds.length} 关键城池已控制`}><i style={{ width: `${objectiveProgress.requiredCityIds.length ? objectiveProgress.controlledCityIds.length / objectiveProgress.requiredCityIds.length * 100 : 0}%` }}/></div><small>{objectiveProgress.controlledCityIds.length} / {objectiveProgress.requiredCityIds.length} 关键城池</small><ScenarioObjectiveCityList state={state} objective={objectiveProgress} onSelectCity={selectMapCity}/><small>或统一全境取胜</small></div></aside>
     {modal === 'cities' && <CityOverviewModal state={state} close={() => setModal(null)} onSelect={selectMapCity} dispatch={dispatchAndClose} initialTab={cityOverviewTab}/>}
     {modal === 'attack' && <AttackModal state={state} initialTargetId={mapOrderTarget?.order === 'attack' ? mapOrderTarget.cityId : undefined} close={closeMapOrderModal} dispatch={dispatchAndClose}/>}
     {modal === 'move' && <MoveModal state={state} initialTargetId={mapOrderTarget?.order === 'move' ? mapOrderTarget.cityId : undefined} close={closeMapOrderModal} dispatch={dispatchAndClose}/>}
@@ -926,6 +914,8 @@ export const GameScreen = memo(function GameScreen({
     {isSaving && <div className="saving-mask" role="status">正在写入存档…</div>}
   </div>;
 }, areGameScreenPropsEqual);
+
+const orderGroups = ['常用', '兵备', '操练', '民政', '钱粮'] as const;
 
 function Resource({ icon, label, value }: { icon: string; label: string; value: string }) {
   return <div className="resource-item"><span className="resource-icon">{icon}</span><span><small>{label}</small><b>{value}</b></span></div>;

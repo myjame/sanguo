@@ -1820,3 +1820,72 @@ html.large-text :is(.eternal-toggle-label, .challenge-preset-card b, .challenge-
 .hall-entry b { color: #efe3c8; font: 600 12px var(--serif); }
 .hall-entry small { color: #d5c18f; font-size: 11px; }
 @media (max-width: 820px) { .custom-hero-layout { grid-template-columns: 1fr; } }
+
+/* Keep the map and the selected city's orders together. */
+.dispatch-link { display: none; }
+.city-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.city-heading .city-title-row { flex-direction: row-reverse; gap: 9px; }
+.city-heading .city-panel-top { flex-direction: column; align-items: end; }
+.city-heading .city-more { border: 0; background: transparent; min-width: 0; padding: 0; font-size: 13px; }
+.city-heading .city-panel-top .eyebrow { font-size: 11px; }
+.city-heading .city-province { font-size: 12px; }
+.game-main .common-orders .troop-stepper, .game-main .troop-stepper output { font-size: max(13px, 1em); }
+.game-main .common-orders .button-full { font-size: max(15px, 1em); }
+.game-main .campaign-rank { display: flex; flex-wrap: wrap; gap: 8px; }
+.game-main .campaign-title { align-items: center; margin-bottom: 10px; }
+.game-main .city-panel { border-top: 3px solid #b99259; padding-top: 8px; background: radial-gradient(ellipse at top left, #344b43, transparent 46%), #202927; }
+.city-panel .city-title-row { margin: 0; }
+.city-panel .city-seal { color: #fff0cd; background: #953e2d; border: 3px double #efc59b; transform: rotate(-4deg); opacity: 1; }
+.city-panel .city-stats { margin-top: 8px; border-inline: 0; background: #101b1966; }
+.city-panel .city-stats>div { padding: 6px 2px; gap: 2px; }
+.city-panel .city-stats b { font-size: max(16px, 1em); }
+.city-panel .city-progress { margin-top: 6px; }
+.city-panel .governor-line { margin-top: 4px; padding: 0; border: none; }
+.city-panel .governor-line select { flex: 1; min-height: 44px; max-width: none; font-size: max(12px, 1em); }
+.city-panel .building-mini-row { padding-top: 5px; border: none; }
+.city-panel .city-actions { display: block; margin: 8px 0; }
+.order-switch { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); border-bottom: 1px solid #bc9b64; background: #16201e; }
+.order-switch button { min-height: 44px; padding: 2px; border: 0; background: none; color: #e1d9c5; font: 600 14px var(--serif); }
+.order-switch button:hover { background: #394b43; }
+.order-switch button[aria-pressed=true] { background: linear-gradient(#f3e5c7,#e5cd9f); color: #572316; box-shadow: inset 0 -4px #ac4731; }
+.order-switch button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; z-index: 1; }
+.city-actions .action-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; margin-top: 5px; }
+.city-actions .order-grid .action-row, .order-grid .granary-row { display: contents; }
+.order-grid .scout-report { grid-column: 1/-1; }
+.city-actions .city-action { grid-column: auto; grid-template-columns: minmax(0,1fr); min-width: 0; width: 100%; padding: 7px 9px; border: 0; border-left: 2px solid #759789; background: #303e39; }
+.city-actions .city-action>span { display: none; }
+.city-actions .city-action b { font: 600 14px var(--serif); color: #fff3d8; }
+.city-actions .city-action small { font-size: 12px; line-height: 1.4; color: #d1d7c9; }
+.city-actions .city-action:hover:not(:disabled) { background: #44574e; border-color: #ebcc91; }
+.common-orders .button-full { margin: 0; }
+.common-orders .button-danger:not(:disabled) { color: #fff6dc; background: #933d2b; border-color: #d68863; }
+.common-orders .troop-stepper { margin-top: 4px; }
+.common-orders .troop-stepper button { min-width: 44px; min-height: 44px; }
+html.large-text .city-actions .city-action :is(b,small) { font-size: 1em; }
+.high-contrast .city-actions .city-action { background: #101614; border: 1px solid #ffe7a5; }
+.high-contrast .city-actions .city-action :is(b,small) { color: white; }
+@media (min-width: 971px) {
+  .game-shell .game-main { padding-top: 10px; }
+  .game-main .map-canvas-wrap { max-height: max(340px, calc(100dvh - 270px)); }
+}
+@media (min-width: 971px) and (max-width: 1310px) {
+  .game-shell { grid-template-columns: 58px minmax(0,1fr); grid-template-rows: 64px auto auto; }
+  .game-shell .game-main { grid-template-columns: minmax(0,1fr) 316px; }
+  .game-shell .map-heading { flex-wrap: nowrap; }
+  .game-shell .map-controls { width: auto; }
+  .game-shell .map-city-picker { width: 158px; }
+  .game-shell .intel-sidebar { position: static; grid-column: 2; height: auto; min-height: 0; }
+  .game-shell .event-log { max-height: 240px; }
+}
+@media (max-width: 1310px) {
+  .campaign-title { flex-wrap: wrap; gap: 6px; }
+  .dispatch-link { display: flex; min-width: 0; max-width: 100%; flex: 0 1 42%; align-items: center; min-height: 44px; gap: 9px; padding: 0 10px; color: #e9dec6; background: #2c3833; font-size: 13px; text-decoration: none; }
+  .dispatch-link b { color: #ebc588; white-space: nowrap; }
+  .dispatch-link span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .dispatch-link:hover { text-decoration: underline; }
+  #campaign-intel { scroll-margin-top: 72px; }
+}
+@media (max-width: 700px) {
+  .game-main .campaign-title { flex-direction: row; }
+  .dispatch-link { order: 3; flex-basis: 100%; }
+}
