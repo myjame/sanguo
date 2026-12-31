@@ -1,0 +1,1074 @@
+[
+  {
+    "id": "yellow-turban-184",
+    "name": "黄巾烽火",
+    "year": 184,
+    "era": "中平元年",
+    "description": "天下动荡，州郡烽烟四起。朝廷、黄巾与边地诸侯各据一方。",
+    "no_lifespan": false,
+    "holdings": {
+      "han": [
+        "luoyang",
+        "chenliu",
+        "xuchang",
+        "runan",
+        "jianye",
+        "wujun",
+        "kuaiji",
+        "shouchun",
+        "lujiang",
+        "chaishang",
+        "xuzhou"
+      ],
+      "yellow-turban": [
+        "ye",
+        "nanpi",
+        "pingyuan",
+        "beihai",
+        "puyang",
+        "wan"
+      ],
+      "gongsun": [
+        "beiping",
+        "ji",
+        "xiangping"
+      ],
+      "ma-teng": [
+        "wuwei",
+        "xiliang",
+        "tianshui",
+        "changan",
+        "hongnong"
+      ],
+      "liu-biao": [
+        "xiangyang",
+        "jiangxia",
+        "jiangling",
+        "changsha",
+        "wuling",
+        "lingling",
+        "guiyang"
+      ],
+      "liu-zhang": [
+        "chengdu",
+        "ziqiong",
+        "hanzhong",
+        "nanzheng",
+        "shangyong",
+        "jiangzhou",
+        "yongan"
+      ]
+    },
+    "leaders": {
+      "han": "汉灵帝",
+      "yellow-turban": "张角"
+    },
+    "events": [
+      "黄巾起义",
+      "州郡募兵"
+    ],
+    "objective": "一统全境或控制洛阳、邺、许昌与襄阳。",
+    "active_factions": [
+      "han",
+      "yellow-turban",
+      "gongsun",
+      "ma-teng",
+      "liu-biao",
+      "liu-zhang"
+    ],
+    "minor_holdings": {
+      "hulao_pass": "han",
+      "hangu_pass": "ma-teng",
+      "tong_pass": "ma-teng",
+      "hu_pass": "yellow-turban",
+      "wu_pass": "yellow-turban",
+      "yangping_pass": "liu-zhang",
+      "jiameng_pass": "liu-zhang",
+      "jiange_pass": "liu-zhang",
+      "mianzhu_pass": "liu-zhang",
+      "baishui_pass": "liu-zhang",
+      "wulin_port": "liu-biao",
+      "xiakou_port": "liu-biao",
+      "ruxu_port": "han",
+      "guandu_port": "han",
+      "baima_port": "yellow-turban",
+      "dunqiu_port": "yellow-turban",
+      "hulin_port": "han",
+      "wu_port": "han",
+      "zhonglu_port": "liu-biao",
+      "jiangjin_port": "liu-biao",
+      "hanjin_port": "liu-biao",
+      "xinye_port": "liu-biao"
+    },
+    "officer_overrides": {}
+  },
+  {
+    "id": "dong-zhuo-190",
+    "name": "讨董联盟",
+    "year": 190,
+    "era": "初平元年",
+    "description": "关东诸侯会盟讨伐董卓，然而联盟的裂痕已悄然扩大。",
+    "no_lifespan": false,
+    "holdings": {
+      "dong-zhuo": [
+        "changan",
+        "luoyang",
+        "hongnong",
+        "tianshui"
+      ],
+      "yuan-shao": [
+        "ye",
+        "nanpi",
+        "pingyuan",
+        "beihai",
+        "puyang",
+        "jinyang"
+      ],
+      "yuan-shu": [
+        "wan",
+        "lujiang",
+        "shouchun"
+      ],
+      "cao-wei": [
+        "chenliu",
+        "xuchang",
+        "runan"
+      ],
+      "shu-han": [
+        "xuzhou"
+      ],
+      "sun-wu": [
+        "jianye",
+        "wujun",
+        "kuaiji",
+        "chaishang"
+      ],
+      "liu-biao": [
+        "xiangyang",
+        "jiangxia",
+        "jiangling",
+        "changsha",
+        "wuling"
+      ],
+      "ma-teng": [
+        "wuwei",
+        "xiliang"
+      ],
+      "gongsun": [
+        "beiping",
+        "ji",
+        "xiangping"
+      ],
+      "liu-zhang": [
+        "chengdu",
+        "ziqiong",
+        "jiangzhou",
+        "yongan"
+      ],
+      "zhang-lu": [
+        "hanzhong",
+        "nanzheng",
+        "shangyong"
+      ]
+    },
+    "leaders": {
+      "sun-wu": "孙坚"
+    },
+    "events": [
+      "诸侯会盟",
+      "迁都长安",
+      "联盟离散"
+    ],
+    "objective": "讨灭逆贼，一统华夏山河。",
+    "active_factions": [
+      "dong-zhuo",
+      "yuan-shao",
+      "yuan-shu",
+      "cao-wei",
+      "shu-han",
+      "sun-wu",
+      "liu-biao",
+      "ma-teng",
+      "gongsun",
+      "liu-zhang",
+      "zhang-lu"
+    ],
+    "minor_holdings": {
+      "hulao_pass": "dong-zhuo",
+      "hangu_pass": "dong-zhuo",
+      "tong_pass": "dong-zhuo",
+      "hu_pass": "yuan-shao",
+      "wu_pass": "yuan-shu",
+      "yangping_pass": "zhang-lu",
+      "jiameng_pass": "zhang-lu",
+      "jiange_pass": "liu-zhang",
+      "mianzhu_pass": "liu-zhang",
+      "baishui_pass": "zhang-lu",
+      "wulin_port": "liu-biao",
+      "xiakou_port": "liu-biao",
+      "ruxu_port": "yuan-shu",
+      "guandu_port": "cao-wei",
+      "baima_port": "yuan-shao",
+      "dunqiu_port": "yuan-shao",
+      "hulin_port": "yuan-shu",
+      "wu_port": "sun-wu",
+      "zhonglu_port": "liu-biao",
+      "jiangjin_port": "liu-biao",
+      "hanjin_port": "liu-biao",
+      "xinye_port": "liu-biao"
+    },
+    "officer_overrides": {
+      "吕布": "dong-zhuo",
+      "貂蝉": "dong-zhuo",
+      "赵云": "gongsun"
+    }
+  },
+  {
+    "id": "warlords-194",
+    "name": "群雄割据",
+    "year": 194,
+    "era": "兴平元年",
+    "description": "董卓已诛，中原大乱。曹操挟势崛起，吕布夺兖徐，孙策渡江创业！",
+    "no_lifespan": false,
+    "holdings": {
+      "cao-wei": [
+        "chenliu",
+        "xuchang",
+        "puyang",
+        "runan"
+      ],
+      "lu-bu": [
+        "xuzhou"
+      ],
+      "yuan-shao": [
+        "ye",
+        "nanpi",
+        "pingyuan",
+        "jinyang"
+      ],
+      "yuan-shu": [
+        "shouchun",
+        "lujiang",
+        "wan"
+      ],
+      "liu-yao": [
+        "jianye"
+      ],
+      "yan-baihu": [
+        "wujun",
+        "kuaiji"
+      ],
+      "liu-biao": [
+        "xiangyang",
+        "jiangxia",
+        "jiangling",
+        "changsha",
+        "wuling",
+        "lingling",
+        "guiyang"
+      ],
+      "liu-zhang": [
+        "chengdu",
+        "ziqiong",
+        "jiangzhou",
+        "yongan"
+      ],
+      "zhang-lu": [
+        "hanzhong",
+        "nanzheng",
+        "shangyong"
+      ],
+      "ma-teng": [
+        "wuwei",
+        "xiliang",
+        "tianshui"
+      ],
+      "gongsun": [
+        "beiping",
+        "ji",
+        "xiangping"
+      ],
+      "shu-han": [
+        "beihai"
+      ],
+      "sun-wu": [
+        "chaishang"
+      ]
+    },
+    "leaders": {
+      "sun-wu": "孙策"
+    },
+    "events": [
+      "迁都长安",
+      "联盟离散"
+    ],
+    "objective": "群雄逐鹿中原，成就九州霸业。",
+    "active_factions": [
+      "cao-wei",
+      "lu-bu",
+      "yuan-shao",
+      "yuan-shu",
+      "liu-yao",
+      "yan-baihu",
+      "liu-biao",
+      "liu-zhang",
+      "zhang-lu",
+      "ma-teng",
+      "gongsun",
+      "shu-han",
+      "sun-wu"
+    ],
+    "minor_holdings": {
+      "hulao_pass": "cao-wei",
+      "hangu_pass": "yuan-shao",
+      "tong_pass": "zhang-lu",
+      "hu_pass": "yuan-shao",
+      "wu_pass": "yuan-shu",
+      "yangping_pass": "zhang-lu",
+      "jiameng_pass": "zhang-lu",
+      "jiange_pass": "liu-zhang",
+      "mianzhu_pass": "liu-zhang",
+      "baishui_pass": "zhang-lu",
+      "wulin_port": "liu-biao",
+      "xiakou_port": "liu-biao",
+      "ruxu_port": "yuan-shu",
+      "guandu_port": "cao-wei",
+      "baima_port": "yuan-shao",
+      "dunqiu_port": "yuan-shao",
+      "hulin_port": "yuan-shu",
+      "wu_port": "yan-baihu",
+      "zhonglu_port": "liu-biao",
+      "jiangjin_port": "liu-biao",
+      "hanjin_port": "liu-biao",
+      "xinye_port": "liu-biao"
+    },
+    "officer_overrides": {
+      "吕布": "lu-bu",
+      "陈宫": "lu-bu",
+      "高顺": "lu-bu",
+      "貂蝉": "lu-bu",
+      "张辽": "lu-bu",
+      "赵云": "gongsun",
+      "黄忠": "liu-biao",
+      "魏延": "liu-biao"
+    }
+  },
+  {
+    "id": "guandu-200",
+    "name": "官渡对峙",
+    "year": 200,
+    "era": "建安五年",
+    "description": "曹操与袁绍隔河相望，乌巢粮道与将星谋略决定北方归属。",
+    "no_lifespan": false,
+    "holdings": {
+      "cao-wei": [
+        "chenliu",
+        "xuchang",
+        "luoyang",
+        "hongnong",
+        "runan",
+        "puyang",
+        "xuzhou"
+      ],
+      "yuan-shao": [
+        "ye",
+        "nanpi",
+        "pingyuan",
+        "beihai",
+        "jinyang",
+        "beiping",
+        "ji",
+        "xiangping"
+      ],
+      "shu-han": [
+        "wan"
+      ],
+      "sun-wu": [
+        "jianye",
+        "wujun",
+        "kuaiji",
+        "chaishang",
+        "lujiang",
+        "shouchun"
+      ],
+      "liu-biao": [
+        "xiangyang",
+        "jiangxia",
+        "jiangling",
+        "changsha",
+        "wuling",
+        "lingling",
+        "guiyang"
+      ],
+      "liu-zhang": [
+        "chengdu",
+        "ziqiong",
+        "jiangzhou",
+        "yongan"
+      ],
+      "ma-teng": [
+        "wuwei",
+        "xiliang",
+        "tianshui",
+        "changan"
+      ],
+      "zhang-lu": [
+        "hanzhong",
+        "nanzheng",
+        "shangyong"
+      ]
+    },
+    "leaders": {
+      "sun-wu": "孙权"
+    },
+    "events": [
+      "官渡之战",
+      "乌巢粮仓",
+      "荆州归属"
+    ],
+    "objective": "决战官渡，统一中原天下。",
+    "active_factions": [
+      "cao-wei",
+      "yuan-shao",
+      "shu-han",
+      "sun-wu",
+      "liu-biao",
+      "liu-zhang",
+      "ma-teng",
+      "zhang-lu"
+    ],
+    "minor_holdings": {
+      "hulao_pass": "cao-wei",
+      "hangu_pass": "cao-wei",
+      "tong_pass": "ma-teng",
+      "hu_pass": "yuan-shao",
+      "wu_pass": "shu-han",
+      "yangping_pass": "zhang-lu",
+      "jiameng_pass": "zhang-lu",
+      "jiange_pass": "liu-zhang",
+      "mianzhu_pass": "liu-zhang",
+      "baishui_pass": "zhang-lu",
+      "wulin_port": "liu-biao",
+      "xiakou_port": "liu-biao",
+      "ruxu_port": "sun-wu",
+      "guandu_port": "cao-wei",
+      "baima_port": "yuan-shao",
+      "dunqiu_port": "yuan-shao",
+      "hulin_port": "sun-wu",
+      "wu_port": "sun-wu",
+      "zhonglu_port": "liu-biao",
+      "jiangjin_port": "liu-biao",
+      "hanjin_port": "liu-biao",
+      "xinye_port": "liu-biao"
+    },
+    "officer_overrides": {
+      "张辽": "cao-wei",
+      "张郃": "yuan-shao",
+      "关羽": "shu-han",
+      "赵云": "shu-han",
+      "黄忠": "liu-biao",
+      "甘宁": "liu-biao"
+    }
+  },
+  {
+    "id": "three-visits-207",
+    "name": "三顾茅庐",
+    "year": 207,
+    "era": "建安十二年",
+    "description": "刘备三顾隆中请出卧龙，孙权稳固江东，曹操即将挥师南下！",
+    "no_lifespan": false,
+    "holdings": {
+      "cao-wei": [
+        "luoyang",
+        "changan",
+        "hongnong",
+        "chenliu",
+        "xuchang",
+        "runan",
+        "puyang",
+        "ye",
+        "nanpi",
+        "pingyuan",
+        "beihai",
+        "jinyang",
+        "beiping",
+        "ji",
+        "xiangping",
+        "xuzhou",
+        "shouchun"
+      ],
+      "shu-han": [
+        "wan"
+      ],
+      "sun-wu": [
+        "jianye",
+        "wujun",
+        "kuaiji",
+        "chaishang",
+        "lujiang"
+      ],
+      "liu-biao": [
+        "xiangyang",
+        "jiangxia",
+        "jiangling",
+        "changsha",
+        "wuling",
+        "lingling",
+        "guiyang"
+      ],
+      "liu-zhang": [
+        "chengdu",
+        "ziqiong",
+        "jiangzhou",
+        "yongan"
+      ],
+      "ma-teng": [
+        "wuwei",
+        "xiliang",
+        "tianshui"
+      ],
+      "zhang-lu": [
+        "hanzhong",
+        "nanzheng",
+        "shangyong"
+      ]
+    },
+    "leaders": {},
+    "events": [
+      "荆州归属",
+      "曹军南下",
+      "孙刘联盟"
+    ],
+    "objective": "三分隆中对，横扫六合。",
+    "active_factions": [
+      "cao-wei",
+      "shu-han",
+      "sun-wu",
+      "liu-biao",
+      "liu-zhang",
+      "ma-teng",
+      "zhang-lu"
+    ],
+    "minor_holdings": {
+      "hulao_pass": "cao-wei",
+      "hangu_pass": "cao-wei",
+      "tong_pass": "cao-wei",
+      "hu_pass": "cao-wei",
+      "wu_pass": "shu-han",
+      "yangping_pass": "zhang-lu",
+      "jiameng_pass": "zhang-lu",
+      "jiange_pass": "liu-zhang",
+      "mianzhu_pass": "liu-zhang",
+      "baishui_pass": "zhang-lu",
+      "wulin_port": "liu-biao",
+      "xiakou_port": "liu-biao",
+      "ruxu_port": "sun-wu",
+      "guandu_port": "cao-wei",
+      "baima_port": "cao-wei",
+      "dunqiu_port": "cao-wei",
+      "hulin_port": "sun-wu",
+      "wu_port": "sun-wu",
+      "zhonglu_port": "liu-biao",
+      "jiangjin_port": "liu-biao",
+      "hanjin_port": "liu-biao",
+      "xinye_port": "liu-biao"
+    },
+    "officer_overrides": {
+      "徐庶": "shu-han",
+      "诸葛亮": "shu-han",
+      "赵云": "shu-han",
+      "黄忠": "liu-biao",
+      "魏延": "liu-biao",
+      "甘宁": "sun-wu"
+    }
+  },
+  {
+    "id": "red-cliffs-208",
+    "name": "赤壁风云",
+    "year": 208,
+    "era": "建安十三年",
+    "description": "八十万大军压境长江，连环火攻与风向将重写三国命运！",
+    "no_lifespan": false,
+    "holdings": {
+      "cao-wei": [
+        "luoyang",
+        "changan",
+        "hongnong",
+        "chenliu",
+        "xuchang",
+        "runan",
+        "wan",
+        "puyang",
+        "ye",
+        "nanpi",
+        "pingyuan",
+        "beihai",
+        "jinyang",
+        "beiping",
+        "ji",
+        "xiangping",
+        "xuzhou",
+        "shouchun",
+        "xiangyang"
+      ],
+      "shu-han": [
+        "jiangxia"
+      ],
+      "sun-wu": [
+        "jianye",
+        "wujun",
+        "kuaiji",
+        "chaishang",
+        "lujiang"
+      ],
+      "liu-biao": [
+        "jiangling"
+      ],
+      "han-xuan": [
+        "changsha",
+        "wuling",
+        "lingling",
+        "guiyang"
+      ],
+      "liu-zhang": [
+        "chengdu",
+        "ziqiong",
+        "jiangzhou",
+        "yongan"
+      ],
+      "ma-teng": [
+        "wuwei",
+        "xiliang",
+        "tianshui"
+      ],
+      "zhang-lu": [
+        "hanzhong",
+        "nanzheng",
+        "shangyong"
+      ]
+    },
+    "leaders": {},
+    "events": [
+      "曹军南下",
+      "孙刘联盟",
+      "赤壁之战"
+    ],
+    "objective": "借东风破曹军，进取江汉中原。",
+    "active_factions": [
+      "cao-wei",
+      "shu-han",
+      "sun-wu",
+      "liu-biao",
+      "han-xuan",
+      "liu-zhang",
+      "ma-teng",
+      "zhang-lu"
+    ],
+    "minor_holdings": {
+      "hulao_pass": "cao-wei",
+      "hangu_pass": "cao-wei",
+      "tong_pass": "cao-wei",
+      "hu_pass": "cao-wei",
+      "wu_pass": "cao-wei",
+      "yangping_pass": "zhang-lu",
+      "jiameng_pass": "zhang-lu",
+      "jiange_pass": "liu-zhang",
+      "mianzhu_pass": "liu-zhang",
+      "baishui_pass": "zhang-lu",
+      "wulin_port": "liu-biao",
+      "xiakou_port": "shu-han",
+      "ruxu_port": "sun-wu",
+      "guandu_port": "cao-wei",
+      "baima_port": "cao-wei",
+      "dunqiu_port": "cao-wei",
+      "hulin_port": "sun-wu",
+      "wu_port": "sun-wu",
+      "zhonglu_port": "cao-wei",
+      "jiangjin_port": "liu-biao",
+      "hanjin_port": "cao-wei",
+      "xinye_port": "cao-wei"
+    },
+    "officer_overrides": {
+      "诸葛亮": "shu-han",
+      "黄忠": "han-xuan",
+      "魏延": "han-xuan",
+      "甘宁": "sun-wu",
+      "徐庶": "cao-wei",
+      "庞统": "shu-han"
+    }
+  },
+  {
+    "id": "three-kingdoms-214",
+    "name": "三分天下",
+    "year": 214,
+    "era": "建安十九年",
+    "description": "魏蜀吴三足鼎立，刘备进图巴蜀，汉中与荆州硝烟四起。",
+    "no_lifespan": false,
+    "holdings": {
+      "cao-wei": [
+        "luoyang",
+        "changan",
+        "hongnong",
+        "chenliu",
+        "xuchang",
+        "runan",
+        "wan",
+        "puyang",
+        "ye",
+        "nanpi",
+        "pingyuan",
+        "beihai",
+        "jinyang",
+        "beiping",
+        "ji",
+        "xiangping",
+        "wuwei",
+        "xiliang",
+        "tianshui",
+        "shouchun",
+        "xuzhou",
+        "xiangyang"
+      ],
+      "shu-han": [
+        "chengdu",
+        "ziqiong",
+        "yongan",
+        "jiangzhou",
+        "jiangling",
+        "wuling",
+        "lingling",
+        "changsha"
+      ],
+      "sun-wu": [
+        "jianye",
+        "wujun",
+        "kuaiji",
+        "chaishang",
+        "lujiang",
+        "jiangxia",
+        "guiyang"
+      ],
+      "zhang-lu": [
+        "hanzhong",
+        "nanzheng",
+        "shangyong"
+      ],
+      "nanman": [
+        "jianning",
+        "yunnan"
+      ]
+    },
+    "leaders": {},
+    "events": [
+      "汉中争夺",
+      "荆州风云",
+      "南中动乱"
+    ],
+    "objective": "北定中原，结束三分乱世。",
+    "active_factions": [
+      "cao-wei",
+      "shu-han",
+      "sun-wu",
+      "zhang-lu",
+      "nanman"
+    ],
+    "minor_holdings": {
+      "hulao_pass": "cao-wei",
+      "hangu_pass": "cao-wei",
+      "tong_pass": "cao-wei",
+      "hu_pass": "cao-wei",
+      "wu_pass": "cao-wei",
+      "yangping_pass": "zhang-lu",
+      "jiameng_pass": "zhang-lu",
+      "jiange_pass": "shu-han",
+      "mianzhu_pass": "shu-han",
+      "baishui_pass": "zhang-lu",
+      "wulin_port": "shu-han",
+      "xiakou_port": "sun-wu",
+      "ruxu_port": "sun-wu",
+      "guandu_port": "cao-wei",
+      "baima_port": "cao-wei",
+      "dunqiu_port": "cao-wei",
+      "hulin_port": "sun-wu",
+      "wu_port": "sun-wu",
+      "zhonglu_port": "cao-wei",
+      "jiangjin_port": "shu-han",
+      "hanjin_port": "cao-wei",
+      "xinye_port": "cao-wei"
+    },
+    "officer_overrides": {
+      "黄忠": "shu-han",
+      "魏延": "shu-han",
+      "马超": "shu-han",
+      "庞统": "shu-han",
+      "法正": "shu-han",
+      "黄月英": "shu-han",
+      "姜维": "cao-wei"
+    }
+  },
+  {
+    "id": "yiling-221",
+    "name": "夷陵烽烟",
+    "year": 221,
+    "era": "章武元年",
+    "description": "刘备倾国东征，陆逊坚守夷陵以火破连营，曹丕虎视江汉。",
+    "no_lifespan": false,
+    "holdings": {
+      "cao-wei": [
+        "beiping",
+        "ji",
+        "xiangping",
+        "nanpi",
+        "ye",
+        "jinyang",
+        "pingyuan",
+        "beihai",
+        "luoyang",
+        "changan",
+        "hongnong",
+        "xuchang",
+        "chenliu",
+        "puyang",
+        "runan",
+        "wan",
+        "wuwei",
+        "xiliang",
+        "tianshui",
+        "xuzhou",
+        "shouchun",
+        "xiangyang"
+      ],
+      "shu-han": [
+        "chengdu",
+        "ziqiong",
+        "hanzhong",
+        "nanzheng",
+        "shangyong",
+        "yongan",
+        "jiangzhou",
+        "jianning",
+        "yunnan"
+      ],
+      "sun-wu": [
+        "jianye",
+        "wujun",
+        "kuaiji",
+        "lujiang",
+        "chaishang",
+        "jiangxia",
+        "jiangling",
+        "changsha",
+        "wuling",
+        "lingling",
+        "guiyang"
+      ]
+    },
+    "leaders": {
+      "cao-wei": "曹丕"
+    },
+    "events": [
+      "伐吴诏令",
+      "夷陵决战",
+      "永安撤军"
+    ],
+    "objective": "力挽狂澜，克定天下。",
+    "active_factions": [
+      "cao-wei",
+      "shu-han",
+      "sun-wu"
+    ],
+    "minor_holdings": {
+      "hulao_pass": "cao-wei",
+      "hangu_pass": "cao-wei",
+      "tong_pass": "cao-wei",
+      "hu_pass": "cao-wei",
+      "wu_pass": "cao-wei",
+      "yangping_pass": "shu-han",
+      "jiameng_pass": "shu-han",
+      "jiange_pass": "shu-han",
+      "mianzhu_pass": "shu-han",
+      "baishui_pass": "shu-han",
+      "wulin_port": "sun-wu",
+      "xiakou_port": "sun-wu",
+      "ruxu_port": "sun-wu",
+      "guandu_port": "cao-wei",
+      "baima_port": "cao-wei",
+      "dunqiu_port": "cao-wei",
+      "hulin_port": "sun-wu",
+      "wu_port": "sun-wu",
+      "zhonglu_port": "cao-wei",
+      "jiangjin_port": "sun-wu",
+      "hanjin_port": "cao-wei",
+      "xinye_port": "cao-wei"
+    },
+    "officer_overrides": {
+      "姜维": "cao-wei",
+      "邓艾": "cao-wei",
+      "司马懿": "cao-wei",
+      "陆逊": "sun-wu",
+      "黄忠": "shu-han"
+    }
+  },
+  {
+    "id": "gathering-of-heroes-251",
+    "name": "英雄集结",
+    "year": 251,
+    "era": "群星荟萃",
+    "description": "超越时空的经典假想剧本！无寿命限制，汉末三国两百余位名将尽聚九州同台争锋！",
+    "no_lifespan": true,
+    "holdings": {
+      "cao-wei": [
+        "chenliu",
+        "xuchang",
+        "luoyang",
+        "puyang"
+      ],
+      "shu-han": [
+        "chengdu",
+        "ziqiong",
+        "jiangzhou"
+      ],
+      "sun-wu": [
+        "jianye",
+        "chaishang",
+        "lujiang"
+      ],
+      "lu-bu": [
+        "xuzhou"
+      ],
+      "yuan-shao": [
+        "ye",
+        "nanpi",
+        "pingyuan",
+        "beihai"
+      ],
+      "yuan-shu": [
+        "shouchun",
+        "runan"
+      ],
+      "dong-zhuo": [
+        "changan",
+        "hongnong",
+        "tianshui"
+      ],
+      "liu-biao": [
+        "xiangyang",
+        "jiangxia",
+        "jiangling"
+      ],
+      "han-xuan": [
+        "changsha",
+        "wuling",
+        "lingling",
+        "guiyang"
+      ],
+      "liu-yao": [
+        "wujun"
+      ],
+      "yan-baihu": [
+        "kuaiji"
+      ],
+      "ma-teng": [
+        "wuwei",
+        "xiliang"
+      ],
+      "zhang-lu": [
+        "hanzhong",
+        "nanzheng",
+        "shangyong"
+      ],
+      "gongsun": [
+        "beiping",
+        "ji",
+        "xiangping"
+      ],
+      "yellow-turban": [
+        "wan"
+      ],
+      "han": [
+        "jinyang"
+      ],
+      "liu-zhang": [
+        "yongan"
+      ],
+      "nanman": [
+        "jianning",
+        "yunnan"
+      ]
+    },
+    "leaders": {},
+    "events": [],
+    "objective": "无寿命束缚，群星同场一统天下！",
+    "active_factions": [
+      "cao-wei",
+      "shu-han",
+      "sun-wu",
+      "lu-bu",
+      "yuan-shao",
+      "yuan-shu",
+      "dong-zhuo",
+      "liu-biao",
+      "han-xuan",
+      "liu-yao",
+      "yan-baihu",
+      "ma-teng",
+      "zhang-lu",
+      "gongsun",
+      "yellow-turban",
+      "han",
+      "liu-zhang",
+      "nanman"
+    ],
+    "minor_holdings": {
+      "hulao_pass": "cao-wei",
+      "hangu_pass": "dong-zhuo",
+      "tong_pass": "dong-zhuo",
+      "hu_pass": "yuan-shao",
+      "wu_pass": "yellow-turban",
+      "yangping_pass": "zhang-lu",
+      "jiameng_pass": "zhang-lu",
+      "jiange_pass": "shu-han",
+      "mianzhu_pass": "shu-han",
+      "baishui_pass": "zhang-lu",
+      "wulin_port": "liu-biao",
+      "xiakou_port": "liu-biao",
+      "ruxu_port": "sun-wu",
+      "guandu_port": "cao-wei",
+      "baima_port": "yuan-shao",
+      "dunqiu_port": "yuan-shao",
+      "hulin_port": "sun-wu",
+      "wu_port": "liu-yao",
+      "zhonglu_port": "liu-biao",
+      "jiangjin_port": "liu-biao",
+      "hanjin_port": "liu-biao",
+      "xinye_port": "liu-biao"
+    },
+    "officer_overrides": {
+      "吕布": "lu-bu",
+      "陈宫": "lu-bu",
+      "高顺": "lu-bu",
+      "貂蝉": "lu-bu",
+      "张辽": "cao-wei",
+      "张郃": "cao-wei",
+      "贾诩": "cao-wei",
+      "黄忠": "han-xuan",
+      "魏延": "han-xuan",
+      "徐庶": "shu-han",
+      "庞统": "shu-han",
+      "诸葛亮": "shu-han",
+      "赵云": "shu-han",
+      "孙坚": "sun-wu",
+      "孙策": "sun-wu",
+      "孙权": "sun-wu",
+      "周瑜": "sun-wu",
+      "鲁肃": "sun-wu",
+      "吕蒙": "sun-wu",
+      "陆逊": "sun-wu",
+      "太史慈": "liu-yao",
+      "甘宁": "sun-wu",
+      "严白虎": "yan-baihu",
+      "韩玄": "han-xuan",
+      "刘繇": "liu-yao"
+    }
+  }
+]

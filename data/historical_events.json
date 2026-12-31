@@ -1,0 +1,563 @@
+[
+  {
+    "id": "yellow-turban-uprising",
+    "title": "黄巾起义",
+    "description": "黄巾军揭竿而起，州郡流民与城防同时承压。朝廷如何安民、用兵和招抚，将影响各方响应。",
+    "choices": [
+      {
+        "id": "relief",
+        "label": "赈济流民",
+        "description": "花费 180 金筹粮赈济，各城秩序额外提升。",
+        "gold_cost": 400,
+        "food_gain": 2500,
+        "order_gain": 8,
+        "tp_gain": 80
+      },
+      {
+        "id": "mobilize",
+        "label": "平乱募兵",
+        "description": "花费 260 粮草，为指定城池增兵 600 人。",
+        "food_cost": 1200,
+        "troops_gain": 3500,
+        "spirit_gain": 12,
+        "tp_gain": 100
+      },
+      {
+        "id": "diplomacy",
+        "label": "招抚渠帅",
+        "description": "花费 240 金改善诸侯关系，争取地方响应。",
+        "gold_cost": 500,
+        "relation_gain": 15,
+        "tp_gain": 120
+      }
+    ]
+  },
+  {
+    "id": "prefect-recruitment",
+    "title": "州郡募兵",
+    "description": "州郡各自招募义勇，地方军力迅速增长。调度钱粮、扩充守备或联络邻镇，都会改变势力的后续准备。",
+    "choices": [
+      {
+        "id": "relief",
+        "label": "筹集军粮",
+        "description": "花费 180 金筹粮，额外储备 500 粮草。",
+        "gold_cost": 400,
+        "food_gain": 2500,
+        "order_gain": 8,
+        "tp_gain": 80
+      },
+      {
+        "id": "mobilize",
+        "label": "州郡扩军",
+        "description": "花费 260 粮草，为指定城池增兵 650 人。",
+        "food_cost": 1200,
+        "troops_gain": 3500,
+        "spirit_gain": 12,
+        "tp_gain": 100
+      },
+      {
+        "id": "diplomacy",
+        "label": "联络邻镇",
+        "description": "花费 240 金改善诸侯关系，协调边境防务。",
+        "gold_cost": 500,
+        "relation_gain": 15,
+        "tp_gain": 120
+      }
+    ]
+  },
+  {
+    "id": "lords-coalition",
+    "title": "诸侯会盟",
+    "description": "讨董诸侯会于酸枣，盟誓声势浩大，各家却各有打算。犒赏军队、集中兵力或经营盟约，皆可争取主动。",
+    "choices": [
+      {
+        "id": "relief",
+        "label": "犒赏盟军",
+        "description": "花费 180 金筹粮犒军，并稳定各城秩序。",
+        "gold_cost": 400,
+        "food_gain": 2500,
+        "order_gain": 8,
+        "tp_gain": 80
+      },
+      {
+        "id": "mobilize",
+        "label": "整军会师",
+        "description": "花费 260 粮草，为指定城池增兵 550 人。",
+        "food_cost": 1200,
+        "troops_gain": 3500,
+        "spirit_gain": 12,
+        "tp_gain": 100
+      },
+      {
+        "id": "diplomacy",
+        "label": "缔结盟书",
+        "description": "花费 240 金改善诸侯关系，巩固会盟声势。",
+        "gold_cost": 500,
+        "relation_gain": 15,
+        "tp_gain": 120
+      }
+    ]
+  },
+  {
+    "id": "move-to-changan",
+    "title": "迁都长安",
+    "description": "天子西迁长安，关中成为朝廷新屏障。安置百姓、加固据点或劝和关东诸侯，都将影响新都周边局势。",
+    "choices": [
+      {
+        "id": "relief",
+        "label": "安置百姓",
+        "description": "花费 180 金赈济，各城秩序额外提升。",
+        "gold_cost": 400,
+        "food_gain": 2500,
+        "order_gain": 8,
+        "tp_gain": 80
+      },
+      {
+        "id": "mobilize",
+        "label": "加固关中",
+        "description": "花费 260 粮草，为指定城池增兵 450 人并加固一级城防。",
+        "food_cost": 1200,
+        "troops_gain": 3500,
+        "spirit_gain": 12,
+        "tp_gain": 100
+      },
+      {
+        "id": "diplomacy",
+        "label": "劝和关东",
+        "description": "花费 240 金改善诸侯关系，缓和关东战事。",
+        "gold_cost": 500,
+        "relation_gain": 15,
+        "tp_gain": 120
+      }
+    ]
+  },
+  {
+    "id": "alliance-fracture",
+    "title": "联盟离散",
+    "description": "讨董联盟渐生嫌隙，盟友各自盘算进退。收拢军需、重整阵势或争取新的盟友，会影响接下来的战线。",
+    "choices": [
+      {
+        "id": "relief",
+        "label": "收拢粮秣",
+        "description": "花费 180 金筹粮，额外储备 500 粮草。",
+        "gold_cost": 400,
+        "food_gain": 2500,
+        "order_gain": 8,
+        "tp_gain": 80
+      },
+      {
+        "id": "mobilize",
+        "label": "重整军阵",
+        "description": "花费 260 粮草，为指定城池增兵 550 人。",
+        "food_cost": 1200,
+        "troops_gain": 3500,
+        "spirit_gain": 12,
+        "tp_gain": 100
+      },
+      {
+        "id": "diplomacy",
+        "label": "争取盟友",
+        "description": "花费 240 金改善诸侯关系，额外争取声援。",
+        "gold_cost": 500,
+        "relation_gain": 15,
+        "tp_gain": 120
+      }
+    ]
+  },
+  {
+    "id": "guandu",
+    "title": "官渡之战",
+    "description": "曹操与袁绍隔官渡相持，粮道、渡口与援军关系战局。你可以积粮固守、加派守军或遣使求援。",
+    "choices": [
+      {
+        "id": "relief",
+        "label": "坚壁积粮",
+        "description": "花费 180 金筹粮，额外储备 550 粮草。",
+        "gold_cost": 400,
+        "food_gain": 2500,
+        "order_gain": 8,
+        "tp_gain": 80
+      },
+      {
+        "id": "mobilize",
+        "label": "坚守渡口",
+        "description": "花费 260 粮草，为指定城池增兵 600 人。",
+        "food_cost": 1200,
+        "troops_gain": 3500,
+        "spirit_gain": 12,
+        "tp_gain": 100
+      },
+      {
+        "id": "diplomacy",
+        "label": "遣使求援",
+        "description": "花费 240 金改善诸侯关系，寻求外援。",
+        "gold_cost": 500,
+        "relation_gain": 15,
+        "tp_gain": 120
+      }
+    ]
+  },
+  {
+    "id": "ucha-granary",
+    "title": "乌巢粮仓",
+    "description": "官渡战线相持不下，乌巢粮仓牵动两军命脉。稳住储粮、护送粮车或联络诸侯，都会影响本季的战略部署。",
+    "choices": [
+      {
+        "id": "relief",
+        "label": "稳住军粮",
+        "description": "花费 180 金筹措额外 650 粮草，并安抚各城民心。此后 3 季，每季再获得 120 粮草。",
+        "gold_cost": 400,
+        "food_gain": 2500,
+        "order_gain": 8,
+        "tp_gain": 80
+      },
+      {
+        "id": "mobilize",
+        "label": "护送粮车",
+        "description": "花费 260 粮草，为指定城池增兵 650 人并鼓舞军心，该城 3 季内更善于守城。",
+        "food_cost": 1200,
+        "troops_gain": 3500,
+        "spirit_gain": 12,
+        "tp_gain": 100
+      },
+      {
+        "id": "diplomacy",
+        "label": "联络诸侯",
+        "description": "花费 240 金改善各方关系，争取更多外援。",
+        "gold_cost": 500,
+        "relation_gain": 15,
+        "tp_gain": 120
+      }
+    ]
+  },
+  {
+    "id": "jingzhou-settlement",
+    "title": "荆州归属",
+    "description": "荆州牧守与士族去向未定，江汉诸城成为各方争取的要地。安抚地方、派军驻防或说合诸侯，可能左右荆州归属。",
+    "choices": [
+      {
+        "id": "relief",
+        "label": "安抚荆襄",
+        "description": "花费 180 金赈济，各城秩序额外提升。",
+        "gold_cost": 400,
+        "food_gain": 2500,
+        "order_gain": 8,
+        "tp_gain": 80
+      },
+      {
+        "id": "mobilize",
+        "label": "派军驻防",
+        "description": "花费 260 粮草，为指定城池增兵 600 人。",
+        "food_cost": 1200,
+        "troops_gain": 3500,
+        "spirit_gain": 12,
+        "tp_gain": 100
+      },
+      {
+        "id": "diplomacy",
+        "label": "说合荆州",
+        "description": "花费 240 金改善诸侯关系，扩大政治支持。",
+        "gold_cost": 500,
+        "relation_gain": 15,
+        "tp_gain": 120
+      }
+    ]
+  },
+  {
+    "id": "cao-southward",
+    "title": "曹军南下",
+    "description": "曹军大举南下，长江防线与舟师粮道受到考验。征集舟粮、加固江防或联络江东，将决定如何应对南征。",
+    "choices": [
+      {
+        "id": "relief",
+        "label": "征集舟粮",
+        "description": "花费 180 金筹粮，额外储备 500 粮草。",
+        "gold_cost": 400,
+        "food_gain": 2500,
+        "order_gain": 8,
+        "tp_gain": 80
+      },
+      {
+        "id": "mobilize",
+        "label": "巩固江防",
+        "description": "花费 260 粮草，为指定城池增兵 650 人。",
+        "food_cost": 1200,
+        "troops_gain": 3500,
+        "spirit_gain": 12,
+        "tp_gain": 100
+      },
+      {
+        "id": "diplomacy",
+        "label": "联络江东",
+        "description": "花费 240 金改善诸侯关系，寻求江上协作。",
+        "gold_cost": 500,
+        "relation_gain": 15,
+        "tp_gain": 120
+      }
+    ]
+  },
+  {
+    "id": "sun-liu-alliance",
+    "title": "孙刘联盟",
+    "description": "孙刘两家共议抗曹，联盟能否持久取决于粮秣、协同与互信。你可以互济军需、操练军队或巩固盟约。",
+    "choices": [
+      {
+        "id": "relief",
+        "label": "军需互济",
+        "description": "花费 180 金筹粮，额外储备 500 粮草。",
+        "gold_cost": 400,
+        "food_gain": 2500,
+        "order_gain": 8,
+        "tp_gain": 80
+      },
+      {
+        "id": "mobilize",
+        "label": "协同操练",
+        "description": "花费 260 粮草，为指定城池增兵 550 人。",
+        "food_cost": 1200,
+        "troops_gain": 3500,
+        "spirit_gain": 12,
+        "tp_gain": 100
+      },
+      {
+        "id": "diplomacy",
+        "label": "巩固盟约",
+        "description": "花费 240 金改善诸侯关系，强化联盟声望。",
+        "gold_cost": 500,
+        "relation_gain": 15,
+        "tp_gain": 120
+      }
+    ]
+  },
+  {
+    "id": "red-cliffs",
+    "title": "赤壁之战",
+    "description": "北军压境，长江风势与水战部署将决定赤壁胜负。筹办舟师粮秣、训练江防或联络诸侯，都能强化你的应战准备。",
+    "choices": [
+      {
+        "id": "relief",
+        "label": "筹办水军粮秣",
+        "description": "花费 180 金筹粮，额外储备 600 粮草；水军补给线随后 2 季每季再补 90 粮草。",
+        "gold_cost": 400,
+        "food_gain": 2500,
+        "order_gain": 8,
+        "tp_gain": 80
+      },
+      {
+        "id": "mobilize",
+        "label": "训练江防",
+        "description": "花费 260 粮草，为指定城池增兵 700 人并鼓舞军心；3 季内己方江河城池守城战力提高 18%，若尚未控制江河城池则改为加固部署城池。",
+        "food_cost": 1200,
+        "troops_gain": 3500,
+        "spirit_gain": 12,
+        "tp_gain": 100
+      },
+      {
+        "id": "diplomacy",
+        "label": "联络诸侯",
+        "description": "花费 240 金改善诸侯关系，争取共抗强敌。",
+        "gold_cost": 500,
+        "relation_gain": 15,
+        "tp_gain": 120
+      }
+    ]
+  },
+  {
+    "id": "hanzhong-campaign",
+    "title": "汉中争夺",
+    "description": "汉中山道与关隘成为魏蜀争夺焦点。安抚山民、增援前线或修好关陇诸侯，将影响粮道和要塞防守。",
+    "choices": [
+      {
+        "id": "relief",
+        "label": "安抚山民",
+        "description": "花费 180 金赈济，各城秩序额外提升。",
+        "gold_cost": 400,
+        "food_gain": 2500,
+        "order_gain": 8,
+        "tp_gain": 80
+      },
+      {
+        "id": "mobilize",
+        "label": "增援汉中",
+        "description": "花费 260 粮草，为指定城池增兵 600 人。",
+        "food_cost": 1200,
+        "troops_gain": 3500,
+        "spirit_gain": 12,
+        "tp_gain": 100
+      },
+      {
+        "id": "diplomacy",
+        "label": "修好关陇",
+        "description": "花费 240 金改善诸侯关系，稳定西线。",
+        "gold_cost": 500,
+        "relation_gain": 15,
+        "tp_gain": 120
+      }
+    ]
+  },
+  {
+    "id": "jingzhou-turmoil",
+    "title": "荆州风云",
+    "description": "荆州易手与联盟变化牵动江汉三方。安置流民、增援荆襄或调停争端，都将影响前线秩序。",
+    "choices": [
+      {
+        "id": "relief",
+        "label": "安置流民",
+        "description": "花费 180 金赈济，各城秩序额外提升。",
+        "gold_cost": 400,
+        "food_gain": 2500,
+        "order_gain": 8,
+        "tp_gain": 80
+      },
+      {
+        "id": "mobilize",
+        "label": "增援荆襄",
+        "description": "花费 260 粮草，为指定城池增兵 600 人。",
+        "food_cost": 1200,
+        "troops_gain": 3500,
+        "spirit_gain": 12,
+        "tp_gain": 100
+      },
+      {
+        "id": "diplomacy",
+        "label": "调停三方",
+        "description": "花费 240 金改善诸侯关系，降低孤立风险。",
+        "gold_cost": 500,
+        "relation_gain": 15,
+        "tp_gain": 120
+      }
+    ]
+  },
+  {
+    "id": "nanman-revolt",
+    "title": "南中动乱",
+    "description": "南中部族因征调与边地纷争而动荡。赈济、出兵或抚纳部族，将决定山地诸城能否安定。",
+    "choices": [
+      {
+        "id": "relief",
+        "label": "赈济部族",
+        "description": "花费 180 金赈济，各城秩序额外提升。",
+        "gold_cost": 400,
+        "food_gain": 2500,
+        "order_gain": 8,
+        "tp_gain": 80
+      },
+      {
+        "id": "mobilize",
+        "label": "讨伐叛军",
+        "description": "花费 260 粮草，为指定城池增兵 550 人并鼓舞军心。",
+        "food_cost": 1200,
+        "troops_gain": 3500,
+        "spirit_gain": 12,
+        "tp_gain": 100
+      },
+      {
+        "id": "diplomacy",
+        "label": "抚纳夷众",
+        "description": "花费 240 金改善诸侯关系，争取边地支持。",
+        "gold_cost": 500,
+        "relation_gain": 15,
+        "tp_gain": 120
+      }
+    ]
+  },
+  {
+    "id": "edict-against-wu",
+    "title": "伐吴诏令",
+    "description": "伐吴诏令下达，军需筹备与魏军态度影响东征胜算。你可以整备粮草、编练军队或遣使联络魏廷。",
+    "choices": [
+      {
+        "id": "relief",
+        "label": "整备粮草",
+        "description": "花费 180 金筹粮，额外储备 500 粮草。",
+        "gold_cost": 400,
+        "food_gain": 2500,
+        "order_gain": 8,
+        "tp_gain": 80
+      },
+      {
+        "id": "mobilize",
+        "label": "编练伐吴军",
+        "description": "花费 260 粮草，为指定城池增兵 650 人。",
+        "food_cost": 1200,
+        "troops_gain": 3500,
+        "spirit_gain": 12,
+        "tp_gain": 100
+      },
+      {
+        "id": "diplomacy",
+        "label": "联络魏军",
+        "description": "花费 240 金改善诸侯关系，争取盟军协助。",
+        "gold_cost": 500,
+        "relation_gain": 15,
+        "tp_gain": 120
+      }
+    ]
+  },
+  {
+    "id": "yiling-campaign",
+    "title": "夷陵决战",
+    "description": "夷陵战火延烧，东征军疲惫，江陵与永安的归属牵动后方。抚恤、再整军或求援荆州，都要承担不同代价。",
+    "choices": [
+      {
+        "id": "relief",
+        "label": "抚恤败军",
+        "description": "花费 180 金赈济，各城秩序额外提升；此后 3 季，己方各城每季额外恢复 2 点秩序。",
+        "gold_cost": 400,
+        "food_gain": 2500,
+        "order_gain": 8,
+        "tp_gain": 80
+      },
+      {
+        "id": "mobilize",
+        "label": "再整东征军",
+        "description": "花费 260 粮草，为指定城池增兵 700 人并鼓舞军心，该城 3 季内守城战力提高 16%。",
+        "food_cost": 1200,
+        "troops_gain": 3500,
+        "spirit_gain": 12,
+        "tp_gain": 100
+      },
+      {
+        "id": "diplomacy",
+        "label": "求援荆州",
+        "description": "花费 240 金改善诸侯关系，争取外援。",
+        "gold_cost": 500,
+        "relation_gain": 15,
+        "tp_gain": 120
+      }
+    ]
+  },
+  {
+    "id": "yongan-retreat",
+    "title": "永安撤军",
+    "description": "永安撤军后，峡江防线与退军安置成为急务。赈济退军、增援永安或议定停兵，都可能改变下一阶段的边境稳定。",
+    "choices": [
+      {
+        "id": "relief",
+        "label": "安置退军",
+        "description": "花费 180 金筹粮，额外储备 500 粮草。",
+        "gold_cost": 400,
+        "food_gain": 2500,
+        "order_gain": 8,
+        "tp_gain": 80
+      },
+      {
+        "id": "mobilize",
+        "label": "增援永安",
+        "description": "花费 260 粮草，为指定城池增兵 550 人并鼓舞军心。",
+        "food_cost": 1200,
+        "troops_gain": 3500,
+        "spirit_gain": 12,
+        "tp_gain": 100
+      },
+      {
+        "id": "diplomacy",
+        "label": "议定停兵",
+        "description": "花费 240 金改善诸侯关系，争取停战空间。",
+        "gold_cost": 500,
+        "relation_gain": 15,
+        "tp_gain": 120
+      }
+    ]
+  }
+]

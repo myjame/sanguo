@@ -1,0 +1,643 @@
+[
+  {
+    "id": "feijiang",
+    "name": "飞将",
+    "category": "march",
+    "summary": "陆上无视敌方ZOC，武力低于己方时战法必暴击。",
+    "hooks": {
+      "ignore_zoc": true,
+      "crit_if_might_higher": true,
+      "move_bonus": 4
+    }
+  },
+  {
+    "id": "dunzhou",
+    "name": "遁走",
+    "category": "march",
+    "summary": "陆上移动无视敌方控制区域(ZOC)。",
+    "hooks": {
+      "ignore_zoc": true
+    }
+  },
+  {
+    "id": "qiangxing",
+    "name": "强行",
+    "category": "march",
+    "summary": "陆上部队(兵器与输送外)移动力+5。",
+    "hooks": {
+      "move_bonus": 5
+    }
+  },
+  {
+    "id": "caoduo",
+    "name": "操舵",
+    "category": "march",
+    "summary": "水上部队移动力+4。",
+    "hooks": {
+      "navy_move_bonus": 4
+    }
+  },
+  {
+    "id": "tuijin",
+    "name": "推进",
+    "category": "march",
+    "summary": "水上无视敌方ZOC控制区域。",
+    "hooks": {
+      "navy_ignore_zoc": true
+    }
+  },
+  {
+    "id": "bawang",
+    "name": "霸王",
+    "category": "combat",
+    "summary": "全兵种战法成功时必然触发会心暴击。",
+    "hooks": {
+      "all_crit": true,
+      "attack_bonus": 0.1
+    }
+  },
+  {
+    "id": "yongjiang",
+    "name": "勇将",
+    "category": "combat",
+    "summary": "武力高于敌方时全战法必然暴击。",
+    "hooks": {
+      "crit_if_might_higher": true,
+      "attack_bonus": 0.06
+    }
+  },
+  {
+    "id": "shenjiang",
+    "name": "神将",
+    "category": "combat",
+    "summary": "武力高于敌方时普攻与战法必暴击，且攻击+12%。",
+    "hooks": {
+      "crit_if_might_higher": true,
+      "attack_bonus": 0.12
+    }
+  },
+  {
+    "id": "doushen",
+    "name": "斗神",
+    "category": "combat",
+    "summary": "枪兵与戟兵战法成功时必然暴击。",
+    "hooks": {
+      "crit_branches": [
+        "spear",
+        "halberd"
+      ]
+    }
+  },
+  {
+    "id": "qiangshen",
+    "name": "枪神",
+    "category": "combat",
+    "summary": "武力高于敌方时枪兵战法必然暴击。",
+    "hooks": {
+      "crit_branch_might": "spear"
+    }
+  },
+  {
+    "id": "jishen",
+    "name": "戟神",
+    "category": "combat",
+    "summary": "武力高于敌方时戟兵战法必然暴击。",
+    "hooks": {
+      "crit_branch_might": "halberd"
+    }
+  },
+  {
+    "id": "gongshen",
+    "name": "弓神",
+    "category": "combat",
+    "summary": "武力高于敌方时弩兵战法必然暴击。",
+    "hooks": {
+      "crit_branch_might": "bow"
+    }
+  },
+  {
+    "id": "qishen",
+    "name": "骑神",
+    "category": "combat",
+    "summary": "武力高于敌方时骑兵战法必然暴击。",
+    "hooks": {
+      "crit_branch_might": "cavalry"
+    }
+  },
+  {
+    "id": "gongshen_siege",
+    "name": "工神",
+    "category": "combat",
+    "summary": "兵器战法成功时必然暴击，攻城威力+20%。",
+    "hooks": {
+      "crit_branches": [
+        "siege"
+      ],
+      "siege_bonus": 0.2
+    }
+  },
+  {
+    "id": "shuishen",
+    "name": "水神",
+    "category": "combat",
+    "summary": "水军战法必然暴击，水上战力+15%。",
+    "hooks": {
+      "crit_branches": [
+        "navy"
+      ],
+      "navy_attack_bonus": 0.15
+    }
+  },
+  {
+    "id": "qiangjiang",
+    "name": "枪将",
+    "category": "combat",
+    "summary": "枪兵战法伤害+18%。",
+    "hooks": {
+      "branch_bonus": {
+        "spear": 0.18
+      }
+    }
+  },
+  {
+    "id": "jijiang",
+    "name": "戟将",
+    "category": "combat",
+    "summary": "戟兵战法伤害+18%。",
+    "hooks": {
+      "branch_bonus": {
+        "halberd": 0.18
+      }
+    }
+  },
+  {
+    "id": "gongjiang",
+    "name": "弓将",
+    "category": "combat",
+    "summary": "弩兵战法伤害+18%。",
+    "hooks": {
+      "branch_bonus": {
+        "bow": 0.18
+      }
+    }
+  },
+  {
+    "id": "qijiang",
+    "name": "骑将",
+    "category": "combat",
+    "summary": "骑兵战法伤害+18%。",
+    "hooks": {
+      "branch_bonus": {
+        "cavalry": 0.18
+      }
+    }
+  },
+  {
+    "id": "lianji",
+    "name": "连击",
+    "category": "combat",
+    "summary": "普通攻击时有65%概率追加一次攻击。",
+    "hooks": {
+      "double_attack_chance": 0.65
+    }
+  },
+  {
+    "id": "weifeng",
+    "name": "威风",
+    "category": "combat",
+    "summary": "攻击敌军时额外大幅削减其气力(−20)。",
+    "hooks": {
+      "drain_spirit": 20
+    }
+  },
+  {
+    "id": "quzhu",
+    "name": "驱逐",
+    "category": "combat",
+    "summary": "对敌军发动普通攻击时必然暴击。",
+    "hooks": {
+      "normal_attack_crit": true
+    }
+  },
+  {
+    "id": "angyang",
+    "name": "昂扬",
+    "category": "combat",
+    "summary": "击破敌军部队时己方回复20气力。",
+    "hooks": {
+      "kill_spirit": 20
+    }
+  },
+  {
+    "id": "saodang",
+    "name": "扫荡",
+    "category": "combat",
+    "summary": "攻击命中时额外削减敌军10气力。",
+    "hooks": {
+      "drain_spirit": 10
+    }
+  },
+  {
+    "id": "jichi",
+    "name": "疾驰",
+    "category": "combat",
+    "summary": "骑兵战法成功时高概率令敌军眩晕。",
+    "hooks": {
+      "cavalry_stun": true
+    }
+  },
+  {
+    "id": "mengzhe",
+    "name": "猛者",
+    "category": "combat",
+    "summary": "位移战法撞击时有更高概率令敌将负伤。",
+    "hooks": {
+      "injure_bonus": 0.25
+    }
+  },
+  {
+    "id": "gongcheng",
+    "name": "攻城",
+    "category": "combat",
+    "summary": "对都市、关隘、港口及野外设施伤害+35%。",
+    "hooks": {
+      "siege_bonus": 0.35
+    }
+  },
+  {
+    "id": "shecheng",
+    "name": "射程",
+    "category": "combat",
+    "summary": "兵器井阑与投石射程+1。",
+    "hooks": {
+      "siege_range_bonus": 1
+    }
+  },
+  {
+    "id": "jingmiao",
+    "name": "精妙",
+    "category": "combat",
+    "summary": "击破敌队时获得的技巧P翻倍。",
+    "hooks": {
+      "tp_mult": 2.0
+    }
+  },
+  {
+    "id": "tengjia",
+    "name": "藤甲",
+    "category": "defense",
+    "summary": "所受非火系兵刃伤害减半，但火伤翻倍。",
+    "hooks": {
+      "phys_dmg_mult": 0.5,
+      "fire_dmg_mult": 2.0
+    }
+  },
+  {
+    "id": "jingang",
+    "name": "金刚",
+    "category": "defense",
+    "summary": "受到较弱兵刃攻击时伤害大幅降低28%。",
+    "hooks": {
+      "dmg_taken_mult": 0.72
+    }
+  },
+  {
+    "id": "tiebi",
+    "name": "铁壁",
+    "category": "defense",
+    "summary": "免疫齐攻额外增伤，受到包围打击减伤20%。",
+    "hooks": {
+      "immune_flank": true,
+      "dmg_taken_mult": 0.8
+    }
+  },
+  {
+    "id": "buqu",
+    "name": "不屈",
+    "category": "defense",
+    "summary": "兵力低于3000时受击有55%概率大幅免伤。",
+    "hooks": {
+      "low_troops_guard": true
+    }
+  },
+  {
+    "id": "tapo",
+    "name": "踏破",
+    "category": "defense",
+    "summary": "行军与战斗免疫落石、火地形微损及地形伤害。",
+    "hooks": {
+      "immune_trap": true
+    }
+  },
+  {
+    "id": "shensuan",
+    "name": "神算",
+    "category": "strategy",
+    "summary": "对智力低于己方者计略必中且暴击，免疫敌方计略。",
+    "hooks": {
+      "strat_sure_if_int_higher": true,
+      "immune_strat": true
+    }
+  },
+  {
+    "id": "xushi",
+    "name": "虚实",
+    "category": "strategy",
+    "summary": "对智力低于己方者计略必然成功。",
+    "hooks": {
+      "strat_sure_if_int_higher": true
+    }
+  },
+  {
+    "id": "shenmou",
+    "name": "深谋",
+    "category": "strategy",
+    "summary": "计略成功时必然触发暴击，效果增强。",
+    "hooks": {
+      "strat_crit": true
+    }
+  },
+  {
+    "id": "miaoji",
+    "name": "妙计",
+    "category": "strategy",
+    "summary": "对智力低于己方者计略暴击率大幅提升。",
+    "hooks": {
+      "strat_crit_bonus": 0.35
+    }
+  },
+  {
+    "id": "miji",
+    "name": "秘计",
+    "category": "strategy",
+    "summary": "对智力高于己方者计略成功率提高。",
+    "hooks": {
+      "strat_vs_high_int": 0.25
+    }
+  },
+  {
+    "id": "kanpo",
+    "name": "看破",
+    "category": "strategy",
+    "summary": "必然识破智力低于己方者施放的计略。",
+    "hooks": {
+      "counter_if_int_higher": true
+    }
+  },
+  {
+    "id": "dongcha",
+    "name": "洞察",
+    "category": "strategy",
+    "summary": "必然免疫敌方部队一切计略。",
+    "hooks": {
+      "immune_strat": true
+    }
+  },
+  {
+    "id": "huoshen",
+    "name": "火神",
+    "category": "strategy",
+    "summary": "对智力低于己方者火计必中且威力+50%，免疫火焰。",
+    "hooks": {
+      "fire_dmg_bonus": 0.5,
+      "immune_fire": true,
+      "fire_sure": true
+    }
+  },
+  {
+    "id": "huogong",
+    "name": "火攻",
+    "category": "strategy",
+    "summary": "火计威力+25%，成功率+20%。",
+    "hooks": {
+      "fire_dmg_bonus": 0.25,
+      "fire_rate_bonus": 0.2
+    }
+  },
+  {
+    "id": "guimen",
+    "name": "鬼门",
+    "category": "strategy",
+    "summary": "可使用高威力妖术与落雷计略。",
+    "hooks": {
+      "unlock_sorcery": true
+    }
+  },
+  {
+    "id": "baichu",
+    "name": "百出",
+    "category": "strategy",
+    "summary": "施展计略所需气力降至仅1点。",
+    "hooks": {
+      "strat_spirit_cost": 1
+    }
+  },
+  {
+    "id": "lianhuan",
+    "name": "连环",
+    "category": "strategy",
+    "summary": "计略命中时自动波及目标相邻1支敌军。",
+    "hooks": {
+      "strat_chain": true
+    }
+  },
+  {
+    "id": "fanji",
+    "name": "反计",
+    "category": "strategy",
+    "summary": "识破敌方计略时自动反弹给施法者。",
+    "hooks": {
+      "reflect_strat": true
+    }
+  },
+  {
+    "id": "qingguo",
+    "name": "倾国",
+    "category": "strategy",
+    "summary": "对男性主将部队计略成功率翻倍(+30%)。",
+    "hooks": {
+      "strat_rate_bonus": 0.3
+    }
+  },
+  {
+    "id": "guilv",
+    "name": "规律",
+    "category": "strategy",
+    "summary": "免疫伪报计略。",
+    "hooks": {
+      "immune_misinfo": true
+    }
+  },
+  {
+    "id": "chenzhuo",
+    "name": "沉着",
+    "category": "strategy",
+    "summary": "免疫扰乱计略。",
+    "hooks": {
+      "immune_stun": true
+    }
+  },
+  {
+    "id": "mingjing",
+    "name": "明镜",
+    "category": "strategy",
+    "summary": "同时免疫伪报与扰乱计略。",
+    "hooks": {
+      "immune_stun": true,
+      "immune_misinfo": true
+    }
+  },
+  {
+    "id": "fuzuo",
+    "name": "辅佐",
+    "category": "support",
+    "summary": "相邻己方部队发动攻击时高概率自动支援。",
+    "hooks": {
+      "assist_chance": 0.85
+    }
+  },
+  {
+    "id": "huwei",
+    "name": "护卫",
+    "category": "support",
+    "summary": "同队武将战斗与单挑中不会负伤或战死。",
+    "hooks": {
+      "prevent_injury": true
+    }
+  },
+  {
+    "id": "zouyue",
+    "name": "奏乐",
+    "category": "support",
+    "summary": "每旬自动为所属部队回复8点气力。",
+    "hooks": {
+      "spirit_regen": 8
+    }
+  },
+  {
+    "id": "shixiang",
+    "name": "诗想",
+    "category": "support",
+    "summary": "在军乐台附近每旬额外双倍回复气力。",
+    "hooks": {
+      "drum_bonus": 15
+    }
+  },
+  {
+    "id": "bufu",
+    "name": "捕缚",
+    "category": "support",
+    "summary": "击破无名马护卫的敌方部队时必然俘虏敌将。",
+    "hooks": {
+      "capture_chance": 1.0
+    }
+  },
+  {
+    "id": "gongxin",
+    "name": "攻心",
+    "category": "support",
+    "summary": "攻击敌军造成损失的18%转化为己方兵力。",
+    "hooks": {
+      "lifesteal_ratio": 0.18
+    }
+  },
+  {
+    "id": "nengli",
+    "name": "能吏",
+    "category": "domestic",
+    "summary": "在都市锻冶枪/戟/弩兵装时产量+35%。",
+    "hooks": {
+      "weapon_yield_bonus": 0.35
+    }
+  },
+  {
+    "id": "fanzhi",
+    "name": "繁殖",
+    "category": "domestic",
+    "summary": "在都市训练生产军马时产量+35%。",
+    "hooks": {
+      "horse_yield_bonus": 0.35
+    }
+  },
+  {
+    "id": "faming",
+    "name": "发明",
+    "category": "domestic",
+    "summary": "在工房制造冲车/井阑/投石/木兽耗时减半。",
+    "hooks": {
+      "siege_speed_bonus": 0.5
+    }
+  },
+  {
+    "id": "zaochuan",
+    "name": "造船",
+    "category": "domestic",
+    "summary": "在造船厂打造楼船/斗舰耗时减半。",
+    "hooks": {
+      "ship_speed_bonus": 0.5
+    }
+  },
+  {
+    "id": "fuhao",
+    "name": "富豪",
+    "category": "domestic",
+    "summary": "所在都市每月金钱收入+45%。",
+    "hooks": {
+      "gold_bonus": 0.45
+    }
+  },
+  {
+    "id": "midao",
+    "name": "米道",
+    "category": "domestic",
+    "summary": "所在都市每季粮草收入+45%。",
+    "hooks": {
+      "food_bonus": 0.45
+    }
+  },
+  {
+    "id": "zhengshou",
+    "name": "征收",
+    "category": "domestic",
+    "summary": "所在都市每旬额外征得少量税金。",
+    "hooks": {
+      "tax_every_xun": true
+    }
+  },
+  {
+    "id": "mingsheng",
+    "name": "名声",
+    "category": "domestic",
+    "summary": "担任征兵时征兵数量+35%。",
+    "hooks": {
+      "recruit_bonus": 0.35
+    }
+  },
+  {
+    "id": "yanli",
+    "name": "眼力",
+    "category": "domestic",
+    "summary": "在城池搜索时更容易发现在野人才与名宝。",
+    "hooks": {
+      "search_bonus": 0.35
+    }
+  },
+  {
+    "id": "renzheng",
+    "name": "仁政",
+    "category": "domestic",
+    "summary": "所在都市武将每旬忠诚额外+2。",
+    "hooks": {
+      "loyalty_regen": 2
+    }
+  },
+  {
+    "id": "qiyuan",
+    "name": "祈愿",
+    "category": "domestic",
+    "summary": "所在都市每季概率触发丰年瑞兆额外得粮。",
+    "hooks": {
+      "harvest_bonus": 0.25
+    }
+  }
+]

@@ -1,0 +1,164 @@
+[
+  {
+    "id": "han",
+    "name": "大汉朝廷",
+    "epithet": "奉天承运",
+    "color": "#caa75b",
+    "leader": "汉灵帝",
+    "affinity_value": 75,
+    "temperament": "cautious"
+  },
+  {
+    "id": "yellow-turban",
+    "name": "黄巾军",
+    "epithet": "苍天已死",
+    "color": "#d1bd48",
+    "leader": "张角",
+    "affinity_value": 50,
+    "temperament": "unyielding"
+  },
+  {
+    "id": "dong-zhuo",
+    "name": "西凉军",
+    "epithet": "挟天子令诸侯",
+    "color": "#9a593d",
+    "leader": "董卓",
+    "affinity_value": 10,
+    "temperament": "ambitious"
+  },
+  {
+    "id": "yuan-shao",
+    "name": "河北袁氏",
+    "epithet": "四世三公",
+    "color": "#d7d0bd",
+    "leader": "袁绍",
+    "affinity_value": 101,
+    "temperament": "ambitious"
+  },
+  {
+    "id": "yuan-shu",
+    "name": "淮南袁氏",
+    "epithet": "仲家称帝",
+    "color": "#bb9a58",
+    "leader": "袁术",
+    "affinity_value": 115,
+    "temperament": "ambitious"
+  },
+  {
+    "id": "cao-wei",
+    "name": "曹魏",
+    "epithet": "治世之能臣",
+    "color": "#4f86a8",
+    "leader": "曹操",
+    "affinity_value": 25,
+    "temperament": "cautious"
+  },
+  {
+    "id": "shu-han",
+    "name": "蜀汉",
+    "epithet": "兴复汉室",
+    "color": "#5f9658",
+    "leader": "刘备",
+    "affinity_value": 75,
+    "temperament": "diplomatic"
+  },
+  {
+    "id": "sun-wu",
+    "name": "东吴",
+    "epithet": "江东基业",
+    "color": "#3d9489",
+    "leader": "孙权",
+    "affinity_value": 125,
+    "temperament": "diplomatic"
+  },
+  {
+    "id": "liu-biao",
+    "name": "荆州刘表",
+    "epithet": "坐镇荆襄",
+    "color": "#6b83ae",
+    "leader": "刘表",
+    "affinity_value": 85,
+    "temperament": "cautious"
+  },
+  {
+    "id": "liu-zhang",
+    "name": "益州刘璋",
+    "epithet": "天府之国",
+    "color": "#9b7cab",
+    "leader": "刘璋",
+    "affinity_value": 90,
+    "temperament": "cautious"
+  },
+  {
+    "id": "ma-teng",
+    "name": "西凉马氏",
+    "epithet": "铁骑纵横",
+    "color": "#c17b54",
+    "leader": "马腾",
+    "affinity_value": 64,
+    "temperament": "unyielding"
+  },
+  {
+    "id": "zhang-lu",
+    "name": "汉中张鲁",
+    "epithet": "五斗米道",
+    "color": "#927c59",
+    "leader": "张鲁",
+    "affinity_value": 96,
+    "temperament": "diplomatic"
+  },
+  {
+    "id": "gongsun",
+    "name": "幽州公孙",
+    "epithet": "白马义从",
+    "color": "#d6d6cb",
+    "leader": "公孙瓒",
+    "affinity_value": 58,
+    "temperament": "unyielding"
+  },
+  {
+    "id": "nanman",
+    "name": "南中部族",
+    "epithet": "山川为屏",
+    "color": "#a47a44",
+    "leader": "孟获",
+    "affinity_value": 140,
+    "temperament": "unyielding"
+  },
+  {
+    "id": "lu-bu",
+    "name": "吕布军",
+    "epithet": "飞将无双",
+    "color": "#b2423d",
+    "leader": "吕布",
+    "affinity_value": 145,
+    "temperament": "unyielding"
+  },
+  {
+    "id": "liu-yao",
+    "name": "扬州刘繇",
+    "epithet": "江表牧守",
+    "color": "#7b9aa6",
+    "leader": "刘繇",
+    "affinity_value": 82,
+    "temperament": "cautious"
+  },
+  {
+    "id": "yan-baihu",
+    "name": "吴越严氏",
+    "epithet": "东吴德王",
+    "color": "#8b6d5c",
+    "leader": "严白虎",
+    "affinity_value": 135,
+    "temperament": "cautious"
+  },
+  {
+    "id": "han-xuan",
+    "name": "长沙韩氏",
+    "epithet": "荆南四郡",
+    "color": "#8e8858",
+    "leader": "韩玄",
+    "affinity_value": 36,
+    "temperament": "cautious"
+  }
+]

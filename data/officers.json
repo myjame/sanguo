@@ -1,0 +1,7441 @@
+[
+  {
+    "id": "off-001",
+    "name": "曹操",
+    "courtesy_name": "孟德",
+    "born": 155,
+    "appear_year": 180,
+    "died": 220,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 96,
+      "might": 72,
+      "intellect": 91,
+      "politics": 94,
+      "charisma": 96
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "A",
+      "bow": "A",
+      "cavalry": "A",
+      "siege": "A",
+      "navy": "S"
+    },
+    "skill_id": "xushi",
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "00351638",
+    "liked_ids": [
+      "off-008",
+      "off-006",
+      "off-011",
+      "off-010"
+    ],
+    "disliked_ids": [
+      "off-031"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-002",
+    "name": "夏侯惇",
+    "courtesy_name": "元让",
+    "born": 188,
+    "appear_year": 204,
+    "died": 251,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 89,
+      "might": 90,
+      "intellect": 58,
+      "politics": 70,
+      "charisma": 81
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "A",
+      "bow": "S",
+      "cavalry": "A",
+      "siege": "A",
+      "navy": "B"
+    },
+    "skill_id": "jingang",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "177b35db",
+    "liked_ids": [
+      "off-001",
+      "off-003"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-003",
+    "name": "夏侯渊",
+    "courtesy_name": "妙才",
+    "born": 163,
+    "appear_year": 180,
+    "died": 266,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 87,
+      "might": 91,
+      "intellect": 55,
+      "politics": 62,
+      "charisma": 74
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "A",
+      "bow": "S",
+      "cavalry": "S",
+      "siege": "S",
+      "navy": "C"
+    },
+    "skill_id": "qiangxing",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "177b431e",
+    "liked_ids": [
+      "off-001",
+      "off-002"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-004",
+    "name": "曹仁",
+    "courtesy_name": "子孝",
+    "born": 197,
+    "appear_year": 213,
+    "died": 267,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 89,
+      "might": 86,
+      "intellect": 62,
+      "politics": 56,
+      "charisma": 73
+    },
+    "aptitudes": {
+      "spear": "S",
+      "halberd": "A",
+      "bow": "A",
+      "cavalry": "B",
+      "siege": "A",
+      "navy": "B"
+    },
+    "skill_id": "tiebi",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "0035002c",
+    "liked_ids": [
+      "off-001"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-005",
+    "name": "曹洪",
+    "courtesy_name": "子廉",
+    "born": 182,
+    "appear_year": 198,
+    "died": 237,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 80,
+      "might": 81,
+      "intellect": 50,
+      "politics": 48,
+      "charisma": 60
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "A",
+      "navy": "C"
+    },
+    "skill_id": "buqu",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00351e95",
+    "liked_ids": [
+      "off-001"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-006",
+    "name": "荀彧",
+    "courtesy_name": "文若",
+    "born": 148,
+    "appear_year": 180,
+    "died": 263,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 52,
+      "might": 14,
+      "intellect": 95,
+      "politics": 99,
+      "charisma": 93
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "yanli",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00438927",
+    "liked_ids": [
+      "off-001",
+      "off-007",
+      "off-008"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-007",
+    "name": "荀攸",
+    "courtesy_name": "公达",
+    "born": 197,
+    "appear_year": 213,
+    "died": 237,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 73,
+      "might": 26,
+      "intellect": 94,
+      "politics": 88,
+      "charisma": 75
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "baichu",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00438ef8",
+    "liked_ids": [
+      "off-006",
+      "off-001"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-008",
+    "name": "郭嘉",
+    "courtesy_name": "奉孝",
+    "born": 201,
+    "appear_year": 217,
+    "died": 266,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 70,
+      "might": 15,
+      "intellect": 98,
+      "politics": 84,
+      "charisma": 83
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "shenmou",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "004a7f50",
+    "liked_ids": [
+      "off-001",
+      "off-006"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-009",
+    "name": "程昱",
+    "courtesy_name": "仲德",
+    "born": 199,
+    "appear_year": 215,
+    "died": 249,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 76,
+      "might": 49,
+      "intellect": 90,
+      "politics": 79,
+      "charisma": 54
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "B"
+    },
+    "skill_id": "fanji",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "003ed9d2",
+    "liked_ids": [
+      "off-001"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-010",
+    "name": "许褚",
+    "courtesy_name": "仲康",
+    "born": 171,
+    "appear_year": 187,
+    "died": 226,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 65,
+      "might": 96,
+      "intellect": 36,
+      "politics": 20,
+      "charisma": 55
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "S",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "huwei",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00480842",
+    "liked_ids": [
+      "off-001",
+      "off-011"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-011",
+    "name": "典韦",
+    "courtesy_name": "",
+    "born": 187,
+    "appear_year": 203,
+    "died": 237,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 70,
+      "might": 95,
+      "intellect": 35,
+      "politics": 29,
+      "charisma": 58
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "S",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "huwei",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "002a484e",
+    "liked_ids": [
+      "off-001",
+      "off-010"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-012",
+    "name": "张辽",
+    "courtesy_name": "文远",
+    "born": 169,
+    "appear_year": 185,
+    "died": 222,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 93,
+      "might": 92,
+      "intellect": 78,
+      "politics": 58,
+      "charisma": 78
+    },
+    "aptitudes": {
+      "spear": "S",
+      "halberd": "A",
+      "bow": "B",
+      "cavalry": "S",
+      "siege": "A",
+      "navy": "C"
+    },
+    "skill_id": "weifeng",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00313d1d",
+    "liked_ids": [
+      "off-001",
+      "off-026"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-013",
+    "name": "徐晃",
+    "courtesy_name": "公明",
+    "born": 168,
+    "appear_year": 184,
+    "died": 228,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 88,
+      "might": 90,
+      "intellect": 74,
+      "politics": 48,
+      "charisma": 71
+    },
+    "aptitudes": {
+      "spear": "S",
+      "halberd": "A",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "jichi",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00314cf3",
+    "liked_ids": [
+      "off-026",
+      "off-001"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-014",
+    "name": "乐进",
+    "courtesy_name": "文谦",
+    "born": 160,
+    "appear_year": 180,
+    "died": 245,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 82,
+      "might": 84,
+      "intellect": 54,
+      "politics": 44,
+      "charisma": 65
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "A",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "gongcheng",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "0028a2cb",
+    "liked_ids": [
+      "off-001"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-015",
+    "name": "李典",
+    "courtesy_name": "曼成",
+    "born": 147,
+    "appear_year": 180,
+    "died": 262,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 77,
+      "might": 79,
+      "intellect": 77,
+      "politics": 68,
+      "charisma": 69
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "A",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "B"
+    },
+    "skill_id": "shenmou",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00352e62",
+    "liked_ids": [
+      "off-001"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-016",
+    "name": "曹丕",
+    "courtesy_name": "子桓",
+    "born": 187,
+    "appear_year": 203,
+    "died": 226,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 70,
+      "might": 71,
+      "intellect": 83,
+      "politics": 86,
+      "charisma": 82
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "A",
+      "cavalry": "B",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "saodang",
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "0034ff80",
+    "liked_ids": [
+      "off-022"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-017",
+    "name": "曹彰",
+    "courtesy_name": "子文",
+    "born": 189,
+    "appear_year": 205,
+    "died": 223,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 78,
+      "might": 90,
+      "intellect": 44,
+      "politics": 34,
+      "charisma": 65
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "C",
+      "cavalry": "S",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qijiang",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "003510db",
+    "liked_ids": [
+      "off-001"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-018",
+    "name": "曹植",
+    "courtesy_name": "",
+    "born": 149,
+    "appear_year": 180,
+    "died": 234,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 78,
+      "might": 89,
+      "intellect": 55,
+      "politics": 44,
+      "charisma": 67
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": null,
+    "personality": "calm",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "00351a78",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-019",
+    "name": "满宠",
+    "courtesy_name": "伯宁",
+    "born": 196,
+    "appear_year": 212,
+    "died": 261,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 74,
+      "might": 52,
+      "intellect": 81,
+      "politics": 85,
+      "charisma": 71
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "tiebi",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "003918c3",
+    "liked_ids": [
+      "off-001"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-020",
+    "name": "于禁",
+    "courtesy_name": "文则",
+    "born": 160,
+    "appear_year": 180,
+    "died": 265,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 84,
+      "might": 78,
+      "intellect": 71,
+      "politics": 57,
+      "charisma": 63
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "A",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "A",
+      "navy": "B"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "0028ac2b",
+    "liked_ids": [
+      "off-001"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-021",
+    "name": "钟繇",
+    "courtesy_name": "",
+    "born": 149,
+    "appear_year": 180,
+    "died": 249,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 76,
+      "might": 82,
+      "intellect": 56,
+      "politics": 47,
+      "charisma": 63
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": null,
+    "personality": "timid",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "004c8ba4",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-022",
+    "name": "司马懿",
+    "courtesy_name": "仲达",
+    "born": 179,
+    "appear_year": 195,
+    "died": 251,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 98,
+      "might": 63,
+      "intellect": 96,
+      "politics": 93,
+      "charisma": 87
+    },
+    "aptitudes": {
+      "spear": "S",
+      "halberd": "S",
+      "bow": "B",
+      "cavalry": "A",
+      "siege": "A",
+      "navy": "S"
+    },
+    "skill_id": "shenmou",
+    "personality": "calm",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "164c42fb",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-023",
+    "name": "邓艾",
+    "courtesy_name": "士载",
+    "born": 197,
+    "appear_year": 213,
+    "died": 264,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 94,
+      "might": 87,
+      "intellect": 89,
+      "politics": 81,
+      "charisma": 61
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "S",
+      "bow": "S",
+      "cavalry": "A",
+      "siege": "A",
+      "navy": "B"
+    },
+    "skill_id": "dunzhou",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "004a7db7",
+    "liked_ids": [
+      "off-022"
+    ],
+    "disliked_ids": [
+      "off-035"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-024",
+    "name": "曹真",
+    "courtesy_name": "",
+    "born": 151,
+    "appear_year": 180,
+    "died": 251,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 68,
+      "might": 74,
+      "intellect": 73,
+      "politics": 69,
+      "charisma": 78
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "renzheng",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "0035288a",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-025",
+    "name": "刘备",
+    "courtesy_name": "玄德",
+    "born": 161,
+    "appear_year": 180,
+    "died": 223,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 76,
+      "might": 73,
+      "intellect": 74,
+      "politics": 78,
+      "charisma": 99
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "A",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "dunzhou",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "taoyuan",
+    "portrait_seed": "002a5b4f",
+    "liked_ids": [
+      "off-026",
+      "off-027",
+      "off-028",
+      "off-029"
+    ],
+    "disliked_ids": [
+      "off-001",
+      "off-094"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-026",
+    "name": "关羽",
+    "courtesy_name": "云长",
+    "born": 160,
+    "appear_year": 180,
+    "died": 220,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 95,
+      "might": 97,
+      "intellect": 75,
+      "politics": 62,
+      "charisma": 93
+    },
+    "aptitudes": {
+      "spear": "S",
+      "halberd": "S",
+      "bow": "A",
+      "cavalry": "S",
+      "siege": "B",
+      "navy": "B"
+    },
+    "skill_id": "qiangshen",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "taoyuan",
+    "portrait_seed": "002a2d96",
+    "liked_ids": [
+      "off-025",
+      "off-027",
+      "off-012",
+      "off-013"
+    ],
+    "disliked_ids": [
+      "off-108"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-027",
+    "name": "张飞",
+    "courtesy_name": "益德",
+    "born": 167,
+    "appear_year": 183,
+    "died": 221,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 85,
+      "might": 98,
+      "intellect": 30,
+      "politics": 22,
+      "charisma": 43
+    },
+    "aptitudes": {
+      "spear": "S",
+      "halberd": "A",
+      "bow": "C",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "doushen",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "taoyuan",
+    "portrait_seed": "0031463e",
+    "liked_ids": [
+      "off-025",
+      "off-026"
+    ],
+    "disliked_ids": [
+      "off-094"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-028",
+    "name": "诸葛亮",
+    "courtesy_name": "孔明",
+    "born": 181,
+    "appear_year": 197,
+    "died": 234,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 92,
+      "might": 38,
+      "intellect": 100,
+      "politics": 95,
+      "charisma": 92
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "S",
+      "cavalry": "B",
+      "siege": "S",
+      "navy": "A"
+    },
+    "skill_id": "shensuan",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "24eadcf7",
+    "liked_ids": [
+      "off-025",
+      "off-029",
+      "off-045",
+      "off-035"
+    ],
+    "disliked_ids": [
+      "off-022"
+    ],
+    "spouse_id": "off-045"
+  },
+  {
+    "id": "off-029",
+    "name": "赵云",
+    "courtesy_name": "子龙",
+    "born": 168,
+    "appear_year": 184,
+    "died": 229,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 91,
+      "might": 96,
+      "intellect": 76,
+      "politics": 65,
+      "charisma": 81
+    },
+    "aptitudes": {
+      "spear": "S",
+      "halberd": "A",
+      "bow": "A",
+      "cavalry": "S",
+      "siege": "B",
+      "navy": "B"
+    },
+    "skill_id": "dongcha",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "0048b170",
+    "liked_ids": [
+      "off-025",
+      "off-028",
+      "off-030"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-030",
+    "name": "黄忠",
+    "courtesy_name": "汉升",
+    "born": 145,
+    "appear_year": 180,
+    "died": 220,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 86,
+      "might": 93,
+      "intellect": 60,
+      "politics": 52,
+      "charisma": 74
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "A",
+      "bow": "S",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "gongshen",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00519e2c",
+    "liked_ids": [
+      "off-025",
+      "off-029"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-031",
+    "name": "马超",
+    "courtesy_name": "孟起",
+    "born": 166,
+    "appear_year": 182,
+    "died": 241,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 88,
+      "might": 97,
+      "intellect": 44,
+      "politics": 26,
+      "charisma": 82
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "A",
+      "bow": "B",
+      "cavalry": "S",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qishen",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "004f92c9",
+    "liked_ids": [
+      "off-025",
+      "off-040"
+    ],
+    "disliked_ids": [
+      "off-001"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-032",
+    "name": "魏延",
+    "courtesy_name": "文长",
+    "born": 164,
+    "appear_year": 180,
+    "died": 254,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 86,
+      "might": 92,
+      "intellect": 69,
+      "politics": 46,
+      "charisma": 48
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "S",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "reckless",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "004fd863",
+    "liked_ids": [
+      "off-025"
+    ],
+    "disliked_ids": [
+      "off-028"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-033",
+    "name": "庞统",
+    "courtesy_name": "士元",
+    "born": 146,
+    "appear_year": 180,
+    "died": 231,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 78,
+      "might": 34,
+      "intellect": 97,
+      "politics": 85,
+      "charisma": 69
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "S",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "B"
+    },
+    "skill_id": "lianhuan",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "0030e9b9",
+    "liked_ids": [
+      "off-028",
+      "off-025"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-034",
+    "name": "法正",
+    "courtesy_name": "孝直",
+    "born": 147,
+    "appear_year": 180,
+    "died": 267,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 82,
+      "might": 47,
+      "intellect": 94,
+      "politics": 78,
+      "charisma": 63
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "A",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "miaoji",
+    "personality": "bold",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "00381c62",
+    "liked_ids": [
+      "off-025"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-035",
+    "name": "姜维",
+    "courtesy_name": "伯约",
+    "born": 202,
+    "appear_year": 218,
+    "died": 264,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 90,
+      "might": 89,
+      "intellect": 90,
+      "politics": 67,
+      "charisma": 80
+    },
+    "aptitudes": {
+      "spear": "S",
+      "halberd": "A",
+      "bow": "A",
+      "cavalry": "S",
+      "siege": "A",
+      "navy": "C"
+    },
+    "skill_id": "fanji",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "002e7a88",
+    "liked_ids": [
+      "off-028"
+    ],
+    "disliked_ids": [
+      "off-023"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-036",
+    "name": "关平",
+    "courtesy_name": "",
+    "born": 185,
+    "appear_year": 201,
+    "died": 265,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 81,
+      "might": 83,
+      "intellect": 54,
+      "politics": 47,
+      "charisma": 66
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "qijiang",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "002a0c4c",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-037",
+    "name": "张苞",
+    "courtesy_name": "",
+    "born": 199,
+    "appear_year": 215,
+    "died": 229,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 79,
+      "might": 87,
+      "intellect": 39,
+      "politics": 32,
+      "charisma": 64
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "A",
+      "bow": "C",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "mengzhe",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "0031303e",
+    "liked_ids": [
+      "off-042",
+      "off-027"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-038",
+    "name": "廖化",
+    "courtesy_name": "元俭",
+    "born": 173,
+    "appear_year": 189,
+    "died": 243,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 72,
+      "might": 75,
+      "intellect": 58,
+      "politics": 44,
+      "charisma": 62
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "C",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "buqu",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "0030da98",
+    "liked_ids": [
+      "off-026"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-039",
+    "name": "王平",
+    "courtesy_name": "子均",
+    "born": 193,
+    "appear_year": 209,
+    "died": 248,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 82,
+      "might": 77,
+      "intellect": 74,
+      "politics": 52,
+      "charisma": 67
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "A",
+      "bow": "A",
+      "cavalry": "B",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "003b7e94",
+    "liked_ids": [
+      "off-028"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-040",
+    "name": "马岱",
+    "courtesy_name": "",
+    "born": 146,
+    "appear_year": 180,
+    "died": 256,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 78,
+      "might": 83,
+      "intellect": 56,
+      "politics": 51,
+      "charisma": 69
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "S",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "004f61f5",
+    "liked_ids": [
+      "off-031"
+    ],
+    "disliked_ids": [
+      "off-032"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-041",
+    "name": "刘禅",
+    "courtesy_name": "",
+    "born": 207,
+    "appear_year": 223,
+    "died": 271,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 66,
+      "might": 82,
+      "intellect": 50,
+      "politics": 39,
+      "charisma": 55
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "timid",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "002a7bcd",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-042",
+    "name": "关兴",
+    "courtesy_name": "安国",
+    "born": 158,
+    "appear_year": 180,
+    "died": 248,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 81,
+      "might": 86,
+      "intellect": 61,
+      "politics": 49,
+      "charisma": 73
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "C",
+      "cavalry": "A",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "angyang",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "0029ff4d",
+    "liked_ids": [
+      "off-037",
+      "off-026"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-043",
+    "name": "张星彩",
+    "courtesy_name": "",
+    "born": 195,
+    "appear_year": 211,
+    "died": 238,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 56,
+      "might": 33,
+      "intellect": 83,
+      "politics": 78,
+      "charisma": 65
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "bold",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "191d5966",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-044",
+    "name": "严颜",
+    "courtesy_name": "",
+    "born": 188,
+    "appear_year": 204,
+    "died": 238,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 80,
+      "might": 83,
+      "intellect": 62,
+      "politics": 54,
+      "charisma": 70
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "A",
+      "bow": "S",
+      "cavalry": "B",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "gongjiang",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "0028958b",
+    "liked_ids": [
+      "off-027"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-045",
+    "name": "黄月英",
+    "courtesy_name": "",
+    "born": 186,
+    "appear_year": 202,
+    "died": 215,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 65,
+      "might": 31,
+      "intellect": 88,
+      "politics": 86,
+      "charisma": 76
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "S",
+      "navy": "C"
+    },
+    "skill_id": "faming",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "29c81ced",
+    "liked_ids": [
+      "off-028"
+    ],
+    "disliked_ids": [],
+    "spouse_id": "off-028"
+  },
+  {
+    "id": "off-046",
+    "name": "赵广",
+    "courtesy_name": "",
+    "born": 159,
+    "appear_year": 180,
+    "died": 259,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 55,
+      "might": 36,
+      "intellect": 84,
+      "politics": 76,
+      "charisma": 66
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "0048c15e",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-047",
+    "name": "简雍",
+    "courtesy_name": "",
+    "born": 186,
+    "appear_year": 202,
+    "died": 256,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 81,
+      "might": 83,
+      "intellect": 63,
+      "politics": 52,
+      "charisma": 73
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": "tuijin",
+    "personality": "bold",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "003fc94d",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-048",
+    "name": "孙坚",
+    "courtesy_name": "文台",
+    "born": 155,
+    "appear_year": 180,
+    "died": 191,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 92,
+      "might": 90,
+      "intellect": 72,
+      "politics": 68,
+      "charisma": 88
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "S",
+      "bow": "B",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "S"
+    },
+    "skill_id": "quzhu",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "002f15e5",
+    "liked_ids": [
+      "off-049",
+      "off-050",
+      "off-057"
+    ],
+    "disliked_ids": [
+      "off-093",
+      "off-105"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-049",
+    "name": "孙策",
+    "courtesy_name": "伯符",
+    "born": 175,
+    "appear_year": 191,
+    "died": 200,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 92,
+      "might": 92,
+      "intellect": 69,
+      "politics": 70,
+      "charisma": 91
+    },
+    "aptitudes": {
+      "spear": "S",
+      "halberd": "A",
+      "bow": "B",
+      "cavalry": "S",
+      "siege": "B",
+      "navy": "S"
+    },
+    "skill_id": "yongjiang",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "002f39e1",
+    "liked_ids": [
+      "off-051",
+      "off-069",
+      "off-050"
+    ],
+    "disliked_ids": [
+      "off-109"
+    ],
+    "spouse_id": "off-069"
+  },
+  {
+    "id": "off-050",
+    "name": "孙权",
+    "courtesy_name": "仲谋",
+    "born": 182,
+    "appear_year": 198,
+    "died": 252,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 78,
+      "might": 67,
+      "intellect": 80,
+      "politics": 89,
+      "charisma": 95
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "A",
+      "cavalry": "B",
+      "siege": "B",
+      "navy": "S"
+    },
+    "skill_id": "mingsheng",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "002f25ce",
+    "liked_ids": [
+      "off-051",
+      "off-052",
+      "off-054"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-051",
+    "name": "周瑜",
+    "courtesy_name": "公瑾",
+    "born": 175,
+    "appear_year": 191,
+    "died": 210,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 97,
+      "might": 71,
+      "intellect": 96,
+      "politics": 86,
+      "charisma": 93
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "A",
+      "bow": "S",
+      "cavalry": "B",
+      "siege": "S",
+      "navy": "S"
+    },
+    "skill_id": "huoshen",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "002ba594",
+    "liked_ids": [
+      "off-049",
+      "off-070",
+      "off-052"
+    ],
+    "disliked_ids": [
+      "off-028"
+    ],
+    "spouse_id": "off-070"
+  },
+  {
+    "id": "off-052",
+    "name": "鲁肃",
+    "courtesy_name": "子敬",
+    "born": 179,
+    "appear_year": 195,
+    "died": 254,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 78,
+      "might": 56,
+      "intellect": 92,
+      "politics": 90,
+      "charisma": 88
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "S"
+    },
+    "skill_id": "fuhao",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00509686",
+    "liked_ids": [
+      "off-051",
+      "off-050",
+      "off-025"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-053",
+    "name": "吕蒙",
+    "courtesy_name": "子明",
+    "born": 178,
+    "appear_year": 194,
+    "died": 220,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 91,
+      "might": 81,
+      "intellect": 89,
+      "politics": 78,
+      "charisma": 82
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "S",
+      "bow": "A",
+      "cavalry": "B",
+      "siege": "B",
+      "navy": "S"
+    },
+    "skill_id": "gongxin",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "002b8b58",
+    "liked_ids": [
+      "off-050",
+      "off-054"
+    ],
+    "disliked_ids": [
+      "off-026"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-054",
+    "name": "陆逊",
+    "courtesy_name": "伯言",
+    "born": 183,
+    "appear_year": 199,
+    "died": 245,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 96,
+      "might": 69,
+      "intellect": 95,
+      "politics": 87,
+      "charisma": 90
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "A",
+      "bow": "S",
+      "cavalry": "B",
+      "siege": "A",
+      "navy": "S"
+    },
+    "skill_id": "shenmou",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "004d75dc",
+    "liked_ids": [
+      "off-050",
+      "off-053"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-055",
+    "name": "太史慈",
+    "courtesy_name": "子义",
+    "born": 165,
+    "appear_year": 181,
+    "died": 218,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 82,
+      "might": 93,
+      "intellect": 66,
+      "politics": 58,
+      "charisma": 79
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "A",
+      "bow": "S",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": "jijiang",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "17847698",
+    "liked_ids": [
+      "off-049"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-056",
+    "name": "甘宁",
+    "courtesy_name": "兴霸",
+    "born": 168,
+    "appear_year": 184,
+    "died": 220,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 86,
+      "might": 94,
+      "intellect": 76,
+      "politics": 18,
+      "charisma": 52
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "S",
+      "bow": "A",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "S"
+    },
+    "skill_id": "weifeng",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "003c46c9",
+    "liked_ids": [
+      "off-061",
+      "off-050"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-057",
+    "name": "黄盖",
+    "courtesy_name": "公覆",
+    "born": 145,
+    "appear_year": 180,
+    "died": 215,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 79,
+      "might": 83,
+      "intellect": 65,
+      "politics": 59,
+      "charisma": 82
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "A",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "S"
+    },
+    "skill_id": "huogong",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "0051b522",
+    "liked_ids": [
+      "off-051",
+      "off-048"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-058",
+    "name": "程普",
+    "courtesy_name": "",
+    "born": 200,
+    "appear_year": 216,
+    "died": 265,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 71,
+      "might": 81,
+      "intellect": 47,
+      "politics": 39,
+      "charisma": 57
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "calm",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "003eda0f",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-059",
+    "name": "韩当",
+    "courtesy_name": "",
+    "born": 167,
+    "appear_year": 183,
+    "died": 237,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 82,
+      "might": 77,
+      "intellect": 53,
+      "politics": 50,
+      "charisma": 63
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "saodang",
+    "personality": "timid",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "004e1b8e",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-060",
+    "name": "周泰",
+    "courtesy_name": "幼平",
+    "born": 161,
+    "appear_year": 180,
+    "died": 261,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 80,
+      "might": 91,
+      "intellect": 48,
+      "politics": 34,
+      "charisma": 62
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "S",
+      "bow": "C",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "S"
+    },
+    "skill_id": "shuishen",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "002b9e28",
+    "liked_ids": [
+      "off-050"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-061",
+    "name": "凌统",
+    "courtesy_name": "",
+    "born": 164,
+    "appear_year": 180,
+    "died": 249,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 68,
+      "might": 78,
+      "intellect": 49,
+      "politics": 41,
+      "charisma": 54
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "002a5a43",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-062",
+    "name": "诸葛瑾",
+    "courtesy_name": "",
+    "born": 152,
+    "appear_year": 180,
+    "died": 229,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 74,
+      "might": 90,
+      "intellect": 46,
+      "politics": 35,
+      "charisma": 63
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "24eb02c7",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-063",
+    "name": "张昭",
+    "courtesy_name": "",
+    "born": 174,
+    "appear_year": 190,
+    "died": 259,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 71,
+      "might": 80,
+      "intellect": 68,
+      "politics": 53,
+      "charisma": 66
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": null,
+    "personality": "timid",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "0031138d",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-064",
+    "name": "张纮",
+    "courtesy_name": "",
+    "born": 147,
+    "appear_year": 180,
+    "died": 267,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 58,
+      "might": 35,
+      "intellect": 82,
+      "politics": 77,
+      "charisma": 67
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00312c0e",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-065",
+    "name": "徐盛",
+    "courtesy_name": "",
+    "born": 156,
+    "appear_year": 180,
+    "died": 226,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 70,
+      "might": 67,
+      "intellect": 68,
+      "politics": 60,
+      "charisma": 59
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": "tuijin",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00315d8b",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-066",
+    "name": "丁奉",
+    "courtesy_name": "承渊",
+    "born": 201,
+    "appear_year": 217,
+    "died": 249,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 81,
+      "might": 82,
+      "intellect": 70,
+      "politics": 56,
+      "charisma": 66
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "A",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": "qiangxing",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "002843cc",
+    "liked_ids": [
+      "off-050"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-067",
+    "name": "陆抗",
+    "courtesy_name": "幼节",
+    "born": 226,
+    "appear_year": 242,
+    "died": 274,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 93,
+      "might": 66,
+      "intellect": 91,
+      "politics": 84,
+      "charisma": 86
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "A",
+      "bow": "S",
+      "cavalry": "B",
+      "siege": "A",
+      "navy": "S"
+    },
+    "skill_id": "shenmou",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "004d4869",
+    "liked_ids": [
+      "off-054"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-068",
+    "name": "步骘",
+    "courtesy_name": "",
+    "born": 204,
+    "appear_year": 220,
+    "died": 244,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 83,
+      "might": 74,
+      "intellect": 62,
+      "politics": 56,
+      "charisma": 69
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": null,
+    "personality": "timid",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00378f47",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-069",
+    "name": "大乔",
+    "courtesy_name": "",
+    "born": 170,
+    "appear_year": 186,
+    "died": 215,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 25,
+      "might": 19,
+      "intellect": 76,
+      "politics": 74,
+      "charisma": 92
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "B"
+    },
+    "skill_id": "qingguo",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "002ded49",
+    "liked_ids": [
+      "off-049",
+      "off-070"
+    ],
+    "disliked_ids": [],
+    "spouse_id": "off-049"
+  },
+  {
+    "id": "off-070",
+    "name": "小乔",
+    "courtesy_name": "",
+    "born": 194,
+    "appear_year": 210,
+    "died": 244,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 28,
+      "might": 17,
+      "intellect": 74,
+      "politics": 70,
+      "charisma": 93
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "B"
+    },
+    "skill_id": "qingguo",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "002f6a01",
+    "liked_ids": [
+      "off-051",
+      "off-069"
+    ],
+    "disliked_ids": [],
+    "spouse_id": "off-051"
+  },
+  {
+    "id": "off-071",
+    "name": "孙尚香",
+    "courtesy_name": "",
+    "born": 189,
+    "appear_year": 205,
+    "died": 222,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 69,
+      "might": 86,
+      "intellect": 66,
+      "politics": 62,
+      "charisma": 85
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "B",
+      "bow": "S",
+      "cavalry": "A",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "gongjiang",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "181b3c08",
+    "liked_ids": [
+      "off-050",
+      "off-025"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-072",
+    "name": "袁绍",
+    "courtesy_name": "本初",
+    "born": 154,
+    "appear_year": 180,
+    "died": 202,
+    "affinity_value": 101,
+    "default_faction": "yuan-shao",
+    "stats": {
+      "leadership": 80,
+      "might": 69,
+      "intellect": 70,
+      "politics": 74,
+      "charisma": 90
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "A",
+      "bow": "B",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "mingsheng",
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "004658d0",
+    "liked_ids": [
+      "off-073",
+      "off-074"
+    ],
+    "disliked_ids": [
+      "off-001"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-073",
+    "name": "颜良",
+    "courtesy_name": "",
+    "born": 204,
+    "appear_year": 220,
+    "died": 239,
+    "affinity_value": 101,
+    "default_faction": "yuan-shao",
+    "stats": {
+      "leadership": 83,
+      "might": 94,
+      "intellect": 42,
+      "politics": 31,
+      "charisma": 56
+    },
+    "aptitudes": {
+      "spear": "S",
+      "halberd": "A",
+      "bow": "C",
+      "cavalry": "A",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "yongjiang",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "004e9a43",
+    "liked_ids": [
+      "off-072",
+      "off-074"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-074",
+    "name": "文丑",
+    "courtesy_name": "",
+    "born": 151,
+    "appear_year": 180,
+    "died": 216,
+    "affinity_value": 101,
+    "default_faction": "yuan-shao",
+    "stats": {
+      "leadership": 82,
+      "might": 93,
+      "intellect": 38,
+      "politics": 28,
+      "charisma": 52
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "S",
+      "bow": "C",
+      "cavalry": "A",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "yongjiang",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00344226",
+    "liked_ids": [
+      "off-072",
+      "off-073"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-075",
+    "name": "田丰",
+    "courtesy_name": "元皓",
+    "born": 181,
+    "appear_year": 197,
+    "died": 256,
+    "affinity_value": 101,
+    "default_faction": "yuan-shao",
+    "stats": {
+      "leadership": 72,
+      "might": 24,
+      "intellect": 93,
+      "politics": 88,
+      "charisma": 64
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "shenmou",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "003c45c0",
+    "liked_ids": [
+      "off-072",
+      "off-076"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-076",
+    "name": "沮授",
+    "courtesy_name": "",
+    "born": 167,
+    "appear_year": 183,
+    "died": 237,
+    "affinity_value": 101,
+    "default_faction": "yuan-shao",
+    "stats": {
+      "leadership": 76,
+      "might": 36,
+      "intellect": 92,
+      "politics": 86,
+      "charisma": 69
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "A",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "baichu",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00380092",
+    "liked_ids": [
+      "off-072",
+      "off-075"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-077",
+    "name": "审配",
+    "courtesy_name": "",
+    "born": 169,
+    "appear_year": 185,
+    "died": 259,
+    "affinity_value": 101,
+    "default_faction": "yuan-shao",
+    "stats": {
+      "leadership": 76,
+      "might": 68,
+      "intellect": 69,
+      "politics": 72,
+      "charisma": 79
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": null,
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "002f74b0",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-078",
+    "name": "逢纪",
+    "courtesy_name": "",
+    "born": 149,
+    "appear_year": 180,
+    "died": 244,
+    "affinity_value": 101,
+    "default_faction": "yuan-shao",
+    "stats": {
+      "leadership": 79,
+      "might": 86,
+      "intellect": 55,
+      "politics": 45,
+      "charisma": 66
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": null,
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "004a4010",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-079",
+    "name": "高览",
+    "courtesy_name": "",
+    "born": 157,
+    "appear_year": 180,
+    "died": 217,
+    "affinity_value": 101,
+    "default_faction": "yuan-shao",
+    "stats": {
+      "leadership": 80,
+      "might": 73,
+      "intellect": 67,
+      "politics": 70,
+      "charisma": 83
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "angyang",
+    "personality": "calm",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "004fc650",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-080",
+    "name": "淳于琼",
+    "courtesy_name": "",
+    "born": 198,
+    "appear_year": 214,
+    "died": 229,
+    "affinity_value": 101,
+    "default_faction": "yuan-shao",
+    "stats": {
+      "leadership": 83,
+      "might": 72,
+      "intellect": 62,
+      "politics": 57,
+      "charisma": 68
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": "huogong",
+    "personality": "bold",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "1cf31d71",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-081",
+    "name": "郭图",
+    "courtesy_name": "",
+    "born": 146,
+    "appear_year": 180,
+    "died": 241,
+    "affinity_value": 101,
+    "default_faction": "yuan-shao",
+    "stats": {
+      "leadership": 78,
+      "might": 88,
+      "intellect": 44,
+      "politics": 36,
+      "charisma": 64
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "004a8045",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-082",
+    "name": "许攸",
+    "courtesy_name": "",
+    "born": 165,
+    "appear_year": 181,
+    "died": 260,
+    "affinity_value": 101,
+    "default_faction": "yuan-shao",
+    "stats": {
+      "leadership": 63,
+      "might": 35,
+      "intellect": 80,
+      "politics": 77,
+      "charisma": 70
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "reckless",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "0047e460",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-083",
+    "name": "朱灵",
+    "courtesy_name": "",
+    "born": 201,
+    "appear_year": 217,
+    "died": 231,
+    "affinity_value": 101,
+    "default_faction": "yuan-shao",
+    "stats": {
+      "leadership": 58,
+      "might": 33,
+      "intellect": 82,
+      "politics": 78,
+      "charisma": 66
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "calm",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "00353e88",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-084",
+    "name": "荀谌",
+    "courtesy_name": "",
+    "born": 177,
+    "appear_year": 193,
+    "died": 252,
+    "affinity_value": 101,
+    "default_faction": "yuan-shao",
+    "stats": {
+      "leadership": 51,
+      "might": 43,
+      "intellect": 86,
+      "politics": 73,
+      "charisma": 68
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "bold",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "0043b5cc",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-085",
+    "name": "袁术",
+    "courtesy_name": "",
+    "born": 155,
+    "appear_year": 180,
+    "died": 199,
+    "affinity_value": 115,
+    "default_faction": "yuan-shu",
+    "stats": {
+      "leadership": 81,
+      "might": 67,
+      "intellect": 67,
+      "politics": 73,
+      "charisma": 81
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "mingsheng",
+    "personality": "bold",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "00464132",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-086",
+    "name": "纪灵",
+    "courtesy_name": "",
+    "born": 180,
+    "appear_year": 196,
+    "died": 245,
+    "affinity_value": 115,
+    "default_faction": "yuan-shu",
+    "stats": {
+      "leadership": 83,
+      "might": 79,
+      "intellect": 62,
+      "politics": 54,
+      "charisma": 72
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": "caoduo",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00414173",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-087",
+    "name": "阎象",
+    "courtesy_name": "",
+    "born": 176,
+    "appear_year": 192,
+    "died": 251,
+    "affinity_value": 115,
+    "default_faction": "yuan-shu",
+    "stats": {
+      "leadership": 80,
+      "might": 83,
+      "intellect": 43,
+      "politics": 38,
+      "charisma": 62
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "bold",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "004d558b",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-088",
+    "name": "杨弘",
+    "courtesy_name": "",
+    "born": 201,
+    "appear_year": 217,
+    "died": 249,
+    "affinity_value": 115,
+    "default_faction": "yuan-shu",
+    "stats": {
+      "leadership": 63,
+      "might": 35,
+      "intellect": 80,
+      "politics": 77,
+      "charisma": 70
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "bold",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "00354950",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-089",
+    "name": "雷薄",
+    "courtesy_name": "",
+    "born": 202,
+    "appear_year": 218,
+    "died": 250,
+    "affinity_value": 115,
+    "default_faction": "yuan-shu",
+    "stats": {
+      "leadership": 59,
+      "might": 29,
+      "intellect": 69,
+      "politics": 87,
+      "charisma": 77
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "004dc5e9",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-090",
+    "name": "陈兰",
+    "courtesy_name": "",
+    "born": 185,
+    "appear_year": 201,
+    "died": 240,
+    "affinity_value": 115,
+    "default_faction": "yuan-shu",
+    "stats": {
+      "leadership": 78,
+      "might": 89,
+      "intellect": 55,
+      "politics": 44,
+      "charisma": 67
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "qijiang",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "004d3848",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-091",
+    "name": "桥蕤",
+    "courtesy_name": "",
+    "born": 188,
+    "appear_year": 204,
+    "died": 218,
+    "affinity_value": 115,
+    "default_faction": "yuan-shu",
+    "stats": {
+      "leadership": 66,
+      "might": 85,
+      "intellect": 50,
+      "politics": 37,
+      "charisma": 56
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "bold",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "0035f113",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-092",
+    "name": "张勋",
+    "courtesy_name": "",
+    "born": 192,
+    "appear_year": 208,
+    "died": 227,
+    "affinity_value": 115,
+    "default_faction": "yuan-shu",
+    "stats": {
+      "leadership": 68,
+      "might": 74,
+      "intellect": 69,
+      "politics": 56,
+      "charisma": 62
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": "gongjiang",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "0031002b",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-093",
+    "name": "董卓",
+    "courtesy_name": "仲颖",
+    "born": 139,
+    "appear_year": 180,
+    "died": 192,
+    "affinity_value": 10,
+    "default_faction": "dong-zhuo",
+    "stats": {
+      "leadership": 79,
+      "might": 87,
+      "intellect": 65,
+      "politics": 19,
+      "charisma": 32
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "S",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "weifeng",
+    "personality": "reckless",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "004411fc",
+    "liked_ids": [
+      "off-095"
+    ],
+    "disliked_ids": [
+      "off-072",
+      "off-001"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-094",
+    "name": "吕布",
+    "courtesy_name": "奉先",
+    "born": 156,
+    "appear_year": 180,
+    "died": 199,
+    "affinity_value": 10,
+    "default_faction": "dong-zhuo",
+    "stats": {
+      "leadership": 87,
+      "might": 100,
+      "intellect": 26,
+      "politics": 13,
+      "charisma": 40
+    },
+    "aptitudes": {
+      "spear": "S",
+      "halberd": "S",
+      "bow": "A",
+      "cavalry": "S",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "feijiang",
+    "personality": "reckless",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "002b64c2",
+    "liked_ids": [
+      "off-103",
+      "off-012"
+    ],
+    "disliked_ids": [
+      "off-025",
+      "off-027",
+      "off-001"
+    ],
+    "spouse_id": "off-103"
+  },
+  {
+    "id": "off-095",
+    "name": "李儒",
+    "courtesy_name": "",
+    "born": 165,
+    "appear_year": 181,
+    "died": 265,
+    "affinity_value": 10,
+    "default_faction": "dong-zhuo",
+    "stats": {
+      "leadership": 64,
+      "might": 24,
+      "intellect": 93,
+      "politics": 74,
+      "charisma": 30
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "huogong",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00352dfc",
+    "liked_ids": [
+      "off-093"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-096",
+    "name": "华雄",
+    "courtesy_name": "",
+    "born": 147,
+    "appear_year": 180,
+    "died": 227,
+    "affinity_value": 10,
+    "default_faction": "dong-zhuo",
+    "stats": {
+      "leadership": 78,
+      "might": 92,
+      "intellect": 50,
+      "politics": 32,
+      "charisma": 48
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "A",
+      "bow": "C",
+      "cavalry": "S",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "mengzhe",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "002b37ae",
+    "liked_ids": [
+      "off-093"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-097",
+    "name": "李傕",
+    "courtesy_name": "",
+    "born": 160,
+    "appear_year": 180,
+    "died": 225,
+    "affinity_value": 10,
+    "default_faction": "dong-zhuo",
+    "stats": {
+      "leadership": 61,
+      "might": 43,
+      "intellect": 68,
+      "politics": 80,
+      "charisma": 85
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "bold",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "00352d7f",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-098",
+    "name": "郭汜",
+    "courtesy_name": "",
+    "born": 156,
+    "appear_year": 180,
+    "died": 216,
+    "affinity_value": 10,
+    "default_faction": "dong-zhuo",
+    "stats": {
+      "leadership": 77,
+      "might": 81,
+      "intellect": 65,
+      "politics": 53,
+      "charisma": 70
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": "tuijin",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "004a95a3",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-099",
+    "name": "张济",
+    "courtesy_name": "",
+    "born": 199,
+    "appear_year": 215,
+    "died": 249,
+    "affinity_value": 10,
+    "default_faction": "dong-zhuo",
+    "stats": {
+      "leadership": 72,
+      "might": 74,
+      "intellect": 71,
+      "politics": 69,
+      "charisma": 80
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": null,
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "00311aae",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-100",
+    "name": "樊稠",
+    "courtesy_name": "",
+    "born": 195,
+    "appear_year": 211,
+    "died": 245,
+    "affinity_value": 10,
+    "default_faction": "dong-zhuo",
+    "stats": {
+      "leadership": 49,
+      "might": 38,
+      "intellect": 87,
+      "politics": 75,
+      "charisma": 64
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "bold",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "0036bd3e",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-101",
+    "name": "牛辅",
+    "courtesy_name": "",
+    "born": 171,
+    "appear_year": 187,
+    "died": 241,
+    "affinity_value": 10,
+    "default_faction": "dong-zhuo",
+    "stats": {
+      "leadership": 52,
+      "might": 28,
+      "intellect": 85,
+      "politics": 80,
+      "charisma": 61
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "003b1416",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-102",
+    "name": "徐荣",
+    "courtesy_name": "",
+    "born": 184,
+    "appear_year": 200,
+    "died": 219,
+    "affinity_value": 10,
+    "default_faction": "dong-zhuo",
+    "stats": {
+      "leadership": 45,
+      "might": 38,
+      "intellect": 76,
+      "politics": 82,
+      "charisma": 74
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00316a13",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-103",
+    "name": "貂蝉",
+    "courtesy_name": "",
+    "born": 188,
+    "appear_year": 204,
+    "died": 233,
+    "affinity_value": 10,
+    "default_faction": "dong-zhuo",
+    "stats": {
+      "leadership": 18,
+      "might": 22,
+      "intellect": 78,
+      "politics": 72,
+      "charisma": 99
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qingguo",
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "00486dcf",
+    "liked_ids": [
+      "off-094",
+      "off-155"
+    ],
+    "disliked_ids": [
+      "off-093"
+    ],
+    "spouse_id": "off-094"
+  },
+  {
+    "id": "off-104",
+    "name": "蔡邕",
+    "courtesy_name": "",
+    "born": 149,
+    "appear_year": 180,
+    "died": 254,
+    "affinity_value": 10,
+    "default_faction": "dong-zhuo",
+    "stats": {
+      "leadership": 78,
+      "might": 89,
+      "intellect": 55,
+      "politics": 44,
+      "charisma": 67
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": null,
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "0044b078",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-105",
+    "name": "刘表",
+    "courtesy_name": "景升",
+    "born": 142,
+    "appear_year": 180,
+    "died": 208,
+    "affinity_value": 85,
+    "default_faction": "liu-biao",
+    "stats": {
+      "leadership": 55,
+      "might": 34,
+      "intellect": 73,
+      "politics": 79,
+      "charisma": 84
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "B"
+    },
+    "skill_id": "renzheng",
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "002a8ab0",
+    "liked_ids": [
+      "off-107",
+      "off-106"
+    ],
+    "disliked_ids": [
+      "off-048"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-106",
+    "name": "蒯良",
+    "courtesy_name": "",
+    "born": 193,
+    "appear_year": 209,
+    "died": 253,
+    "affinity_value": 85,
+    "default_faction": "liu-biao",
+    "stats": {
+      "leadership": 83,
+      "might": 76,
+      "intellect": 66,
+      "politics": 68,
+      "charisma": 86
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "fuzuo",
+    "personality": "timid",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "004467fc",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-107",
+    "name": "蒯越",
+    "courtesy_name": "",
+    "born": 156,
+    "appear_year": 180,
+    "died": 226,
+    "affinity_value": 85,
+    "default_faction": "liu-biao",
+    "stats": {
+      "leadership": 76,
+      "might": 70,
+      "intellect": 65,
+      "politics": 58,
+      "charisma": 64
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": "tuijin",
+    "personality": "timid",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00447317",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-108",
+    "name": "蔡瑁",
+    "courtesy_name": "",
+    "born": 157,
+    "appear_year": 180,
+    "died": 257,
+    "affinity_value": 85,
+    "default_faction": "liu-biao",
+    "stats": {
+      "leadership": 82,
+      "might": 61,
+      "intellect": 66,
+      "politics": 76,
+      "charisma": 78
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "angyang",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00449424",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-109",
+    "name": "黄祖",
+    "courtesy_name": "",
+    "born": 151,
+    "appear_year": 180,
+    "died": 261,
+    "affinity_value": 85,
+    "default_faction": "liu-biao",
+    "stats": {
+      "leadership": 75,
+      "might": 69,
+      "intellect": 70,
+      "politics": 72,
+      "charisma": 79
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "renzheng",
+    "personality": "timid",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "0051b7a2",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-110",
+    "name": "文聘",
+    "courtesy_name": "",
+    "born": 182,
+    "appear_year": 198,
+    "died": 237,
+    "affinity_value": 85,
+    "default_faction": "liu-biao",
+    "stats": {
+      "leadership": 71,
+      "might": 74,
+      "intellect": 47,
+      "politics": 43,
+      "charisma": 53
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "0034746d",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-111",
+    "name": "霍峻",
+    "courtesy_name": "",
+    "born": 147,
+    "appear_year": 180,
+    "died": 232,
+    "affinity_value": 85,
+    "default_faction": "liu-biao",
+    "stats": {
+      "leadership": 56,
+      "might": 38,
+      "intellect": 83,
+      "politics": 75,
+      "charisma": 68
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "reckless",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "004da8a2",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-112",
+    "name": "蔡夫人",
+    "courtesy_name": "",
+    "born": 197,
+    "appear_year": 213,
+    "died": 255,
+    "affinity_value": 85,
+    "default_faction": "liu-biao",
+    "stats": {
+      "leadership": 83,
+      "might": 86,
+      "intellect": 53,
+      "politics": 45,
+      "charisma": 68
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "saodang",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "230a40e4",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-113",
+    "name": "刘焉",
+    "courtesy_name": "",
+    "born": 158,
+    "appear_year": 180,
+    "died": 248,
+    "affinity_value": 90,
+    "default_faction": "liu-zhang",
+    "stats": {
+      "leadership": 79,
+      "might": 80,
+      "intellect": 43,
+      "politics": 40,
+      "charisma": 60
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "timid",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "002a7351",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-114",
+    "name": "刘璋",
+    "courtesy_name": "季玉",
+    "born": 160,
+    "appear_year": 180,
+    "died": 220,
+    "affinity_value": 90,
+    "default_faction": "liu-zhang",
+    "stats": {
+      "leadership": 32,
+      "might": 24,
+      "intellect": 48,
+      "politics": 63,
+      "charisma": 66
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "midao",
+    "personality": "timid",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "002a76d3",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-115",
+    "name": "张松",
+    "courtesy_name": "",
+    "born": 151,
+    "appear_year": 180,
+    "died": 241,
+    "affinity_value": 90,
+    "default_faction": "liu-zhang",
+    "stats": {
+      "leadership": 66,
+      "might": 76,
+      "intellect": 74,
+      "politics": 68,
+      "charisma": 78
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "renzheng",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "003114de",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-116",
+    "name": "张任",
+    "courtesy_name": "",
+    "born": 176,
+    "appear_year": 192,
+    "died": 246,
+    "affinity_value": 90,
+    "default_faction": "liu-zhang",
+    "stats": {
+      "leadership": 79,
+      "might": 77,
+      "intellect": 43,
+      "politics": 41,
+      "charisma": 59
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "0030fc5b",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-117",
+    "name": "李严",
+    "courtesy_name": "",
+    "born": 196,
+    "appear_year": 212,
+    "died": 266,
+    "affinity_value": 90,
+    "default_faction": "liu-zhang",
+    "stats": {
+      "leadership": 45,
+      "might": 42,
+      "intellect": 76,
+      "politics": 80,
+      "charisma": 76
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "timid",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00352b0f",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-118",
+    "name": "吴懿",
+    "courtesy_name": "",
+    "born": 148,
+    "appear_year": 180,
+    "died": 238,
+    "affinity_value": 90,
+    "default_faction": "liu-zhang",
+    "stats": {
+      "leadership": 49,
+      "might": 33,
+      "intellect": 74,
+      "politics": 85,
+      "charisma": 74
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "002b789b",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-119",
+    "name": "吴班",
+    "courtesy_name": "",
+    "born": 178,
+    "appear_year": 194,
+    "died": 268,
+    "affinity_value": 90,
+    "default_faction": "liu-zhang",
+    "stats": {
+      "leadership": 60,
+      "might": 35,
+      "intellect": 68,
+      "politics": 84,
+      "charisma": 80
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "calm",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "002b8a89",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-120",
+    "name": "黄权",
+    "courtesy_name": "",
+    "born": 204,
+    "appear_year": 220,
+    "died": 252,
+    "affinity_value": 90,
+    "default_faction": "liu-zhang",
+    "stats": {
+      "leadership": 65,
+      "might": 70,
+      "intellect": 71,
+      "politics": 58,
+      "charisma": 58
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": null,
+    "personality": "bold",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "0051a58f",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-121",
+    "name": "王累",
+    "courtesy_name": "",
+    "born": 201,
+    "appear_year": 217,
+    "died": 256,
+    "affinity_value": 90,
+    "default_faction": "liu-zhang",
+    "stats": {
+      "leadership": 51,
+      "might": 39,
+      "intellect": 86,
+      "politics": 75,
+      "charisma": 66
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "bold",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "003b9d50",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-122",
+    "name": "卓膺",
+    "courtesy_name": "",
+    "born": 156,
+    "appear_year": 180,
+    "died": 261,
+    "affinity_value": 90,
+    "default_faction": "liu-zhang",
+    "stats": {
+      "leadership": 75,
+      "might": 69,
+      "intellect": 66,
+      "politics": 59,
+      "charisma": 63
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": "tuijin",
+    "personality": "bold",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "002b2533",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-123",
+    "name": "马腾",
+    "courtesy_name": "寿成",
+    "born": 156,
+    "appear_year": 180,
+    "died": 212,
+    "affinity_value": 64,
+    "default_faction": "ma-teng",
+    "stats": {
+      "leadership": 83,
+      "might": 87,
+      "intellect": 56,
+      "politics": 52,
+      "charisma": 84
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "S",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qijiang",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "004f86c2",
+    "liked_ids": [
+      "off-031",
+      "off-124"
+    ],
+    "disliked_ids": [
+      "off-001"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-124",
+    "name": "庞德",
+    "courtesy_name": "令明",
+    "born": 150,
+    "appear_year": 180,
+    "died": 265,
+    "affinity_value": 64,
+    "default_faction": "ma-teng",
+    "stats": {
+      "leadership": 85,
+      "might": 94,
+      "intellect": 67,
+      "politics": 45,
+      "charisma": 73
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "A",
+      "bow": "B",
+      "cavalry": "S",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "mengzhe",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "0030ca91",
+    "liked_ids": [
+      "off-123",
+      "off-031"
+    ],
+    "disliked_ids": [
+      "off-026"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-125",
+    "name": "马休",
+    "courtesy_name": "",
+    "born": 198,
+    "appear_year": 214,
+    "died": 268,
+    "affinity_value": 64,
+    "default_faction": "ma-teng",
+    "stats": {
+      "leadership": 66,
+      "might": 79,
+      "intellect": 70,
+      "politics": 54,
+      "charisma": 63
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": "huogong",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "004f5455",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-126",
+    "name": "马铁",
+    "courtesy_name": "",
+    "born": 158,
+    "appear_year": 180,
+    "died": 248,
+    "affinity_value": 64,
+    "default_faction": "ma-teng",
+    "stats": {
+      "leadership": 64,
+      "might": 80,
+      "intellect": 51,
+      "politics": 40,
+      "charisma": 53
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "004f9a05",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-127",
+    "name": "阎行",
+    "courtesy_name": "",
+    "born": 151,
+    "appear_year": 180,
+    "died": 251,
+    "affinity_value": 64,
+    "default_faction": "ma-teng",
+    "stats": {
+      "leadership": 81,
+      "might": 62,
+      "intellect": 67,
+      "politics": 75,
+      "charisma": 78
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "renzheng",
+    "personality": "bold",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "004d5176",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-128",
+    "name": "韩遂",
+    "courtesy_name": "",
+    "born": 154,
+    "appear_year": 180,
+    "died": 239,
+    "affinity_value": 64,
+    "default_faction": "ma-teng",
+    "stats": {
+      "leadership": 45,
+      "might": 35,
+      "intellect": 76,
+      "politics": 84,
+      "charisma": 73
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "004e4c7d",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-129",
+    "name": "成公英",
+    "courtesy_name": "",
+    "born": 174,
+    "appear_year": 190,
+    "died": 256,
+    "affinity_value": 64,
+    "default_faction": "ma-teng",
+    "stats": {
+      "leadership": 69,
+      "might": 78,
+      "intellect": 69,
+      "politics": 54,
+      "charisma": 64
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": null,
+    "personality": "timid",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "19d7cfc5",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-130",
+    "name": "张鲁",
+    "courtesy_name": "公祺",
+    "born": 159,
+    "appear_year": 180,
+    "died": 216,
+    "affinity_value": 96,
+    "default_faction": "zhang-lu",
+    "stats": {
+      "leadership": 55,
+      "might": 22,
+      "intellect": 69,
+      "politics": 82,
+      "charisma": 85
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "midao",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "003149e1",
+    "liked_ids": [
+      "off-132"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-131",
+    "name": "杨松",
+    "courtesy_name": "",
+    "born": 191,
+    "appear_year": 207,
+    "died": 216,
+    "affinity_value": 96,
+    "default_faction": "zhang-lu",
+    "stats": {
+      "leadership": 84,
+      "might": 80,
+      "intellect": 52,
+      "politics": 48,
+      "charisma": 66
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "qiangxing",
+    "personality": "bold",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "003551b6",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-132",
+    "name": "杨任",
+    "courtesy_name": "",
+    "born": 156,
+    "appear_year": 180,
+    "died": 221,
+    "affinity_value": 96,
+    "default_faction": "zhang-lu",
+    "stats": {
+      "leadership": 77,
+      "might": 81,
+      "intellect": 65,
+      "politics": 53,
+      "charisma": 70
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": "tuijin",
+    "personality": "bold",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "00353933",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-133",
+    "name": "阎圃",
+    "courtesy_name": "",
+    "born": 194,
+    "appear_year": 210,
+    "died": 229,
+    "affinity_value": 96,
+    "default_faction": "zhang-lu",
+    "stats": {
+      "leadership": 79,
+      "might": 84,
+      "intellect": 43,
+      "politics": 38,
+      "charisma": 62
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "004d202d",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-134",
+    "name": "张卫",
+    "courtesy_name": "",
+    "born": 172,
+    "appear_year": 188,
+    "died": 232,
+    "affinity_value": 96,
+    "default_faction": "zhang-lu",
+    "stats": {
+      "leadership": 54,
+      "might": 25,
+      "intellect": 71,
+      "politics": 89,
+      "charisma": 72
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "003100cb",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-135",
+    "name": "杨昂",
+    "courtesy_name": "",
+    "born": 171,
+    "appear_year": 187,
+    "died": 266,
+    "affinity_value": 96,
+    "default_faction": "zhang-lu",
+    "stats": {
+      "leadership": 66,
+      "might": 31,
+      "intellect": 78,
+      "politics": 79,
+      "charisma": 69
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "0035503a",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-136",
+    "name": "公孙瓒",
+    "courtesy_name": "伯珪",
+    "born": 153,
+    "appear_year": 180,
+    "died": 199,
+    "affinity_value": 58,
+    "default_faction": "gongsun",
+    "stats": {
+      "leadership": 84,
+      "might": 86,
+      "intellect": 64,
+      "politics": 58,
+      "charisma": 76
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "A",
+      "cavalry": "S",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qijiang",
+    "personality": "bold",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "15815429",
+    "liked_ids": [
+      "off-029"
+    ],
+    "disliked_ids": [
+      "off-072"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-137",
+    "name": "严纲",
+    "courtesy_name": "",
+    "born": 154,
+    "appear_year": 180,
+    "died": 239,
+    "affinity_value": 58,
+    "default_faction": "gongsun",
+    "stats": {
+      "leadership": 48,
+      "might": 30,
+      "intellect": 74,
+      "politics": 86,
+      "charisma": 72
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "timid",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "00287ba1",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-138",
+    "name": "田楷",
+    "courtesy_name": "",
+    "born": 204,
+    "appear_year": 220,
+    "died": 269,
+    "affinity_value": 58,
+    "default_faction": "gongsun",
+    "stats": {
+      "leadership": 67,
+      "might": 73,
+      "intellect": 70,
+      "politics": 57,
+      "charisma": 61
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": null,
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "003c6107",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-139",
+    "name": "单经",
+    "courtesy_name": "",
+    "born": 151,
+    "appear_year": 180,
+    "died": 251,
+    "affinity_value": 58,
+    "default_faction": "gongsun",
+    "stats": {
+      "leadership": 65,
+      "might": 70,
+      "intellect": 75,
+      "politics": 71,
+      "charisma": 74
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "renzheng",
+    "personality": "timid",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "002b234e",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-140",
+    "name": "公孙续",
+    "courtesy_name": "",
+    "born": 157,
+    "appear_year": 180,
+    "died": 261,
+    "affinity_value": 58,
+    "default_faction": "gongsun",
+    "stats": {
+      "leadership": 80,
+      "might": 68,
+      "intellect": 67,
+      "politics": 72,
+      "charisma": 81
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "angyang",
+    "personality": "calm",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "15815e44",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-141",
+    "name": "公孙越",
+    "courtesy_name": "",
+    "born": 178,
+    "appear_year": 194,
+    "died": 227,
+    "affinity_value": 58,
+    "default_faction": "gongsun",
+    "stats": {
+      "leadership": 56,
+      "might": 40,
+      "intellect": 70,
+      "politics": 81,
+      "charisma": 81
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "15816ce1",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-142",
+    "name": "刘虞",
+    "courtesy_name": "",
+    "born": 159,
+    "appear_year": 180,
+    "died": 254,
+    "affinity_value": 58,
+    "default_faction": "gongsun",
+    "stats": {
+      "leadership": 53,
+      "might": 34,
+      "intellect": 85,
+      "politics": 77,
+      "charisma": 64
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "002a88a6",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-143",
+    "name": "张角",
+    "courtesy_name": "",
+    "born": 140,
+    "appear_year": 180,
+    "died": 184,
+    "affinity_value": 50,
+    "default_faction": "yellow-turban",
+    "stats": {
+      "leadership": 84,
+      "might": 26,
+      "intellect": 86,
+      "politics": 78,
+      "charisma": 98
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "A",
+      "navy": "C"
+    },
+    "skill_id": "guimen",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00313732",
+    "liked_ids": [
+      "off-144",
+      "off-145"
+    ],
+    "disliked_ids": [
+      "off-149"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-144",
+    "name": "张宝",
+    "courtesy_name": "",
+    "born": 170,
+    "appear_year": 186,
+    "died": 235,
+    "affinity_value": 50,
+    "default_faction": "yellow-turban",
+    "stats": {
+      "leadership": 64,
+      "might": 89,
+      "intellect": 51,
+      "politics": 35,
+      "charisma": 57
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "003108fd",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-145",
+    "name": "张梁",
+    "courtesy_name": "",
+    "born": 170,
+    "appear_year": 186,
+    "died": 235,
+    "affinity_value": 50,
+    "default_faction": "yellow-turban",
+    "stats": {
+      "leadership": 77,
+      "might": 87,
+      "intellect": 44,
+      "politics": 36,
+      "charisma": 63
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "003115e1",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-146",
+    "name": "管亥",
+    "courtesy_name": "",
+    "born": 197,
+    "appear_year": 213,
+    "died": 237,
+    "affinity_value": 50,
+    "default_faction": "yellow-turban",
+    "stats": {
+      "leadership": 70,
+      "might": 79,
+      "intellect": 59,
+      "politics": 49,
+      "charisma": 58
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "saodang",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "003f9208",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-147",
+    "name": "卜己",
+    "courtesy_name": "",
+    "born": 154,
+    "appear_year": 180,
+    "died": 224,
+    "affinity_value": 50,
+    "default_faction": "yellow-turban",
+    "stats": {
+      "leadership": 51,
+      "might": 43,
+      "intellect": 73,
+      "politics": 80,
+      "charisma": 80
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "calm",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "002b0605",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-148",
+    "name": "波才",
+    "courtesy_name": "",
+    "born": 184,
+    "appear_year": 200,
+    "died": 219,
+    "affinity_value": 50,
+    "default_faction": "yellow-turban",
+    "stats": {
+      "leadership": 50,
+      "might": 30,
+      "intellect": 73,
+      "politics": 86,
+      "charisma": 73
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "bold",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "003819f3",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-149",
+    "name": "汉灵帝",
+    "courtesy_name": "",
+    "born": 156,
+    "appear_year": 180,
+    "died": 189,
+    "affinity_value": 75,
+    "default_faction": "han",
+    "stats": {
+      "leadership": 55,
+      "might": 38,
+      "intellect": 71,
+      "politics": 82,
+      "charisma": 79
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "timid",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "1c94d38d",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-150",
+    "name": "何进",
+    "courtesy_name": "",
+    "born": 135,
+    "appear_year": 180,
+    "died": 189,
+    "affinity_value": 75,
+    "default_faction": "han",
+    "stats": {
+      "leadership": 74,
+      "might": 72,
+      "intellect": 70,
+      "politics": 70,
+      "charisma": 80
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "renzheng",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "0029285a",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-151",
+    "name": "皇甫嵩",
+    "courtesy_name": "义真",
+    "born": 166,
+    "appear_year": 182,
+    "died": 245,
+    "affinity_value": 75,
+    "default_faction": "han",
+    "stats": {
+      "leadership": 90,
+      "might": 74,
+      "intellect": 80,
+      "politics": 77,
+      "charisma": 83
+    },
+    "aptitudes": {
+      "spear": "S",
+      "halberd": "A",
+      "bow": "A",
+      "cavalry": "B",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "huogong",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "1f45d229",
+    "liked_ids": [
+      "off-152",
+      "off-153"
+    ],
+    "disliked_ids": [
+      "off-143"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-152",
+    "name": "朱儁",
+    "courtesy_name": "",
+    "born": 189,
+    "appear_year": 205,
+    "died": 264,
+    "affinity_value": 75,
+    "default_faction": "han",
+    "stats": {
+      "leadership": 62,
+      "might": 43,
+      "intellect": 80,
+      "politics": 73,
+      "charisma": 73
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "timid",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00351f14",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-153",
+    "name": "卢植",
+    "courtesy_name": "",
+    "born": 184,
+    "appear_year": 200,
+    "died": 224,
+    "affinity_value": 75,
+    "default_faction": "han",
+    "stats": {
+      "leadership": 52,
+      "might": 42,
+      "intellect": 72,
+      "politics": 80,
+      "charisma": 80
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "002b1433",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-154",
+    "name": "董承",
+    "courtesy_name": "",
+    "born": 181,
+    "appear_year": 197,
+    "died": 246,
+    "affinity_value": 75,
+    "default_faction": "han",
+    "stats": {
+      "leadership": 77,
+      "might": 64,
+      "intellect": 69,
+      "politics": 74,
+      "charisma": 77
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "renzheng",
+    "personality": "bold",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "00442128",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-155",
+    "name": "王允",
+    "courtesy_name": "",
+    "born": 175,
+    "appear_year": 191,
+    "died": 260,
+    "affinity_value": 75,
+    "default_faction": "han",
+    "stats": {
+      "leadership": 69,
+      "might": 71,
+      "intellect": 73,
+      "politics": 71,
+      "charisma": 77
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "mingsheng",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "003b7162",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-156",
+    "name": "何太后",
+    "courtesy_name": "",
+    "born": 198,
+    "appear_year": 214,
+    "died": 238,
+    "affinity_value": 75,
+    "default_faction": "han",
+    "stats": {
+      "leadership": 72,
+      "might": 72,
+      "intellect": 67,
+      "politics": 57,
+      "charisma": 63
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": "huogong",
+    "personality": "bold",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "14f3fd89",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-157",
+    "name": "孟获",
+    "courtesy_name": "",
+    "born": 175,
+    "appear_year": 191,
+    "died": 240,
+    "affinity_value": 140,
+    "default_faction": "nanman",
+    "stats": {
+      "leadership": 75,
+      "might": 90,
+      "intellect": 32,
+      "politics": 34,
+      "charisma": 80
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "S",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "tengjia",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "002f4554",
+    "liked_ids": [
+      "off-158"
+    ],
+    "disliked_ids": [
+      "off-028"
+    ],
+    "spouse_id": "off-158"
+  },
+  {
+    "id": "off-158",
+    "name": "祝融",
+    "courtesy_name": "",
+    "born": 180,
+    "appear_year": 196,
+    "died": 240,
+    "affinity_value": 140,
+    "default_faction": "nanman",
+    "stats": {
+      "leadership": 72,
+      "might": 87,
+      "intellect": 49,
+      "politics": 38,
+      "charisma": 76
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "A",
+      "bow": "A",
+      "cavalry": "A",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "saodang",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "003ea224",
+    "liked_ids": [
+      "off-157"
+    ],
+    "disliked_ids": [],
+    "spouse_id": "off-157"
+  },
+  {
+    "id": "off-159",
+    "name": "孟优",
+    "courtesy_name": "",
+    "born": 194,
+    "appear_year": 210,
+    "died": 224,
+    "affinity_value": 140,
+    "default_faction": "nanman",
+    "stats": {
+      "leadership": 73,
+      "might": 77,
+      "intellect": 46,
+      "politics": 41,
+      "charisma": 56
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "002f10b5",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-160",
+    "name": "朵思大王",
+    "courtesy_name": "",
+    "born": 185,
+    "appear_year": 201,
+    "died": 234,
+    "affinity_value": 140,
+    "default_faction": "nanman",
+    "stats": {
+      "leadership": 79,
+      "might": 71,
+      "intellect": 55,
+      "politics": 53,
+      "charisma": 59
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "qijiang",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "edac789c",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-161",
+    "name": "木鹿大王",
+    "courtesy_name": "",
+    "born": 172,
+    "appear_year": 188,
+    "died": 268,
+    "affinity_value": 140,
+    "default_faction": "nanman",
+    "stats": {
+      "leadership": 47,
+      "might": 35,
+      "intellect": 75,
+      "politics": 84,
+      "charisma": 74
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "timid",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "fc445f2f",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-162",
+    "name": "带来洞主",
+    "courtesy_name": "",
+    "born": 185,
+    "appear_year": 201,
+    "died": 236,
+    "affinity_value": 140,
+    "default_faction": "nanman",
+    "stats": {
+      "leadership": 68,
+      "might": 72,
+      "intellect": 60,
+      "politics": 52,
+      "charisma": 54
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "qijiang",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "b8e1a524",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-163",
+    "name": "兀突骨",
+    "courtesy_name": "",
+    "born": 148,
+    "appear_year": 180,
+    "died": 247,
+    "affinity_value": 140,
+    "default_faction": "nanman",
+    "stats": {
+      "leadership": 70,
+      "might": 86,
+      "intellect": 15,
+      "politics": 12,
+      "charisma": 42
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "S",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "tengjia",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "1585e5eb",
+    "liked_ids": [
+      "off-157"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-164",
+    "name": "沙摩柯",
+    "courtesy_name": "",
+    "born": 168,
+    "appear_year": 184,
+    "died": 244,
+    "affinity_value": 140,
+    "default_faction": "nanman",
+    "stats": {
+      "leadership": 73,
+      "might": 66,
+      "intellect": 67,
+      "politics": 60,
+      "charisma": 60
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": "huogong",
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "1ca3a60b",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-165",
+    "name": "陈宫",
+    "courtesy_name": "公台",
+    "born": 164,
+    "appear_year": 180,
+    "died": 239,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 77,
+      "might": 52,
+      "intellect": 89,
+      "politics": 78,
+      "charisma": 63
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "A",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "xushi",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "004d4283",
+    "liked_ids": [
+      "off-094"
+    ],
+    "disliked_ids": [
+      "off-001"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-166",
+    "name": "高顺",
+    "courtesy_name": "",
+    "born": 199,
+    "appear_year": 215,
+    "died": 239,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 85,
+      "might": 86,
+      "intellect": 64,
+      "politics": 52,
+      "charisma": 70
+    },
+    "aptitudes": {
+      "spear": "S",
+      "halberd": "A",
+      "bow": "B",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "gongcheng",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "004fd502",
+    "liked_ids": [
+      "off-094"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-167",
+    "name": "左慈",
+    "courtesy_name": "元放",
+    "born": 147,
+    "appear_year": 180,
+    "died": 252,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 50,
+      "might": 20,
+      "intellect": 99,
+      "politics": 60,
+      "charisma": 78
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "guimen",
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "00306dfa",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-168",
+    "name": "南华老仙",
+    "courtesy_name": "",
+    "born": 204,
+    "appear_year": 220,
+    "died": 236,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 66,
+      "might": 67,
+      "intellect": 70,
+      "politics": 60,
+      "charisma": 57
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": null,
+    "personality": "timid",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "40e3c7c7",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-169",
+    "name": "徐庶",
+    "courtesy_name": "元直",
+    "born": 155,
+    "appear_year": 180,
+    "died": 225,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 84,
+      "might": 64,
+      "intellect": 93,
+      "politics": 80,
+      "charisma": 80
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "A",
+      "cavalry": "B",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "xushi",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00314566",
+    "liked_ids": [
+      "off-025",
+      "off-028"
+    ],
+    "disliked_ids": [
+      "off-001"
+    ],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-170",
+    "name": "司马徽",
+    "courtesy_name": "",
+    "born": 162,
+    "appear_year": 180,
+    "died": 266,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 68,
+      "might": 67,
+      "intellect": 69,
+      "politics": 60,
+      "charisma": 58
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": "gongjiang",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "164c40b9",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-171",
+    "name": "诸葛诞",
+    "courtesy_name": "",
+    "born": 196,
+    "appear_year": 212,
+    "died": 244,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 52,
+      "might": 37,
+      "intellect": 72,
+      "politics": 83,
+      "charisma": 77
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "24eb1a27",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-172",
+    "name": "孙乾",
+    "courtesy_name": "",
+    "born": 154,
+    "appear_year": 180,
+    "died": 229,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 43,
+      "might": 28,
+      "intellect": 77,
+      "politics": 87,
+      "charisma": 68
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "bold",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "002f0d09",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-173",
+    "name": "糜竺",
+    "courtesy_name": "",
+    "born": 191,
+    "appear_year": 207,
+    "died": 236,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 73,
+      "might": 80,
+      "intellect": 58,
+      "politics": 48,
+      "charisma": 60
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "qiangxing",
+    "personality": "timid",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00405f8e",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-174",
+    "name": "糜芳",
+    "courtesy_name": "",
+    "born": 188,
+    "appear_year": 204,
+    "died": 228,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 71,
+      "might": 72,
+      "intellect": 47,
+      "politics": 44,
+      "charisma": 52
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "timid",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "00406747",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-175",
+    "name": "鲍信",
+    "courtesy_name": "",
+    "born": 161,
+    "appear_year": 180,
+    "died": 231,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 79,
+      "might": 76,
+      "intellect": 55,
+      "politics": 50,
+      "charisma": 61
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "qiangxing",
+    "personality": "reckless",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "00506c08",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-176",
+    "name": "曹性",
+    "courtesy_name": "",
+    "born": 151,
+    "appear_year": 180,
+    "died": 246,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 78,
+      "might": 68,
+      "intellect": 68,
+      "politics": 72,
+      "charisma": 80
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "renzheng",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00351192",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-177",
+    "name": "祢衡",
+    "courtesy_name": "",
+    "born": 192,
+    "appear_year": 208,
+    "died": 227,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 76,
+      "might": 70,
+      "intellect": 65,
+      "politics": 58,
+      "charisma": 64
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": "gongjiang",
+    "personality": "bold",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "003ea587",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-178",
+    "name": "张绣",
+    "courtesy_name": "",
+    "born": 200,
+    "appear_year": 216,
+    "died": 225,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 69,
+      "might": 84,
+      "intellect": 48,
+      "politics": 38,
+      "charisma": 57
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00312c43",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-179",
+    "name": "张既",
+    "courtesy_name": "",
+    "born": 159,
+    "appear_year": 180,
+    "died": 224,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 56,
+      "might": 38,
+      "intellect": 83,
+      "politics": 75,
+      "charisma": 68
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "timid",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "00311342",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-180",
+    "name": "贾诩",
+    "courtesy_name": "文和",
+    "born": 147,
+    "appear_year": 180,
+    "died": 223,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 86,
+      "might": 48,
+      "intellect": 97,
+      "politics": 85,
+      "charisma": 58
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "A",
+      "navy": "C"
+    },
+    "skill_id": "fanji",
+    "personality": "calm",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "0048d2a3",
+    "liked_ids": [
+      "off-178",
+      "off-001"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-181",
+    "name": "张郃",
+    "courtesy_name": "儁乂",
+    "born": 156,
+    "appear_year": 180,
+    "died": 236,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 90,
+      "might": 89,
+      "intellect": 69,
+      "politics": 57,
+      "charisma": 67
+    },
+    "aptitudes": {
+      "spear": "S",
+      "halberd": "S",
+      "bow": "A",
+      "cavalry": "B",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "qiangjiang",
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "00313e23",
+    "liked_ids": [
+      "off-001"
+    ],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-182",
+    "name": "邓芝",
+    "courtesy_name": "",
+    "born": 183,
+    "appear_year": 199,
+    "died": 248,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 67,
+      "might": 42,
+      "intellect": 78,
+      "politics": 73,
+      "charisma": 75
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "bold",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "004a7dd6",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-183",
+    "name": "费祎",
+    "courtesy_name": "",
+    "born": 182,
+    "appear_year": 198,
+    "died": 222,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 80,
+      "might": 76,
+      "intellect": 43,
+      "politics": 42,
+      "charisma": 59
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "bold",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "0048bd79",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-184",
+    "name": "蒋琬",
+    "courtesy_name": "",
+    "born": 166,
+    "appear_year": 182,
+    "died": 216,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 54,
+      "might": 32,
+      "intellect": 71,
+      "politics": 85,
+      "charisma": 76
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "timid",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "0044474d",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-185",
+    "name": "马良",
+    "courtesy_name": "",
+    "born": 148,
+    "appear_year": 180,
+    "died": 263,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 46,
+      "might": 25,
+      "intellect": 75,
+      "politics": 89,
+      "charisma": 68
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "timid",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "004f87b3",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-186",
+    "name": "马谡",
+    "courtesy_name": "",
+    "born": 170,
+    "appear_year": 186,
+    "died": 245,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 79,
+      "might": 75,
+      "intellect": 43,
+      "politics": 42,
+      "charisma": 58
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "bold",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "004f9165",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-187",
+    "name": "向宠",
+    "courtesy_name": "",
+    "born": 172,
+    "appear_year": 188,
+    "died": 217,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 46,
+      "might": 25,
+      "intellect": 75,
+      "politics": 89,
+      "charisma": 68
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "002b6053",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-188",
+    "name": "甘夫人",
+    "courtesy_name": "",
+    "born": 172,
+    "appear_year": 188,
+    "died": 232,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 55,
+      "might": 41,
+      "intellect": 71,
+      "politics": 81,
+      "charisma": 81
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "bold",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "1ed75593",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-189",
+    "name": "糜夫人",
+    "courtesy_name": "",
+    "born": 180,
+    "appear_year": 196,
+    "died": 264,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 68,
+      "might": 79,
+      "intellect": 69,
+      "politics": 54,
+      "charisma": 64
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": "caoduo",
+    "personality": "timid",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "20dfe777",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-190",
+    "name": "曹休",
+    "courtesy_name": "",
+    "born": 157,
+    "appear_year": 180,
+    "died": 242,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 74,
+      "might": 60,
+      "intellect": 70,
+      "politics": 76,
+      "charisma": 74
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "angyang",
+    "personality": "reckless",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "0035007c",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-191",
+    "name": "王朗",
+    "courtesy_name": "",
+    "born": 185,
+    "appear_year": 201,
+    "died": 225,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 75,
+      "might": 71,
+      "intellect": 57,
+      "politics": 53,
+      "charisma": 57
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "qijiang",
+    "personality": "timid",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "003b8738",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-192",
+    "name": "顾雍",
+    "courtesy_name": "",
+    "born": 168,
+    "appear_year": 184,
+    "died": 253,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 76,
+      "might": 70,
+      "intellect": 65,
+      "politics": 58,
+      "charisma": 64
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": "huogong",
+    "personality": "timid",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "004e9f47",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-193",
+    "name": "朱桓",
+    "courtesy_name": "",
+    "born": 159,
+    "appear_year": 180,
+    "died": 234,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 66,
+      "might": 36,
+      "intellect": 78,
+      "politics": 76,
+      "charisma": 72
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00353666",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-194",
+    "name": "蒋钦",
+    "courtesy_name": "",
+    "born": 200,
+    "appear_year": 216,
+    "died": 240,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 67,
+      "might": 86,
+      "intellect": 49,
+      "politics": 37,
+      "charisma": 57
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "timid",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "004467c7",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-195",
+    "name": "潘璋",
+    "courtesy_name": "",
+    "born": 204,
+    "appear_year": 220,
+    "died": 249,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 81,
+      "might": 67,
+      "intellect": 63,
+      "politics": 60,
+      "charisma": 65
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": null,
+    "personality": "calm",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00396e93",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-196",
+    "name": "全琮",
+    "courtesy_name": "",
+    "born": 167,
+    "appear_year": 183,
+    "died": 257,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 80,
+      "might": 75,
+      "intellect": 54,
+      "politics": 51,
+      "charisma": 61
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "A",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "saodang",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "002a1c66",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-197",
+    "name": "陈武",
+    "courtesy_name": "",
+    "born": 171,
+    "appear_year": 187,
+    "died": 216,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 56,
+      "might": 42,
+      "intellect": 83,
+      "politics": 73,
+      "charisma": 70
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "004d523e",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-198",
+    "name": "董袭",
+    "courtesy_name": "",
+    "born": 175,
+    "appear_year": 191,
+    "died": 240,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 66,
+      "might": 67,
+      "intellect": 74,
+      "politics": 73,
+      "charisma": 73
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "mingsheng",
+    "personality": "timid",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "00444756",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-199",
+    "name": "凌操",
+    "courtesy_name": "",
+    "born": 150,
+    "appear_year": 180,
+    "died": 235,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 83,
+      "might": 72,
+      "intellect": 62,
+      "politics": 57,
+      "charisma": 68
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": "caoduo",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "002a4031",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-200",
+    "name": "吴国太",
+    "courtesy_name": "",
+    "born": 166,
+    "appear_year": 182,
+    "died": 235,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 50,
+      "might": 37,
+      "intellect": 73,
+      "politics": 83,
+      "charisma": 76
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "16396e75",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-201",
+    "name": "文鸯",
+    "courtesy_name": "",
+    "born": 201,
+    "appear_year": 217,
+    "died": 249,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 57,
+      "might": 32,
+      "intellect": 83,
+      "politics": 78,
+      "charisma": 65
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "00349244",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-202",
+    "name": "羊祜",
+    "courtesy_name": "",
+    "born": 183,
+    "appear_year": 199,
+    "died": 258,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 55,
+      "might": 41,
+      "intellect": 84,
+      "politics": 74,
+      "charisma": 69
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "0041bcfa",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-203",
+    "name": "杜预",
+    "courtesy_name": "",
+    "born": 189,
+    "appear_year": 205,
+    "died": 249,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 62,
+      "might": 38,
+      "intellect": 80,
+      "politics": 75,
+      "charisma": 71
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": "chenzhuo",
+    "personality": "reckless",
+    "loyalty_affinity": "high",
+    "sworn_group_id": "",
+    "portrait_seed": "00357c98",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-204",
+    "name": "关索",
+    "courtesy_name": "",
+    "born": 180,
+    "appear_year": 196,
+    "died": 220,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 68,
+      "might": 74,
+      "intellect": 69,
+      "politics": 56,
+      "charisma": 62
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": "caoduo",
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "002a2afb",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-205",
+    "name": "孟达",
+    "courtesy_name": "",
+    "born": 184,
+    "appear_year": 200,
+    "died": 229,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 53,
+      "might": 38,
+      "intellect": 72,
+      "politics": 82,
+      "charisma": 78
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "bold",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "002f515b",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-206",
+    "name": "刘封",
+    "courtesy_name": "",
+    "born": 174,
+    "appear_year": 190,
+    "died": 264,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 73,
+      "might": 78,
+      "intellect": 67,
+      "politics": 54,
+      "charisma": 66
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "A"
+    },
+    "skill_id": null,
+    "personality": "calm",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "002a5e49",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-207",
+    "name": "臧霸",
+    "courtesy_name": "",
+    "born": 202,
+    "appear_year": 218,
+    "died": 237,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 61,
+      "might": 36,
+      "intellect": 68,
+      "politics": 83,
+      "charisma": 81
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "qiyuan",
+    "personality": "reckless",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "0043106d",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-208",
+    "name": "张燕",
+    "courtesy_name": "",
+    "born": 158,
+    "appear_year": 180,
+    "died": 223,
+    "affinity_value": 75,
+    "default_faction": "unaffiliated",
+    "stats": {
+      "leadership": 71,
+      "might": 84,
+      "intellect": 47,
+      "politics": 38,
+      "charisma": 58
+    },
+    "aptitudes": {
+      "spear": "A",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "jijiang",
+    "personality": "timid",
+    "loyalty_affinity": "low",
+    "sworn_group_id": "",
+    "portrait_seed": "00311f35",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-209",
+    "name": "刘繇",
+    "courtesy_name": "正礼",
+    "born": 156,
+    "appear_year": 180,
+    "died": 197,
+    "affinity_value": 82,
+    "default_faction": "liu-yao",
+    "stats": {
+      "leadership": 62,
+      "might": 50,
+      "intellect": 68,
+      "politics": 76,
+      "charisma": 75
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "B"
+    },
+    "skill_id": "renzheng",
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "002a808f",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-210",
+    "name": "严白虎",
+    "courtesy_name": "",
+    "born": 158,
+    "appear_year": 180,
+    "died": 200,
+    "affinity_value": 135,
+    "default_faction": "yan-baihu",
+    "stats": {
+      "leadership": 60,
+      "might": 68,
+      "intellect": 42,
+      "politics": 40,
+      "charisma": 56
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "buqu",
+    "personality": "reckless",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "14b39692",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-211",
+    "name": "韩玄",
+    "courtesy_name": "",
+    "born": 162,
+    "appear_year": 180,
+    "died": 212,
+    "affinity_value": 36,
+    "default_faction": "han-xuan",
+    "stats": {
+      "leadership": 48,
+      "might": 44,
+      "intellect": 52,
+      "politics": 58,
+      "charisma": 45
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": null,
+    "personality": "timid",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "004e2fbf",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-212",
+    "name": "太史享",
+    "courtesy_name": "元复",
+    "born": 188,
+    "appear_year": 204,
+    "died": 240,
+    "affinity_value": 125,
+    "default_faction": "sun-wu",
+    "stats": {
+      "leadership": 62,
+      "might": 65,
+      "intellect": 60,
+      "politics": 55,
+      "charisma": 66
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": null,
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "178463fb",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-213",
+    "name": "张春华",
+    "courtesy_name": "",
+    "born": 189,
+    "appear_year": 205,
+    "died": 247,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 55,
+      "might": 42,
+      "intellect": 83,
+      "politics": 78,
+      "charisma": 74
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "dongcha",
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "191d505d",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-214",
+    "name": "蒋干",
+    "courtesy_name": "子翼",
+    "born": 174,
+    "appear_year": 190,
+    "died": 218,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 32,
+      "might": 20,
+      "intellect": 64,
+      "politics": 62,
+      "charisma": 65
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": null,
+    "personality": "timid",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "00443193",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-215",
+    "name": "满伟",
+    "courtesy_name": "",
+    "born": 195,
+    "appear_year": 211,
+    "died": 255,
+    "affinity_value": 25,
+    "default_faction": "cao-wei",
+    "stats": {
+      "leadership": 64,
+      "might": 56,
+      "intellect": 68,
+      "politics": 72,
+      "charisma": 66
+    },
+    "aptitudes": {
+      "spear": "B",
+      "halberd": "B",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "B",
+      "navy": "C"
+    },
+    "skill_id": null,
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "00390c42",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-216",
+    "name": "陈到",
+    "courtesy_name": "叔至",
+    "born": 171,
+    "appear_year": 187,
+    "died": 226,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 85,
+      "might": 86,
+      "intellect": 66,
+      "politics": 52,
+      "charisma": 72
+    },
+    "aptitudes": {
+      "spear": "S",
+      "halberd": "A",
+      "bow": "B",
+      "cavalry": "B",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "tiebi",
+    "personality": "bold",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "004d3908",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  },
+  {
+    "id": "off-217",
+    "name": "向朗",
+    "courtesy_name": "巨达",
+    "born": 167,
+    "appear_year": 183,
+    "died": 247,
+    "affinity_value": 75,
+    "default_faction": "shu-han",
+    "stats": {
+      "leadership": 52,
+      "might": 30,
+      "intellect": 76,
+      "politics": 84,
+      "charisma": 75
+    },
+    "aptitudes": {
+      "spear": "C",
+      "halberd": "C",
+      "bow": "C",
+      "cavalry": "C",
+      "siege": "C",
+      "navy": "C"
+    },
+    "skill_id": "yanli",
+    "personality": "calm",
+    "loyalty_affinity": "normal",
+    "sworn_group_id": "",
+    "portrait_seed": "002b6bca",
+    "liked_ids": [],
+    "disliked_ids": [],
+    "spouse_id": ""
+  }
+]

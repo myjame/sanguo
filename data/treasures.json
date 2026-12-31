@@ -1,0 +1,164 @@
+[
+  {
+    "id": "fangtian",
+    "name": "方天画戟",
+    "glyph": "戟",
+    "category": "神兵",
+    "stats": {
+      "might": 8
+    },
+    "summary": "武力+8；单挑与突击威力增强。"
+  },
+  {
+    "id": "qinglong",
+    "name": "青龙偃月刀",
+    "glyph": "刀",
+    "category": "神兵",
+    "stats": {
+      "might": 7
+    },
+    "summary": "武力+7；单挑必杀威力增强。"
+  },
+  {
+    "id": "zhangba",
+    "name": "丈八蛇矛",
+    "glyph": "矛",
+    "category": "神兵",
+    "stats": {
+      "might": 6
+    },
+    "summary": "武力+6；枪兵破阵威力增强。"
+  },
+  {
+    "id": "yitian",
+    "name": "倚天剑",
+    "glyph": "剑",
+    "category": "神兵",
+    "stats": {
+      "might": 6,
+      "charisma": 2
+    },
+    "summary": "武力+6、魅力+2。"
+  },
+  {
+    "id": "qinggang",
+    "name": "青釭剑",
+    "glyph": "锋",
+    "category": "神兵",
+    "stats": {
+      "might": 6
+    },
+    "summary": "武力+6；单挑无视部分防御。"
+  },
+  {
+    "id": "chitu",
+    "name": "赤兔马",
+    "glyph": "马",
+    "category": "名马",
+    "stats": {
+      "might": 3
+    },
+    "summary": "战败免于被俘，陆上撤退无损。"
+  },
+  {
+    "id": "dilu",
+    "name": "的卢马",
+    "glyph": "卢",
+    "category": "名马",
+    "stats": {
+      "charisma": 4
+    },
+    "summary": "魅力+4；战败免于被俘。"
+  },
+  {
+    "id": "jueying",
+    "name": "绝影",
+    "glyph": "影",
+    "category": "名马",
+    "stats": {
+      "leadership": 3
+    },
+    "summary": "统率+3；免于被俘。"
+  },
+  {
+    "id": "zhuahuang",
+    "name": "爪黄飞电",
+    "glyph": "电",
+    "category": "名马",
+    "stats": {
+      "charisma": 3
+    },
+    "summary": "魅力+3；骑兵移动小幅增强。"
+  },
+  {
+    "id": "sunzi",
+    "name": "孙子兵法",
+    "glyph": "法",
+    "category": "兵书",
+    "stats": {
+      "intellect": 8,
+      "leadership": 2
+    },
+    "summary": "智力+8、统率+2；舌战与计略增强。"
+  },
+  {
+    "id": "mengde",
+    "name": "孟德新书",
+    "glyph": "书",
+    "category": "兵书",
+    "stats": {
+      "intellect": 7
+    },
+    "summary": "智力+7；技巧P获取小幅提高。"
+  },
+  {
+    "id": "taiping",
+    "name": "太平要术",
+    "glyph": "术",
+    "category": "兵书",
+    "stats": {
+      "intellect": 6
+    },
+    "summary": "智力+6；计略成功率+10%。"
+  },
+  {
+    "id": "dunjia",
+    "name": "遁甲天书",
+    "glyph": "甲",
+    "category": "兵书",
+    "stats": {
+      "intellect": 7
+    },
+    "summary": "智力+7；火攻伤害+15%。"
+  },
+  {
+    "id": "qingnang",
+    "name": "青囊书",
+    "glyph": "医",
+    "category": "传世重宝",
+    "stats": {
+      "politics": 6
+    },
+    "summary": "政务+6；每旬加速恢复伤势。"
+  },
+  {
+    "id": "shanhai",
+    "name": "山海经",
+    "glyph": "经",
+    "category": "传世重宝",
+    "stats": {
+      "politics": 7
+    },
+    "summary": "政务+7；内政产出小幅提高。"
+  },
+  {
+    "id": "yuxi",
+    "name": "传国玉玺",
+    "glyph": "玺",
+    "category": "传世重宝",
+    "stats": {
+      "charisma": 10
+    },
+    "summary": "魅力+10；每旬声望与技巧P大增，免降。"
+  }
+]

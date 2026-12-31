@@ -1,0 +1,86 @@
+[
+  {
+    "id": "first_blood",
+    "glyph": "战",
+    "title": "初试锋芒",
+    "description": "在大地图发动战法击溃或攻占敌军据点。"
+  },
+  {
+    "id": "unifier",
+    "glyph": "统",
+    "title": "山河一统",
+    "description": "达成任意历史剧本统一胜利。"
+  },
+  {
+    "id": "orthodox_sage",
+    "glyph": "正",
+    "title": "正统青史",
+    "description": "全程零作弊完成任意剧本统一。"
+  },
+  {
+    "id": "divine_sandbox",
+    "glyph": "策",
+    "title": "神策纵横",
+    "description": "开启神策秘籍或内置编辑器自由沙盘推演。"
+  },
+  {
+    "id": "merge_master",
+    "glyph": "筑",
+    "title": "巧匠神工",
+    "description": "通过吸收合并建成一座Lv.3内政设施。"
+  },
+  {
+    "id": "inferno",
+    "glyph": "火",
+    "title": "火烧连营",
+    "description": "在战场上引爆火球或火种造成连环烈焰。"
+  },
+  {
+    "id": "duel_hero",
+    "glyph": "武",
+    "title": "万夫莫敌",
+    "description": "在武将单挑中取得胜利。"
+  },
+  {
+    "id": "debate_master",
+    "glyph": "舌",
+    "title": "舌战群儒",
+    "description": "在文臣舌战中取得胜利。"
+  },
+  {
+    "id": "tech_pioneer",
+    "glyph": "技",
+    "title": "百工兴邦",
+    "description": "完成任意一项技巧研究或PK能力研究。"
+  },
+  {
+    "id": "corps_lord",
+    "glyph": "督",
+    "title": "分封都督",
+    "description": "设立第2军团并委任都督统筹方略。"
+  },
+  {
+    "id": "challenge_win",
+    "glyph": "擂",
+    "title": "决战称霸",
+    "description": "通关任意一关PK「决战称霸」挑战。"
+  },
+  {
+    "id": "custom_founder",
+    "glyph": "英",
+    "title": "自创英豪",
+    "description": "在工坊创建新武将并投入战局。"
+  },
+  {
+    "id": "treasure_lord",
+    "glyph": "宝",
+    "title": "传世藏珍",
+    "description": "拥有或赏赐任意传世神兵名宝。"
+  },
+  {
+    "id": "imperial_rank",
+    "glyph": "爵",
+    "title": "位极人臣",
+    "description": "晋封国公、诸侯王或九五至尊。"
+  }
+]

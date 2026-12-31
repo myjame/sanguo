@@ -1,0 +1,222 @@
+class_name TurnEngine
+extends RefCounted
+
+## 「旬」主循环引擎：月初金、季首粮、断粮溃散、设施/火海/建设/研究结算、AI、事件、胜负判定
+
+static func end_xun(state: Dictionary, data: Dictionary, run_ai: bool = true) -> Dictionary:
+	if str(state.get("outcome", "")) != "":
+		return {"ok": false, "msg": "本局已分胜负。"}
+
+	# 1. Run AI for enemy factions & delegated player corps (2..4)
+	if run_ai:
+		AIController.run_all_factions(state, data)
+
+	# 2. Advance calendar
+	var next_xun := int(state["xun"]) + 1
+	var next_month := int(state["month"])
+	var next_year := int(state["year"])
+	if next_xun >= 3:
+		next_xun = 0
+		next_month += 1
+		if next_month > 12:
+			next_month = 1
+			next_year += 1
+	state["xun"] = next_xun
+	state["month"] = next_month
+	state["year"] = next_year
+	state["turn"] = int(state["turn"]) + 1
+	state["wind_dir"] = (int(state["wind_dir"]) + (GameStateBuilder.next_rand(state) % 2)) % 6
+
+	# 3. Monthly gold income (every 1st xun of month) & Seasonal food income (Jan/Apr/Jul/Oct 1st xun)
+	var is_month_start := (next_xun == 0)
+	var is_season_start := is_month_start and (next_month in [1, 4, 7, 10])
+
+	for sid in state["settlements"].keys():
+		var s: Dictionary = state["settlements"][sid]
+		s["acted_this_xun"] = false
+		if s["owner"] == "":
+			continue
+		if is_month_start and s["kind"] == "city":
+			var gold_in := DomesticEngine.calc_monthly_gold_income(sid, state, data)
+			s["gold"] = int(s["gold"]) + gold_in
+		if is_season_start and s["kind"] == "city":
+			var food_in := DomesticEngine.calc_seasonal_food_income(sid, state, data)
+			s["food"] = int(s["food"]) + food_in
+		# Passive public order / spirit stabilization & zhengshou tax
+		if SkillHooks.settlement_has_skill(sid, "zhengshou", state):
+			s["gold"] = int(s["gold"]) + 85
+		if s["durability"] < s["max_durability"]:
+			s["durability"] = mini(int(s["max_durability"]), int(s["durability"]) + 40)
+
+	# 4. Advance plot constructions (including PK absorbed Lv.2/Lv.3 completions!)
+	for pk in state["plots"].keys():
+		var p: Dictionary = state["plots"][pk]
+		if int(p["build_xuns_left"]) > 0:
+			p["build_xuns_left"] = int(p["build_xuns_left"]) - 1
+			if int(p["build_xuns_left"]) <= 0:
+				var plv := int(p["pending_level"])
+				p["level"] = maxi(1, plv)
+				p["building"] = str(p["pending_building"])
+				p["pending_building"] = ""
+				p["pending_level"] = 0
+				var bname := str(DomesticEngine.BUILDINGS.get(p["building"], {}).get("name", p["building"]))
+				var sname := str(state["settlements"].get(p["settlement_id"], {}).get("name", ""))
+				GameStateBuilder.add_log(state, "domestic", "%s 的【%s】Lv.%d 竣工！" % [sname, bname, int(p["level"])])
+
+	# 5. Advance research & diplomacy timers
+	GrowthEngine.process_research_xun(state, data)
+	for dk in state["diplomacy"].keys():
+		var d: Dictionary = state["diplomacy"][dk]
+		if int(d.get("alliance_xuns", 0)) > 0:
+			d["alliance_xuns"] = int(d["alliance_xuns"]) - 1
+		if int(d.get("truce_xuns", 0)) > 0:
+			d["truce_xuns"] = int(d["truce_xuns"]) - 1
+
+	# 6. Process units: reset acted/moved, status timers, ration consumption & starvation!
+	var starving_dead: Array[String] = []
+	for uid in state["units"].keys():
+		var u: Dictionary = state["units"][uid]
+		u["moved"] = false
+		u["acted"] = false
+		if str(u.get("status", "")) != "":
+			u["status_xuns"] = int(u.get("status_xuns", 0)) - 1
+			if int(u["status_xuns"]) <= 0:
+				u["status"] = ""
+		# Spirit regen skill (奏乐)
+		var uh := SkillHooks.get_unit_hooks(u, state, data)
+		if int(uh.get("spirit_regen", 0)) > 0:
+			u["spirit"] = mini(120, int(u["spirit"]) + int(uh["spirit_regen"]))
+		# Food consumption
+		var food_need := maxi(50, int(round(float(u["troops"]) * 0.08)))
+		u["food"] = int(u["food"]) - food_need
+		if int(u["food"]) <= 0:
+			u["food"] = 0
+			var desert := maxi(150, int(round(float(u["troops"]) * 0.20)))
+			u["troops"] = maxi(0, int(u["troops"]) - desert)
+			u["spirit"] = maxi(0, int(u["spirit"]) - 20)
+			if int(u["troops"]) <= 0:
+				starving_dead.append(uid)
+	for dead_id in starving_dead:
+		CombatEngine._destroy_unit(dead_id, state, "", false)
+
+	# 7. Process field facilities & wind-driven fire spread
+	FacilityEngine.process_facilities_xun(state, data)
+	StratagemFireEngine.process_fires_xun(state, data)
+
+	# 8. Refresh AP, passive TP & imperial ranks
+	for fid in state["factions"].keys():
+		var fac: Dictionary = state["factions"][fid]
+		if not bool(fac.get("active", false)):
+			continue
+		var city_cnt := 0
+		for sid in state["settlements"].keys():
+			if state["settlements"][sid]["kind"] == "city" and state["settlements"][sid]["owner"] == fid:
+				city_cnt += 1
+		if city_cnt == 0 and str(state["mode"]) == "campaign":
+			fac["active"] = false
+			continue
+		var ap_gain := clampi(28 + city_cnt * 6, 30, 85)
+		fac["ap"] = mini(int(fac["max_ap"]), int(fac["ap"]) + ap_gain)
+		fac["tp"] = int(fac["tp"]) + 10 + city_cnt * 4
+		DiplomacyCorpsEngine.promote_rank_check(fid, state)
+
+	# 9. Officer recovery & loyalty (and lifespan if enabled)
+	for oid in state["officers"].keys():
+		var off: Dictionary = state["officers"][oid]
+		if not bool(off["alive"]):
+			continue
+		off["acted"] = false
+		if int(off["injury"]) > 0:
+			var heal := 2 if str(off.get("treasure_id", "")) == "qingnang" else 1
+			off["injury"] = maxi(0, int(off["injury"]) - heal)
+		if not bool(state["no_lifespan"]) and not oid.begins_with("custom-") and next_xun == 0 and next_month == 1:
+			if next_year > int(off["died"]) and str(off["in_unit_id"]) == "":
+				off["alive"] = false
+				GameStateBuilder.add_log(state, "system", "一代名臣/将领【%s】寿终正寝。" % off["name"])
+
+	# 10. Trigger historical event occasionally on campaign
+	if str(state["mode"]) == "campaign" and state["active_event"].is_empty() and state["pending_events"].size() > 0:
+		if int(state["turn"]) % 5 == 0:
+			var ev_title := str(state["pending_events"].pop_front())
+			if data["events_by_title"].has(ev_title):
+				state["active_event"] = data["events_by_title"][ev_title].duplicate(true)
+
+	# 11. Victory / defeat / challenge checks
+	_check_outcome(state, data)
+
+	return {"ok": true, "date": GameStateBuilder.format_date(state)}
+
+static func resolve_event(choice_id: String, state: Dictionary) -> Dictionary:
+	var ev: Dictionary = state.get("active_event", {})
+	if ev.is_empty():
+		return {"ok": false, "msg": "当前无历史事件。"}
+	var pf := str(state["player_faction"])
+	var home_sid := ""
+	for sid in state["settlements"].keys():
+		if state["settlements"][sid]["owner"] == pf and state["settlements"][sid]["kind"] == "city":
+			home_sid = sid
+			break
+	for ch in ev.get("choices", []):
+		if str(ch["id"]) == choice_id:
+			if home_sid != "":
+				var s: Dictionary = state["settlements"][home_sid]
+				s["gold"] = maxi(0, int(s["gold"]) - int(ch.get("gold_cost", 0)))
+				s["food"] = maxi(0, int(s["food"]) + int(ch.get("food_gain", 0)) - int(ch.get("food_cost", 0)))
+				s["troops"] = int(s["troops"]) + int(ch.get("troops_gain", 0))
+				s["public_order"] = mini(100, int(s["public_order"]) + int(ch.get("order_gain", 0)))
+				s["spirit"] = mini(120, int(s["spirit"]) + int(ch.get("spirit_gain", 0)))
+			state["factions"][pf]["tp"] = int(state["factions"][pf]["tp"]) + int(ch.get("tp_gain", 0))
+			if int(ch.get("relation_gain", 0)) > 0:
+				for dk in state["diplomacy"].keys():
+					if dk.contains(pf):
+						state["diplomacy"][dk]["relation"] = mini(100, int(state["diplomacy"][dk]["relation"]) + int(ch["relation_gain"]))
+			GameStateBuilder.add_log(state, "system", "历史事件【%s】抉择：%s！" % [ev["title"], ch["label"]])
+			break
+	state["active_event"] = {}
+	return {"ok": true, "msg": "已颁行抉择！"}
+
+static func _check_outcome(state: Dictionary, data: Dictionary) -> void:
+	var pf := str(state["player_faction"])
+	if str(state["mode"]) == "challenge":
+		var ch: Dictionary = data["challenges_by_id"].get(str(state["challenge_id"]), {})
+		var enemy_fac := str(ch.get("enemy_faction", ""))
+		var p_units := 0
+		var e_units := 0
+		for uid in state["units"].keys():
+			var u: Dictionary = state["units"][uid]
+			if int(u["troops"]) <= 0:
+				continue
+			if u["faction"] == pf:
+				p_units += 1
+			elif u["faction"] == enemy_fac:
+				e_units += 1
+		var target_sid := str(ch.get("target_settlement", ""))
+		var got_target: bool = target_sid != "" and state["settlements"].has(target_sid) and state["settlements"][target_sid]["owner"] == pf
+		if e_units == 0 or got_target:
+			state["outcome"] = "victory"
+			state["outcome_reason"] = "恭喜主公通关决战称霸【%s】！" % state["challenge_name"]
+		elif p_units == 0:
+			state["outcome"] = "defeat"
+			state["outcome_reason"] = "我军全军覆没，挑战失败。"
+		elif int(state["turn"]) > int(state["challenge_limit_xuns"]):
+			state["outcome"] = "defeat"
+			state["outcome_reason"] = "已超出限定旬数，挑战失败。"
+		return
+
+	# Campaign mode
+	var p_cities := 0
+	var e_cities := 0
+	for sid in state["settlements"].keys():
+		var s: Dictionary = state["settlements"][sid]
+		if s["kind"] != "city":
+			continue
+		if s["owner"] == pf:
+			p_cities += 1
+		elif s["owner"] != "":
+			e_cities += 1
+	if p_cities == 0:
+		state["outcome"] = "defeat"
+		state["outcome_reason"] = "最后一座城池沦陷，霸业终结。"
+	elif e_cities == 0:
+		state["outcome"] = "victory"
+		state["outcome_reason"] = "天下归心，四海一统！主公成就千秋帝业！"

@@ -1,0 +1,3228 @@
+[
+  {
+    "id": "wuwei",
+    "name": "武威",
+    "region": "凉州",
+    "kind": "city",
+    "q": 11,
+    "r": 16,
+    "terrain": "mountain",
+    "size": "small",
+    "max_durability": 3000,
+    "base_gold": 1200,
+    "base_food": 4500,
+    "base_troops": 10000,
+    "plot_coords": [
+      [
+        12,
+        16
+      ],
+      [
+        11,
+        15
+      ],
+      [
+        10,
+        15
+      ],
+      [
+        10,
+        16
+      ],
+      [
+        10,
+        17
+      ],
+      [
+        11,
+        17
+      ],
+      [
+        13,
+        16
+      ],
+      [
+        12,
+        15
+      ],
+      [
+        12,
+        17
+      ],
+      [
+        12,
+        14
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "xiliang",
+    "name": "西凉",
+    "region": "凉州",
+    "kind": "city",
+    "q": 16,
+    "r": 22,
+    "terrain": "plain",
+    "size": "medium",
+    "max_durability": 3500,
+    "base_gold": 1500,
+    "base_food": 6000,
+    "base_troops": 14000,
+    "plot_coords": [
+      [
+        17,
+        22
+      ],
+      [
+        16,
+        21
+      ],
+      [
+        15,
+        21
+      ],
+      [
+        15,
+        22
+      ],
+      [
+        15,
+        23
+      ],
+      [
+        16,
+        23
+      ],
+      [
+        18,
+        22
+      ],
+      [
+        17,
+        21
+      ],
+      [
+        17,
+        23
+      ],
+      [
+        17,
+        20
+      ],
+      [
+        16,
+        20
+      ],
+      [
+        15,
+        20
+      ]
+    ],
+    "landmark_seal": "凉州铁马",
+    "landmark_verse": "祁连雪照金城道，西风牧马雁门秋。"
+  },
+  {
+    "id": "tianshui",
+    "name": "天水",
+    "region": "雍州",
+    "kind": "city",
+    "q": 23,
+    "r": 27,
+    "terrain": "mountain",
+    "size": "medium",
+    "max_durability": 3800,
+    "base_gold": 1800,
+    "base_food": 7500,
+    "base_troops": 15000,
+    "plot_coords": [
+      [
+        24,
+        27
+      ],
+      [
+        24,
+        26
+      ],
+      [
+        23,
+        26
+      ],
+      [
+        22,
+        27
+      ],
+      [
+        23,
+        28
+      ],
+      [
+        24,
+        28
+      ],
+      [
+        25,
+        27
+      ],
+      [
+        25,
+        26
+      ],
+      [
+        25,
+        28
+      ],
+      [
+        24,
+        25
+      ],
+      [
+        23,
+        25
+      ],
+      [
+        22,
+        25
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "changan",
+    "name": "长安",
+    "region": "雍州",
+    "kind": "city",
+    "q": 32,
+    "r": 27,
+    "terrain": "plain",
+    "size": "large",
+    "max_durability": 5000,
+    "base_gold": 3200,
+    "base_food": 12000,
+    "base_troops": 22000,
+    "plot_coords": [
+      [
+        33,
+        27
+      ],
+      [
+        33,
+        26
+      ],
+      [
+        32,
+        26
+      ],
+      [
+        31,
+        27
+      ],
+      [
+        32,
+        28
+      ],
+      [
+        33,
+        28
+      ],
+      [
+        34,
+        27
+      ],
+      [
+        34,
+        26
+      ],
+      [
+        34,
+        28
+      ],
+      [
+        33,
+        25
+      ],
+      [
+        32,
+        25
+      ],
+      [
+        31,
+        25
+      ],
+      [
+        31,
+        26
+      ],
+      [
+        30,
+        27
+      ],
+      [
+        31,
+        28
+      ],
+      [
+        31,
+        29
+      ]
+    ],
+    "landmark_seal": "关中重镇",
+    "landmark_verse": "秦岭云横护函谷，八水绕城定雍岐。"
+  },
+  {
+    "id": "hongnong",
+    "name": "弘农",
+    "region": "司隶",
+    "kind": "city",
+    "q": 39,
+    "r": 26,
+    "terrain": "pass",
+    "size": "small",
+    "max_durability": 3400,
+    "base_gold": 1400,
+    "base_food": 5500,
+    "base_troops": 12000,
+    "plot_coords": [
+      [
+        40,
+        26
+      ],
+      [
+        39,
+        25
+      ],
+      [
+        38,
+        25
+      ],
+      [
+        38,
+        26
+      ],
+      [
+        38,
+        27
+      ],
+      [
+        39,
+        27
+      ],
+      [
+        41,
+        26
+      ],
+      [
+        40,
+        25
+      ],
+      [
+        40,
+        27
+      ],
+      [
+        40,
+        24
+      ]
+    ],
+    "landmark_seal": "函谷雄关",
+    "landmark_verse": "一夫当关万夫莫，桃林险隘扼东都。"
+  },
+  {
+    "id": "luoyang",
+    "name": "洛阳",
+    "region": "司隶",
+    "kind": "city",
+    "q": 46,
+    "r": 26,
+    "terrain": "plain",
+    "size": "large",
+    "max_durability": 5500,
+    "base_gold": 3800,
+    "base_food": 14000,
+    "base_troops": 24000,
+    "plot_coords": [
+      [
+        47,
+        26
+      ],
+      [
+        46,
+        25
+      ],
+      [
+        45,
+        25
+      ],
+      [
+        45,
+        26
+      ],
+      [
+        45,
+        27
+      ],
+      [
+        46,
+        27
+      ],
+      [
+        48,
+        26
+      ],
+      [
+        47,
+        25
+      ],
+      [
+        47,
+        27
+      ],
+      [
+        47,
+        24
+      ],
+      [
+        46,
+        24
+      ],
+      [
+        45,
+        24
+      ],
+      [
+        44,
+        25
+      ],
+      [
+        44,
+        26
+      ],
+      [
+        44,
+        27
+      ],
+      [
+        45,
+        28
+      ]
+    ],
+    "landmark_seal": "帝都胜迹",
+    "landmark_verse": "伊阙龙门映嵩岳，洛水清波贯神州。"
+  },
+  {
+    "id": "jinyang",
+    "name": "晋阳",
+    "region": "并州",
+    "kind": "city",
+    "q": 36,
+    "r": 17,
+    "terrain": "mountain",
+    "size": "medium",
+    "max_durability": 3800,
+    "base_gold": 1800,
+    "base_food": 7000,
+    "base_troops": 15000,
+    "plot_coords": [
+      [
+        37,
+        17
+      ],
+      [
+        37,
+        16
+      ],
+      [
+        36,
+        16
+      ],
+      [
+        35,
+        17
+      ],
+      [
+        36,
+        18
+      ],
+      [
+        37,
+        18
+      ],
+      [
+        38,
+        17
+      ],
+      [
+        38,
+        16
+      ],
+      [
+        38,
+        18
+      ],
+      [
+        37,
+        15
+      ],
+      [
+        36,
+        15
+      ],
+      [
+        35,
+        15
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "ji",
+    "name": "蓟",
+    "region": "幽州",
+    "kind": "city",
+    "q": 44,
+    "r": 11,
+    "terrain": "plain",
+    "size": "medium",
+    "max_durability": 4000,
+    "base_gold": 2200,
+    "base_food": 8000,
+    "base_troops": 16000,
+    "plot_coords": [
+      [
+        45,
+        11
+      ],
+      [
+        45,
+        10
+      ],
+      [
+        44,
+        10
+      ],
+      [
+        43,
+        11
+      ],
+      [
+        44,
+        12
+      ],
+      [
+        45,
+        12
+      ],
+      [
+        46,
+        11
+      ],
+      [
+        46,
+        10
+      ],
+      [
+        46,
+        12
+      ],
+      [
+        45,
+        9
+      ],
+      [
+        44,
+        9
+      ],
+      [
+        43,
+        9
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "beiping",
+    "name": "北平",
+    "region": "幽州",
+    "kind": "city",
+    "q": 53,
+    "r": 10,
+    "terrain": "plain",
+    "size": "medium",
+    "max_durability": 3800,
+    "base_gold": 1900,
+    "base_food": 7500,
+    "base_troops": 15000,
+    "plot_coords": [
+      [
+        54,
+        10
+      ],
+      [
+        53,
+        9
+      ],
+      [
+        52,
+        9
+      ],
+      [
+        52,
+        10
+      ],
+      [
+        52,
+        11
+      ],
+      [
+        53,
+        11
+      ],
+      [
+        55,
+        10
+      ],
+      [
+        54,
+        9
+      ],
+      [
+        54,
+        11
+      ],
+      [
+        54,
+        8
+      ],
+      [
+        53,
+        8
+      ],
+      [
+        52,
+        8
+      ]
+    ],
+    "landmark_seal": "卢龙古塞",
+    "landmark_verse": "燕山苍莽接辽海，白马义从护北疆。"
+  },
+  {
+    "id": "xiangping",
+    "name": "襄平",
+    "region": "辽东",
+    "kind": "city",
+    "q": 65,
+    "r": 9,
+    "terrain": "coast",
+    "size": "small",
+    "max_durability": 3200,
+    "base_gold": 1500,
+    "base_food": 6000,
+    "base_troops": 12000,
+    "plot_coords": [
+      [
+        66,
+        9
+      ],
+      [
+        66,
+        8
+      ],
+      [
+        65,
+        8
+      ],
+      [
+        64,
+        9
+      ],
+      [
+        65,
+        10
+      ],
+      [
+        66,
+        10
+      ],
+      [
+        67,
+        9
+      ],
+      [
+        67,
+        8
+      ],
+      [
+        67,
+        10
+      ],
+      [
+        66,
+        7
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "nanpi",
+    "name": "南皮",
+    "region": "冀州",
+    "kind": "city",
+    "q": 51,
+    "r": 17,
+    "terrain": "plain",
+    "size": "medium",
+    "max_durability": 4000,
+    "base_gold": 2400,
+    "base_food": 9000,
+    "base_troops": 17000,
+    "plot_coords": [
+      [
+        52,
+        17
+      ],
+      [
+        52,
+        16
+      ],
+      [
+        51,
+        16
+      ],
+      [
+        50,
+        17
+      ],
+      [
+        51,
+        18
+      ],
+      [
+        52,
+        18
+      ],
+      [
+        53,
+        17
+      ],
+      [
+        53,
+        16
+      ],
+      [
+        53,
+        18
+      ],
+      [
+        52,
+        15
+      ],
+      [
+        51,
+        15
+      ],
+      [
+        50,
+        15
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "ye",
+    "name": "邺",
+    "region": "冀州",
+    "kind": "city",
+    "q": 45,
+    "r": 20,
+    "terrain": "plain",
+    "size": "large",
+    "max_durability": 5200,
+    "base_gold": 3400,
+    "base_food": 13000,
+    "base_troops": 24000,
+    "plot_coords": [
+      [
+        46,
+        20
+      ],
+      [
+        45,
+        19
+      ],
+      [
+        44,
+        19
+      ],
+      [
+        44,
+        20
+      ],
+      [
+        44,
+        21
+      ],
+      [
+        45,
+        21
+      ],
+      [
+        47,
+        20
+      ],
+      [
+        46,
+        19
+      ],
+      [
+        46,
+        21
+      ],
+      [
+        46,
+        18
+      ],
+      [
+        45,
+        18
+      ],
+      [
+        44,
+        18
+      ],
+      [
+        43,
+        19
+      ],
+      [
+        43,
+        20
+      ],
+      [
+        43,
+        21
+      ],
+      [
+        44,
+        22
+      ]
+    ],
+    "landmark_seal": "铜雀霜台",
+    "landmark_verse": "漳河流水连邺城，高台秋风望九州。"
+  },
+  {
+    "id": "pingyuan",
+    "name": "平原",
+    "region": "青州",
+    "kind": "city",
+    "q": 57,
+    "r": 19,
+    "terrain": "plain",
+    "size": "medium",
+    "max_durability": 3600,
+    "base_gold": 1800,
+    "base_food": 7500,
+    "base_troops": 14000,
+    "plot_coords": [
+      [
+        58,
+        19
+      ],
+      [
+        58,
+        18
+      ],
+      [
+        57,
+        18
+      ],
+      [
+        56,
+        19
+      ],
+      [
+        57,
+        20
+      ],
+      [
+        58,
+        20
+      ],
+      [
+        59,
+        19
+      ],
+      [
+        59,
+        18
+      ],
+      [
+        59,
+        20
+      ],
+      [
+        58,
+        17
+      ],
+      [
+        57,
+        17
+      ],
+      [
+        56,
+        17
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "beihai",
+    "name": "北海",
+    "region": "青州",
+    "kind": "city",
+    "q": 66,
+    "r": 20,
+    "terrain": "coast",
+    "size": "medium",
+    "max_durability": 3800,
+    "base_gold": 2200,
+    "base_food": 8500,
+    "base_troops": 15000,
+    "plot_coords": [
+      [
+        67,
+        20
+      ],
+      [
+        66,
+        19
+      ],
+      [
+        65,
+        19
+      ],
+      [
+        65,
+        20
+      ],
+      [
+        65,
+        21
+      ],
+      [
+        66,
+        21
+      ],
+      [
+        68,
+        20
+      ],
+      [
+        67,
+        19
+      ],
+      [
+        67,
+        21
+      ],
+      [
+        67,
+        18
+      ],
+      [
+        66,
+        18
+      ],
+      [
+        65,
+        18
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "puyang",
+    "name": "濮阳",
+    "region": "兖州",
+    "kind": "city",
+    "q": 55,
+    "r": 25,
+    "terrain": "plain",
+    "size": "medium",
+    "max_durability": 4000,
+    "base_gold": 2400,
+    "base_food": 9000,
+    "base_troops": 17000,
+    "plot_coords": [
+      [
+        56,
+        25
+      ],
+      [
+        56,
+        24
+      ],
+      [
+        55,
+        24
+      ],
+      [
+        54,
+        25
+      ],
+      [
+        55,
+        26
+      ],
+      [
+        56,
+        26
+      ],
+      [
+        57,
+        25
+      ],
+      [
+        57,
+        24
+      ],
+      [
+        57,
+        26
+      ],
+      [
+        56,
+        23
+      ],
+      [
+        55,
+        23
+      ],
+      [
+        54,
+        23
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "chenliu",
+    "name": "陈留",
+    "region": "兖州",
+    "kind": "city",
+    "q": 51,
+    "r": 29,
+    "terrain": "plain",
+    "size": "medium",
+    "max_durability": 4200,
+    "base_gold": 2600,
+    "base_food": 10000,
+    "base_troops": 18000,
+    "plot_coords": [
+      [
+        52,
+        29
+      ],
+      [
+        52,
+        28
+      ],
+      [
+        51,
+        28
+      ],
+      [
+        50,
+        29
+      ],
+      [
+        51,
+        30
+      ],
+      [
+        52,
+        30
+      ],
+      [
+        53,
+        29
+      ],
+      [
+        53,
+        28
+      ],
+      [
+        53,
+        30
+      ],
+      [
+        51,
+        27
+      ],
+      [
+        50,
+        27
+      ],
+      [
+        50,
+        28
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "xuchang",
+    "name": "许昌",
+    "region": "豫州",
+    "kind": "city",
+    "q": 53,
+    "r": 33,
+    "terrain": "plain",
+    "size": "large",
+    "max_durability": 4800,
+    "base_gold": 3200,
+    "base_food": 12500,
+    "base_troops": 22000,
+    "plot_coords": [
+      [
+        54,
+        33
+      ],
+      [
+        54,
+        32
+      ],
+      [
+        53,
+        32
+      ],
+      [
+        52,
+        33
+      ],
+      [
+        53,
+        34
+      ],
+      [
+        54,
+        34
+      ],
+      [
+        55,
+        33
+      ],
+      [
+        55,
+        32
+      ],
+      [
+        55,
+        34
+      ],
+      [
+        54,
+        31
+      ],
+      [
+        53,
+        31
+      ],
+      [
+        52,
+        31
+      ],
+      [
+        52,
+        32
+      ],
+      [
+        51,
+        33
+      ],
+      [
+        52,
+        34
+      ],
+      [
+        52,
+        35
+      ]
+    ],
+    "landmark_seal": "颍川霸基",
+    "landmark_verse": "许下屯田千顷绿，颍水清风待风云。"
+  },
+  {
+    "id": "xuzhou",
+    "name": "下邳",
+    "region": "徐州",
+    "kind": "city",
+    "q": 66,
+    "r": 28,
+    "terrain": "river",
+    "size": "large",
+    "max_durability": 4600,
+    "base_gold": 2900,
+    "base_food": 11000,
+    "base_troops": 20000,
+    "plot_coords": [
+      [
+        67,
+        28
+      ],
+      [
+        66,
+        27
+      ],
+      [
+        65,
+        27
+      ],
+      [
+        65,
+        28
+      ],
+      [
+        65,
+        29
+      ],
+      [
+        66,
+        29
+      ],
+      [
+        68,
+        28
+      ],
+      [
+        67,
+        27
+      ],
+      [
+        67,
+        29
+      ],
+      [
+        67,
+        26
+      ],
+      [
+        66,
+        26
+      ],
+      [
+        65,
+        26
+      ],
+      [
+        64,
+        27
+      ],
+      [
+        64,
+        28
+      ],
+      [
+        64,
+        29
+      ],
+      [
+        65,
+        30
+      ]
+    ],
+    "landmark_seal": "彭城古风",
+    "landmark_verse": "泗水汴流汇下邳，千古霸王起兵处。"
+  },
+  {
+    "id": "runan",
+    "name": "汝南",
+    "region": "豫州",
+    "kind": "city",
+    "q": 58,
+    "r": 36,
+    "terrain": "plain",
+    "size": "medium",
+    "max_durability": 3600,
+    "base_gold": 1900,
+    "base_food": 8000,
+    "base_troops": 15000,
+    "plot_coords": [
+      [
+        59,
+        36
+      ],
+      [
+        58,
+        35
+      ],
+      [
+        57,
+        35
+      ],
+      [
+        57,
+        36
+      ],
+      [
+        57,
+        37
+      ],
+      [
+        58,
+        37
+      ],
+      [
+        60,
+        36
+      ],
+      [
+        59,
+        35
+      ],
+      [
+        59,
+        37
+      ],
+      [
+        59,
+        34
+      ],
+      [
+        58,
+        34
+      ],
+      [
+        57,
+        34
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "shouchun",
+    "name": "寿春",
+    "region": "淮南",
+    "kind": "city",
+    "q": 67,
+    "r": 36,
+    "terrain": "river",
+    "size": "medium",
+    "max_durability": 4200,
+    "base_gold": 2500,
+    "base_food": 10000,
+    "base_troops": 18000,
+    "plot_coords": [
+      [
+        68,
+        36
+      ],
+      [
+        67,
+        35
+      ],
+      [
+        66,
+        35
+      ],
+      [
+        66,
+        36
+      ],
+      [
+        66,
+        37
+      ],
+      [
+        67,
+        37
+      ],
+      [
+        69,
+        36
+      ],
+      [
+        68,
+        35
+      ],
+      [
+        68,
+        37
+      ],
+      [
+        68,
+        34
+      ],
+      [
+        67,
+        34
+      ],
+      [
+        66,
+        34
+      ]
+    ],
+    "landmark_seal": "淮南都会",
+    "landmark_verse": "芍陂千秋润肥水，八公草木皆兵影。"
+  },
+  {
+    "id": "lujiang",
+    "name": "庐江",
+    "region": "扬州",
+    "kind": "city",
+    "q": 73,
+    "r": 41,
+    "terrain": "river",
+    "size": "medium",
+    "max_durability": 3800,
+    "base_gold": 2100,
+    "base_food": 8500,
+    "base_troops": 16000,
+    "plot_coords": [
+      [
+        74,
+        41
+      ],
+      [
+        74,
+        40
+      ],
+      [
+        73,
+        40
+      ],
+      [
+        72,
+        41
+      ],
+      [
+        73,
+        42
+      ],
+      [
+        74,
+        42
+      ],
+      [
+        75,
+        41
+      ],
+      [
+        75,
+        40
+      ],
+      [
+        75,
+        42
+      ],
+      [
+        74,
+        39
+      ],
+      [
+        73,
+        39
+      ],
+      [
+        72,
+        39
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "jianye",
+    "name": "建业",
+    "region": "扬州",
+    "kind": "city",
+    "q": 79,
+    "r": 37,
+    "terrain": "river",
+    "size": "large",
+    "max_durability": 5200,
+    "base_gold": 3500,
+    "base_food": 13000,
+    "base_troops": 24000,
+    "plot_coords": [
+      [
+        80,
+        37
+      ],
+      [
+        80,
+        36
+      ],
+      [
+        79,
+        36
+      ],
+      [
+        78,
+        37
+      ],
+      [
+        79,
+        38
+      ],
+      [
+        80,
+        38
+      ],
+      [
+        81,
+        37
+      ],
+      [
+        81,
+        36
+      ],
+      [
+        81,
+        38
+      ],
+      [
+        80,
+        35
+      ],
+      [
+        79,
+        35
+      ],
+      [
+        78,
+        35
+      ],
+      [
+        78,
+        36
+      ],
+      [
+        77,
+        37
+      ],
+      [
+        78,
+        38
+      ],
+      [
+        78,
+        39
+      ]
+    ],
+    "landmark_seal": "虎踞龙盘",
+    "landmark_verse": "钟山龙盘石城虎踞，江天锁钥控东南。"
+  },
+  {
+    "id": "wujun",
+    "name": "吴郡",
+    "region": "扬州",
+    "kind": "city",
+    "q": 85,
+    "r": 42,
+    "terrain": "coast",
+    "size": "medium",
+    "max_durability": 4200,
+    "base_gold": 2800,
+    "base_food": 10500,
+    "base_troops": 17000,
+    "plot_coords": [
+      [
+        86,
+        42
+      ],
+      [
+        85,
+        41
+      ],
+      [
+        84,
+        41
+      ],
+      [
+        84,
+        42
+      ],
+      [
+        84,
+        43
+      ],
+      [
+        85,
+        43
+      ],
+      [
+        87,
+        42
+      ],
+      [
+        86,
+        41
+      ],
+      [
+        86,
+        43
+      ],
+      [
+        86,
+        40
+      ],
+      [
+        85,
+        40
+      ],
+      [
+        84,
+        40
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "kuaiji",
+    "name": "会稽",
+    "region": "扬州",
+    "kind": "city",
+    "q": 86,
+    "r": 50,
+    "terrain": "coast",
+    "size": "medium",
+    "max_durability": 3600,
+    "base_gold": 2000,
+    "base_food": 8000,
+    "base_troops": 14000,
+    "plot_coords": [
+      [
+        87,
+        50
+      ],
+      [
+        86,
+        49
+      ],
+      [
+        85,
+        49
+      ],
+      [
+        85,
+        50
+      ],
+      [
+        85,
+        51
+      ],
+      [
+        86,
+        51
+      ],
+      [
+        88,
+        50
+      ],
+      [
+        87,
+        49
+      ],
+      [
+        87,
+        51
+      ],
+      [
+        87,
+        48
+      ],
+      [
+        86,
+        48
+      ],
+      [
+        85,
+        48
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "chaishang",
+    "name": "柴桑",
+    "region": "扬州",
+    "kind": "city",
+    "q": 69,
+    "r": 45,
+    "terrain": "river",
+    "size": "medium",
+    "max_durability": 4000,
+    "base_gold": 2200,
+    "base_food": 9000,
+    "base_troops": 17000,
+    "plot_coords": [
+      [
+        70,
+        45
+      ],
+      [
+        70,
+        44
+      ],
+      [
+        69,
+        44
+      ],
+      [
+        68,
+        45
+      ],
+      [
+        69,
+        46
+      ],
+      [
+        70,
+        46
+      ],
+      [
+        71,
+        45
+      ],
+      [
+        71,
+        44
+      ],
+      [
+        71,
+        46
+      ],
+      [
+        70,
+        43
+      ],
+      [
+        69,
+        43
+      ],
+      [
+        68,
+        43
+      ]
+    ],
+    "landmark_seal": "鄱阳水寨",
+    "landmark_verse": "庐山烟雨连蠡泽，舳舻千里蔽沧波。"
+  },
+  {
+    "id": "wan",
+    "name": "宛",
+    "region": "南阳",
+    "kind": "city",
+    "q": 46,
+    "r": 33,
+    "terrain": "pass",
+    "size": "medium",
+    "max_durability": 4000,
+    "base_gold": 2200,
+    "base_food": 8500,
+    "base_troops": 16000,
+    "plot_coords": [
+      [
+        47,
+        33
+      ],
+      [
+        47,
+        32
+      ],
+      [
+        46,
+        32
+      ],
+      [
+        45,
+        33
+      ],
+      [
+        46,
+        34
+      ],
+      [
+        47,
+        34
+      ],
+      [
+        48,
+        33
+      ],
+      [
+        48,
+        32
+      ],
+      [
+        48,
+        34
+      ],
+      [
+        47,
+        31
+      ],
+      [
+        46,
+        31
+      ],
+      [
+        45,
+        31
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "shangyong",
+    "name": "上庸",
+    "region": "荆北",
+    "kind": "city",
+    "q": 39,
+    "r": 36,
+    "terrain": "pass",
+    "size": "small",
+    "max_durability": 3200,
+    "base_gold": 1200,
+    "base_food": 4800,
+    "base_troops": 10000,
+    "plot_coords": [
+      [
+        40,
+        36
+      ],
+      [
+        39,
+        35
+      ],
+      [
+        38,
+        35
+      ],
+      [
+        38,
+        36
+      ],
+      [
+        38,
+        37
+      ],
+      [
+        39,
+        37
+      ],
+      [
+        41,
+        36
+      ],
+      [
+        40,
+        35
+      ],
+      [
+        40,
+        37
+      ],
+      [
+        40,
+        34
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "xiangyang",
+    "name": "襄阳",
+    "region": "荆州",
+    "kind": "city",
+    "q": 49,
+    "r": 40,
+    "terrain": "river",
+    "size": "large",
+    "max_durability": 5000,
+    "base_gold": 3100,
+    "base_food": 12000,
+    "base_troops": 22000,
+    "plot_coords": [
+      [
+        50,
+        40
+      ],
+      [
+        49,
+        39
+      ],
+      [
+        48,
+        39
+      ],
+      [
+        48,
+        40
+      ],
+      [
+        48,
+        41
+      ],
+      [
+        49,
+        41
+      ],
+      [
+        51,
+        40
+      ],
+      [
+        50,
+        39
+      ],
+      [
+        50,
+        41
+      ],
+      [
+        50,
+        38
+      ],
+      [
+        49,
+        38
+      ],
+      [
+        48,
+        38
+      ],
+      [
+        47,
+        39
+      ],
+      [
+        47,
+        40
+      ],
+      [
+        47,
+        41
+      ],
+      [
+        48,
+        42
+      ]
+    ],
+    "landmark_seal": "荆襄屏翰",
+    "landmark_verse": "汉水横流接岘山，铁城扼守九省咽喉。"
+  },
+  {
+    "id": "jiangxia",
+    "name": "江夏",
+    "region": "荆州",
+    "kind": "city",
+    "q": 59,
+    "r": 44,
+    "terrain": "river",
+    "size": "medium",
+    "max_durability": 4000,
+    "base_gold": 2300,
+    "base_food": 9000,
+    "base_troops": 17000,
+    "plot_coords": [
+      [
+        60,
+        44
+      ],
+      [
+        59,
+        43
+      ],
+      [
+        58,
+        43
+      ],
+      [
+        58,
+        44
+      ],
+      [
+        58,
+        45
+      ],
+      [
+        59,
+        45
+      ],
+      [
+        61,
+        44
+      ],
+      [
+        60,
+        43
+      ],
+      [
+        60,
+        45
+      ],
+      [
+        60,
+        42
+      ],
+      [
+        59,
+        42
+      ],
+      [
+        58,
+        42
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "jiangling",
+    "name": "江陵",
+    "region": "荆州",
+    "kind": "city",
+    "q": 47,
+    "r": 46,
+    "terrain": "river",
+    "size": "large",
+    "max_durability": 4800,
+    "base_gold": 3000,
+    "base_food": 11500,
+    "base_troops": 21000,
+    "plot_coords": [
+      [
+        48,
+        46
+      ],
+      [
+        47,
+        45
+      ],
+      [
+        46,
+        45
+      ],
+      [
+        46,
+        46
+      ],
+      [
+        46,
+        47
+      ],
+      [
+        47,
+        47
+      ],
+      [
+        49,
+        46
+      ],
+      [
+        48,
+        45
+      ],
+      [
+        48,
+        47
+      ],
+      [
+        48,
+        44
+      ],
+      [
+        47,
+        44
+      ],
+      [
+        46,
+        44
+      ],
+      [
+        45,
+        45
+      ],
+      [
+        45,
+        46
+      ],
+      [
+        45,
+        47
+      ],
+      [
+        46,
+        48
+      ]
+    ],
+    "landmark_seal": "南郡江津",
+    "landmark_verse": "大江东下通吴会，北顾荆襄控上游。"
+  },
+  {
+    "id": "changsha",
+    "name": "长沙",
+    "region": "荆南",
+    "kind": "city",
+    "q": 57,
+    "r": 52,
+    "terrain": "plain",
+    "size": "medium",
+    "max_durability": 4000,
+    "base_gold": 2300,
+    "base_food": 9000,
+    "base_troops": 17000,
+    "plot_coords": [
+      [
+        58,
+        52
+      ],
+      [
+        57,
+        51
+      ],
+      [
+        56,
+        51
+      ],
+      [
+        56,
+        52
+      ],
+      [
+        56,
+        53
+      ],
+      [
+        57,
+        53
+      ],
+      [
+        59,
+        52
+      ],
+      [
+        58,
+        51
+      ],
+      [
+        58,
+        53
+      ],
+      [
+        58,
+        50
+      ],
+      [
+        57,
+        50
+      ],
+      [
+        56,
+        50
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "wuling",
+    "name": "武陵",
+    "region": "荆南",
+    "kind": "city",
+    "q": 43,
+    "r": 52,
+    "terrain": "mountain",
+    "size": "small",
+    "max_durability": 3400,
+    "base_gold": 1500,
+    "base_food": 6000,
+    "base_troops": 12000,
+    "plot_coords": [
+      [
+        44,
+        52
+      ],
+      [
+        43,
+        51
+      ],
+      [
+        42,
+        51
+      ],
+      [
+        42,
+        52
+      ],
+      [
+        42,
+        53
+      ],
+      [
+        43,
+        53
+      ],
+      [
+        45,
+        52
+      ],
+      [
+        44,
+        51
+      ],
+      [
+        44,
+        53
+      ],
+      [
+        44,
+        50
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "lingling",
+    "name": "零陵",
+    "region": "荆南",
+    "kind": "city",
+    "q": 50,
+    "r": 58,
+    "terrain": "mountain",
+    "size": "small",
+    "max_durability": 3200,
+    "base_gold": 1400,
+    "base_food": 5500,
+    "base_troops": 11000,
+    "plot_coords": [
+      [
+        51,
+        58
+      ],
+      [
+        50,
+        57
+      ],
+      [
+        49,
+        57
+      ],
+      [
+        49,
+        58
+      ],
+      [
+        49,
+        59
+      ],
+      [
+        50,
+        59
+      ],
+      [
+        52,
+        58
+      ],
+      [
+        51,
+        57
+      ],
+      [
+        51,
+        59
+      ],
+      [
+        51,
+        56
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "guiyang",
+    "name": "桂阳",
+    "region": "荆南",
+    "kind": "city",
+    "q": 63,
+    "r": 58,
+    "terrain": "mountain",
+    "size": "small",
+    "max_durability": 3200,
+    "base_gold": 1400,
+    "base_food": 5500,
+    "base_troops": 11000,
+    "plot_coords": [
+      [
+        64,
+        58
+      ],
+      [
+        63,
+        57
+      ],
+      [
+        62,
+        57
+      ],
+      [
+        62,
+        58
+      ],
+      [
+        62,
+        59
+      ],
+      [
+        63,
+        59
+      ],
+      [
+        65,
+        58
+      ],
+      [
+        64,
+        57
+      ],
+      [
+        64,
+        59
+      ],
+      [
+        64,
+        56
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "nanzheng",
+    "name": "南郑",
+    "region": "汉中",
+    "kind": "city",
+    "q": 28,
+    "r": 33,
+    "terrain": "mountain",
+    "size": "small",
+    "max_durability": 3400,
+    "base_gold": 1500,
+    "base_food": 6000,
+    "base_troops": 12000,
+    "plot_coords": [
+      [
+        29,
+        33
+      ],
+      [
+        29,
+        32
+      ],
+      [
+        28,
+        32
+      ],
+      [
+        27,
+        33
+      ],
+      [
+        28,
+        34
+      ],
+      [
+        29,
+        34
+      ],
+      [
+        30,
+        33
+      ],
+      [
+        30,
+        32
+      ],
+      [
+        30,
+        34
+      ],
+      [
+        29,
+        31
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "hanzhong",
+    "name": "汉中",
+    "region": "汉中",
+    "kind": "city",
+    "q": 33,
+    "r": 35,
+    "terrain": "pass",
+    "size": "large",
+    "max_durability": 4600,
+    "base_gold": 2600,
+    "base_food": 10500,
+    "base_troops": 19000,
+    "plot_coords": [
+      [
+        34,
+        35
+      ],
+      [
+        34,
+        34
+      ],
+      [
+        33,
+        34
+      ],
+      [
+        32,
+        35
+      ],
+      [
+        33,
+        36
+      ],
+      [
+        34,
+        36
+      ],
+      [
+        35,
+        35
+      ],
+      [
+        35,
+        34
+      ],
+      [
+        35,
+        36
+      ],
+      [
+        34,
+        33
+      ],
+      [
+        33,
+        33
+      ],
+      [
+        32,
+        33
+      ],
+      [
+        32,
+        34
+      ],
+      [
+        31,
+        35
+      ],
+      [
+        32,
+        36
+      ],
+      [
+        32,
+        37
+      ]
+    ],
+    "landmark_seal": "天汉咽喉",
+    "landmark_verse": "米仓蜀道连秦岭，南郑雄关锁益梁。"
+  },
+  {
+    "id": "ziqiong",
+    "name": "梓潼",
+    "region": "益州",
+    "kind": "city",
+    "q": 25,
+    "r": 40,
+    "terrain": "mountain",
+    "size": "medium",
+    "max_durability": 3600,
+    "base_gold": 1700,
+    "base_food": 7000,
+    "base_troops": 14000,
+    "plot_coords": [
+      [
+        26,
+        40
+      ],
+      [
+        25,
+        39
+      ],
+      [
+        24,
+        39
+      ],
+      [
+        24,
+        40
+      ],
+      [
+        24,
+        41
+      ],
+      [
+        25,
+        41
+      ],
+      [
+        27,
+        40
+      ],
+      [
+        26,
+        39
+      ],
+      [
+        26,
+        41
+      ],
+      [
+        26,
+        38
+      ],
+      [
+        25,
+        38
+      ],
+      [
+        24,
+        38
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "chengdu",
+    "name": "成都",
+    "region": "益州",
+    "kind": "city",
+    "q": 21,
+    "r": 46,
+    "terrain": "plain",
+    "size": "large",
+    "max_durability": 5400,
+    "base_gold": 3600,
+    "base_food": 14500,
+    "base_troops": 24000,
+    "plot_coords": [
+      [
+        22,
+        46
+      ],
+      [
+        21,
+        45
+      ],
+      [
+        20,
+        45
+      ],
+      [
+        20,
+        46
+      ],
+      [
+        20,
+        47
+      ],
+      [
+        21,
+        47
+      ],
+      [
+        23,
+        46
+      ],
+      [
+        22,
+        45
+      ],
+      [
+        22,
+        47
+      ],
+      [
+        21,
+        44
+      ],
+      [
+        20,
+        44
+      ],
+      [
+        19,
+        45
+      ],
+      [
+        19,
+        46
+      ],
+      [
+        19,
+        47
+      ],
+      [
+        20,
+        48
+      ],
+      [
+        21,
+        48
+      ]
+    ],
+    "landmark_seal": "天府锦官",
+    "landmark_verse": "锦江春色来天地，玉垒浮云变古今。"
+  },
+  {
+    "id": "yongan",
+    "name": "永安",
+    "region": "益州",
+    "kind": "city",
+    "q": 36,
+    "r": 46,
+    "terrain": "pass",
+    "size": "medium",
+    "max_durability": 4000,
+    "base_gold": 1900,
+    "base_food": 7800,
+    "base_troops": 15000,
+    "plot_coords": [
+      [
+        37,
+        46
+      ],
+      [
+        36,
+        45
+      ],
+      [
+        35,
+        45
+      ],
+      [
+        35,
+        46
+      ],
+      [
+        35,
+        47
+      ],
+      [
+        36,
+        47
+      ],
+      [
+        38,
+        46
+      ],
+      [
+        37,
+        45
+      ],
+      [
+        37,
+        47
+      ],
+      [
+        37,
+        44
+      ],
+      [
+        36,
+        44
+      ],
+      [
+        35,
+        44
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "jiangzhou",
+    "name": "江州",
+    "region": "益州",
+    "kind": "city",
+    "q": 29,
+    "r": 51,
+    "terrain": "river",
+    "size": "medium",
+    "max_durability": 3800,
+    "base_gold": 2000,
+    "base_food": 8200,
+    "base_troops": 15000,
+    "plot_coords": [
+      [
+        30,
+        51
+      ],
+      [
+        30,
+        50
+      ],
+      [
+        29,
+        50
+      ],
+      [
+        28,
+        51
+      ],
+      [
+        29,
+        52
+      ],
+      [
+        30,
+        52
+      ],
+      [
+        31,
+        51
+      ],
+      [
+        31,
+        50
+      ],
+      [
+        31,
+        52
+      ],
+      [
+        30,
+        49
+      ],
+      [
+        29,
+        49
+      ],
+      [
+        28,
+        49
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "jianning",
+    "name": "建宁",
+    "region": "南中",
+    "kind": "city",
+    "q": 23,
+    "r": 58,
+    "terrain": "mountain",
+    "size": "small",
+    "max_durability": 3200,
+    "base_gold": 1400,
+    "base_food": 5500,
+    "base_troops": 12000,
+    "plot_coords": [
+      [
+        24,
+        58
+      ],
+      [
+        23,
+        57
+      ],
+      [
+        22,
+        57
+      ],
+      [
+        22,
+        58
+      ],
+      [
+        22,
+        59
+      ],
+      [
+        23,
+        59
+      ],
+      [
+        25,
+        58
+      ],
+      [
+        24,
+        57
+      ],
+      [
+        24,
+        59
+      ],
+      [
+        24,
+        56
+      ]
+    ],
+    "landmark_seal": "州郡重镇",
+    "landmark_verse": ""
+  },
+  {
+    "id": "yunnan",
+    "name": "云南",
+    "region": "南中",
+    "kind": "city",
+    "q": 13,
+    "r": 57,
+    "terrain": "mountain",
+    "size": "small",
+    "max_durability": 3000,
+    "base_gold": 1300,
+    "base_food": 5000,
+    "base_troops": 11000,
+    "plot_coords": [
+      [
+        14,
+        57
+      ],
+      [
+        14,
+        56
+      ],
+      [
+        13,
+        56
+      ],
+      [
+        12,
+        57
+      ],
+      [
+        13,
+        58
+      ],
+      [
+        14,
+        58
+      ],
+      [
+        15,
+        57
+      ],
+      [
+        15,
+        56
+      ],
+      [
+        15,
+        58
+      ],
+      [
+        14,
+        55
+      ]
+    ],
+    "landmark_seal": "彩云古道",
+    "landmark_verse": "洱海苍山云雾深，藤甲奇兵隐翠微。"
+  },
+  {
+    "id": "hulao_pass",
+    "name": "虎牢关",
+    "region": "司隶",
+    "kind": "pass",
+    "q": 48,
+    "r": 28,
+    "terrain": "pass",
+    "size": "small",
+    "max_durability": 3200,
+    "base_gold": 400,
+    "base_food": 1800,
+    "base_troops": 5000,
+    "plot_coords": [],
+    "landmark_seal": "雄关险隘",
+    "landmark_verse": "一夫当关，万夫莫开。"
+  },
+  {
+    "id": "hangu_pass",
+    "name": "函谷关",
+    "region": "司隶",
+    "kind": "pass",
+    "q": 42,
+    "r": 26,
+    "terrain": "pass",
+    "size": "small",
+    "max_durability": 3200,
+    "base_gold": 400,
+    "base_food": 1800,
+    "base_troops": 5000,
+    "plot_coords": [],
+    "landmark_seal": "雄关险隘",
+    "landmark_verse": "一夫当关，万夫莫开。"
+  },
+  {
+    "id": "tong_pass",
+    "name": "潼关",
+    "region": "雍州",
+    "kind": "pass",
+    "q": 35,
+    "r": 27,
+    "terrain": "pass",
+    "size": "small",
+    "max_durability": 3200,
+    "base_gold": 400,
+    "base_food": 1800,
+    "base_troops": 5000,
+    "plot_coords": [],
+    "landmark_seal": "雄关险隘",
+    "landmark_verse": "一夫当关，万夫莫开。"
+  },
+  {
+    "id": "hu_pass",
+    "name": "壶关",
+    "region": "并州",
+    "kind": "pass",
+    "q": 41,
+    "r": 19,
+    "terrain": "pass",
+    "size": "small",
+    "max_durability": 3200,
+    "base_gold": 400,
+    "base_food": 1800,
+    "base_troops": 5000,
+    "plot_coords": [],
+    "landmark_seal": "雄关险隘",
+    "landmark_verse": "一夫当关，万夫莫开。"
+  },
+  {
+    "id": "wu_pass",
+    "name": "武关",
+    "region": "南阳",
+    "kind": "pass",
+    "q": 42,
+    "r": 31,
+    "terrain": "pass",
+    "size": "small",
+    "max_durability": 3200,
+    "base_gold": 400,
+    "base_food": 1800,
+    "base_troops": 5000,
+    "plot_coords": [],
+    "landmark_seal": "雄关险隘",
+    "landmark_verse": "一夫当关，万夫莫开。"
+  },
+  {
+    "id": "yangping_pass",
+    "name": "阳平关",
+    "region": "汉中",
+    "kind": "pass",
+    "q": 30,
+    "r": 35,
+    "terrain": "pass",
+    "size": "small",
+    "max_durability": 3200,
+    "base_gold": 400,
+    "base_food": 1800,
+    "base_troops": 5000,
+    "plot_coords": [],
+    "landmark_seal": "雄关险隘",
+    "landmark_verse": "一夫当关，万夫莫开。"
+  },
+  {
+    "id": "jiameng_pass",
+    "name": "葭萌关",
+    "region": "益州",
+    "kind": "pass",
+    "q": 28,
+    "r": 38,
+    "terrain": "pass",
+    "size": "small",
+    "max_durability": 3200,
+    "base_gold": 400,
+    "base_food": 1800,
+    "base_troops": 5000,
+    "plot_coords": [],
+    "landmark_seal": "雄关险隘",
+    "landmark_verse": "一夫当关，万夫莫开。"
+  },
+  {
+    "id": "jiange_pass",
+    "name": "剑阁",
+    "region": "益州",
+    "kind": "pass",
+    "q": 24,
+    "r": 42,
+    "terrain": "pass",
+    "size": "small",
+    "max_durability": 3200,
+    "base_gold": 400,
+    "base_food": 1800,
+    "base_troops": 5000,
+    "plot_coords": [],
+    "landmark_seal": "雄关险隘",
+    "landmark_verse": "一夫当关，万夫莫开。"
+  },
+  {
+    "id": "mianzhu_pass",
+    "name": "绵竹关",
+    "region": "益州",
+    "kind": "pass",
+    "q": 22,
+    "r": 44,
+    "terrain": "pass",
+    "size": "small",
+    "max_durability": 3200,
+    "base_gold": 400,
+    "base_food": 1800,
+    "base_troops": 5000,
+    "plot_coords": [],
+    "landmark_seal": "雄关险隘",
+    "landmark_verse": "一夫当关，万夫莫开。"
+  },
+  {
+    "id": "baishui_pass",
+    "name": "白水关",
+    "region": "益州",
+    "kind": "pass",
+    "q": 32,
+    "r": 39,
+    "terrain": "pass",
+    "size": "small",
+    "max_durability": 3200,
+    "base_gold": 400,
+    "base_food": 1800,
+    "base_troops": 5000,
+    "plot_coords": [],
+    "landmark_seal": "雄关险隘",
+    "landmark_verse": "一夫当关，万夫莫开。"
+  },
+  {
+    "id": "wulin_port",
+    "name": "乌林港",
+    "region": "荆州",
+    "kind": "port",
+    "q": 52,
+    "r": 45,
+    "terrain": "river",
+    "size": "small",
+    "max_durability": 2400,
+    "base_gold": 350,
+    "base_food": 1500,
+    "base_troops": 4000,
+    "plot_coords": [],
+    "landmark_seal": "江津渡口",
+    "landmark_verse": "舳舻千里，扼控水路。"
+  },
+  {
+    "id": "xiakou_port",
+    "name": "夏口港",
+    "region": "荆州",
+    "kind": "port",
+    "q": 56,
+    "r": 44,
+    "terrain": "river",
+    "size": "small",
+    "max_durability": 2400,
+    "base_gold": 350,
+    "base_food": 1500,
+    "base_troops": 4000,
+    "plot_coords": [],
+    "landmark_seal": "江津渡口",
+    "landmark_verse": "舳舻千里，扼控水路。"
+  },
+  {
+    "id": "ruxu_port",
+    "name": "濡须口",
+    "region": "淮南",
+    "kind": "port",
+    "q": 74,
+    "r": 38,
+    "terrain": "river",
+    "size": "small",
+    "max_durability": 2400,
+    "base_gold": 350,
+    "base_food": 1500,
+    "base_troops": 4000,
+    "plot_coords": [],
+    "landmark_seal": "江津渡口",
+    "landmark_verse": "舳舻千里，扼控水路。"
+  },
+  {
+    "id": "guandu_port",
+    "name": "官渡港",
+    "region": "兖州",
+    "kind": "port",
+    "q": 52,
+    "r": 27,
+    "terrain": "river",
+    "size": "small",
+    "max_durability": 2400,
+    "base_gold": 350,
+    "base_food": 1500,
+    "base_troops": 4000,
+    "plot_coords": [],
+    "landmark_seal": "江津渡口",
+    "landmark_verse": "舳舻千里，扼控水路。"
+  },
+  {
+    "id": "baima_port",
+    "name": "白马港",
+    "region": "冀州",
+    "kind": "port",
+    "q": 49,
+    "r": 22,
+    "terrain": "river",
+    "size": "small",
+    "max_durability": 2400,
+    "base_gold": 350,
+    "base_food": 1500,
+    "base_troops": 4000,
+    "plot_coords": [],
+    "landmark_seal": "江津渡口",
+    "landmark_verse": "舳舻千里，扼控水路。"
+  },
+  {
+    "id": "dunqiu_port",
+    "name": "顿丘港",
+    "region": "冀州",
+    "kind": "port",
+    "q": 53,
+    "r": 21,
+    "terrain": "river",
+    "size": "small",
+    "max_durability": 2400,
+    "base_gold": 350,
+    "base_food": 1500,
+    "base_troops": 4000,
+    "plot_coords": [],
+    "landmark_seal": "江津渡口",
+    "landmark_verse": "舳舻千里，扼控水路。"
+  },
+  {
+    "id": "hulin_port",
+    "name": "虎林港",
+    "region": "扬州",
+    "kind": "port",
+    "q": 76,
+    "r": 40,
+    "terrain": "river",
+    "size": "small",
+    "max_durability": 2400,
+    "base_gold": 350,
+    "base_food": 1500,
+    "base_troops": 4000,
+    "plot_coords": [],
+    "landmark_seal": "江津渡口",
+    "landmark_verse": "舳舻千里，扼控水路。"
+  },
+  {
+    "id": "wu_port",
+    "name": "吴港",
+    "region": "扬州",
+    "kind": "port",
+    "q": 82,
+    "r": 40,
+    "terrain": "river",
+    "size": "small",
+    "max_durability": 2400,
+    "base_gold": 350,
+    "base_food": 1500,
+    "base_troops": 4000,
+    "plot_coords": [],
+    "landmark_seal": "江津渡口",
+    "landmark_verse": "舳舻千里，扼控水路。"
+  },
+  {
+    "id": "zhonglu_port",
+    "name": "中卢港",
+    "region": "荆州",
+    "kind": "port",
+    "q": 49,
+    "r": 43,
+    "terrain": "river",
+    "size": "small",
+    "max_durability": 2400,
+    "base_gold": 350,
+    "base_food": 1500,
+    "base_troops": 4000,
+    "plot_coords": [],
+    "landmark_seal": "江津渡口",
+    "landmark_verse": "舳舻千里，扼控水路。"
+  },
+  {
+    "id": "jiangjin_port",
+    "name": "江津港",
+    "region": "荆州",
+    "kind": "port",
+    "q": 44,
+    "r": 46,
+    "terrain": "river",
+    "size": "small",
+    "max_durability": 2400,
+    "base_gold": 350,
+    "base_food": 1500,
+    "base_troops": 4000,
+    "plot_coords": [],
+    "landmark_seal": "江津渡口",
+    "landmark_verse": "舳舻千里，扼控水路。"
+  },
+  {
+    "id": "hanjin_port",
+    "name": "汉津港",
+    "region": "荆州",
+    "kind": "port",
+    "q": 53,
+    "r": 41,
+    "terrain": "river",
+    "size": "small",
+    "max_durability": 2400,
+    "base_gold": 350,
+    "base_food": 1500,
+    "base_troops": 4000,
+    "plot_coords": [],
+    "landmark_seal": "江津渡口",
+    "landmark_verse": "舳舻千里，扼控水路。"
+  },
+  {
+    "id": "xinye_port",
+    "name": "新野渡",
+    "region": "南阳",
+    "kind": "port",
+    "q": 48,
+    "r": 37,
+    "terrain": "river",
+    "size": "small",
+    "max_durability": 2400,
+    "base_gold": 350,
+    "base_food": 1500,
+    "base_troops": 4000,
+    "plot_coords": [],
+    "landmark_seal": "江津渡口",
+    "landmark_verse": "舳舻千里，扼控水路。"
+  }
+]

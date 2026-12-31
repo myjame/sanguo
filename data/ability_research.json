@@ -1,0 +1,917 @@
+[
+  {
+    "id": "a1",
+    "name": "武艺入门",
+    "branch": "attack",
+    "branch_name": "攻击研究",
+    "requires": "",
+    "gold_cost": 300,
+    "tp_cost": 80,
+    "duration_xuns": 1,
+    "max_grants": 3,
+    "reward": {
+      "kind": "stat",
+      "stat": "might",
+      "amount": 3
+    }
+  },
+  {
+    "id": "a2",
+    "name": "统军入门",
+    "branch": "attack",
+    "branch_name": "攻击研究",
+    "requires": "",
+    "gold_cost": 300,
+    "tp_cost": 80,
+    "duration_xuns": 1,
+    "max_grants": 3,
+    "reward": {
+      "kind": "stat",
+      "stat": "leadership",
+      "amount": 3
+    }
+  },
+  {
+    "id": "a3",
+    "name": "枪术心得",
+    "branch": "attack",
+    "branch_name": "攻击研究",
+    "requires": "a1",
+    "gold_cost": 500,
+    "tp_cost": 120,
+    "duration_xuns": 2,
+    "max_grants": 2,
+    "reward": {
+      "kind": "aptitude",
+      "branch": "spear"
+    }
+  },
+  {
+    "id": "a4",
+    "name": "戟术心得",
+    "branch": "attack",
+    "branch_name": "攻击研究",
+    "requires": "a1",
+    "gold_cost": 500,
+    "tp_cost": 120,
+    "duration_xuns": 2,
+    "max_grants": 2,
+    "reward": {
+      "kind": "aptitude",
+      "branch": "halberd"
+    }
+  },
+  {
+    "id": "a5",
+    "name": "射术心得",
+    "branch": "attack",
+    "branch_name": "攻击研究",
+    "requires": "a2",
+    "gold_cost": 500,
+    "tp_cost": 120,
+    "duration_xuns": 2,
+    "max_grants": 2,
+    "reward": {
+      "kind": "aptitude",
+      "branch": "bow"
+    }
+  },
+  {
+    "id": "a6",
+    "name": "骑术心得",
+    "branch": "attack",
+    "branch_name": "攻击研究",
+    "requires": "a2",
+    "gold_cost": 500,
+    "tp_cost": 120,
+    "duration_xuns": 2,
+    "max_grants": 2,
+    "reward": {
+      "kind": "aptitude",
+      "branch": "cavalry"
+    }
+  },
+  {
+    "id": "a7",
+    "name": "武艺精通",
+    "branch": "attack",
+    "branch_name": "攻击研究",
+    "requires": "a3",
+    "gold_cost": 800,
+    "tp_cost": 200,
+    "duration_xuns": 2,
+    "max_grants": 2,
+    "reward": {
+      "kind": "stat",
+      "stat": "might",
+      "amount": 5
+    }
+  },
+  {
+    "id": "a8",
+    "name": "统军精通",
+    "branch": "attack",
+    "branch_name": "攻击研究",
+    "requires": "a5",
+    "gold_cost": 800,
+    "tp_cost": 200,
+    "duration_xuns": 2,
+    "max_grants": 2,
+    "reward": {
+      "kind": "stat",
+      "stat": "leadership",
+      "amount": 5
+    }
+  },
+  {
+    "id": "a9",
+    "name": "威风秘传",
+    "branch": "attack",
+    "branch_name": "攻击研究",
+    "requires": "a4",
+    "gold_cost": 1200,
+    "tp_cost": 260,
+    "duration_xuns": 3,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "weifeng"
+    }
+  },
+  {
+    "id": "a10",
+    "name": "连击秘传",
+    "branch": "attack",
+    "branch_name": "攻击研究",
+    "requires": "a7",
+    "gold_cost": 1200,
+    "tp_cost": 260,
+    "duration_xuns": 3,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "lianji"
+    }
+  },
+  {
+    "id": "a11",
+    "name": "攻城秘传",
+    "branch": "attack",
+    "branch_name": "攻击研究",
+    "requires": "a6",
+    "gold_cost": 1200,
+    "tp_cost": 260,
+    "duration_xuns": 3,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "gongcheng"
+    }
+  },
+  {
+    "id": "a12",
+    "name": "昂扬秘传",
+    "branch": "attack",
+    "branch_name": "攻击研究",
+    "requires": "a8",
+    "gold_cost": 1200,
+    "tp_cost": 260,
+    "duration_xuns": 3,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "angyang"
+    }
+  },
+  {
+    "id": "a13",
+    "name": "勇将印绶",
+    "branch": "attack",
+    "branch_name": "攻击研究",
+    "requires": "a10",
+    "gold_cost": 1800,
+    "tp_cost": 400,
+    "duration_xuns": 3,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "yongjiang"
+    }
+  },
+  {
+    "id": "a14",
+    "name": "无双武圣",
+    "branch": "attack",
+    "branch_name": "攻击研究",
+    "requires": "a9",
+    "gold_cost": 2000,
+    "tp_cost": 450,
+    "duration_xuns": 4,
+    "max_grants": 1,
+    "reward": {
+      "kind": "stat",
+      "stat": "might",
+      "amount": 8
+    }
+  },
+  {
+    "id": "a15",
+    "name": "霸王之略",
+    "branch": "attack",
+    "branch_name": "攻击研究",
+    "requires": "a13",
+    "gold_cost": 2800,
+    "tp_cost": 600,
+    "duration_xuns": 4,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "bawang"
+    }
+  },
+  {
+    "id": "d1",
+    "name": "固守入门",
+    "branch": "defense",
+    "branch_name": "防御研究",
+    "requires": "",
+    "gold_cost": 300,
+    "tp_cost": 80,
+    "duration_xuns": 1,
+    "max_grants": 3,
+    "reward": {
+      "kind": "stat",
+      "stat": "leadership",
+      "amount": 3
+    }
+  },
+  {
+    "id": "d2",
+    "name": "治军入门",
+    "branch": "defense",
+    "branch_name": "防御研究",
+    "requires": "",
+    "gold_cost": 300,
+    "tp_cost": 80,
+    "duration_xuns": 1,
+    "max_grants": 3,
+    "reward": {
+      "kind": "stat",
+      "stat": "charisma",
+      "amount": 3
+    }
+  },
+  {
+    "id": "d3",
+    "name": "兵器心得",
+    "branch": "defense",
+    "branch_name": "防御研究",
+    "requires": "d1",
+    "gold_cost": 500,
+    "tp_cost": 120,
+    "duration_xuns": 2,
+    "max_grants": 2,
+    "reward": {
+      "kind": "aptitude",
+      "branch": "siege"
+    }
+  },
+  {
+    "id": "d4",
+    "name": "水战心得",
+    "branch": "defense",
+    "branch_name": "防御研究",
+    "requires": "d1",
+    "gold_cost": 500,
+    "tp_cost": 120,
+    "duration_xuns": 2,
+    "max_grants": 2,
+    "reward": {
+      "kind": "aptitude",
+      "branch": "navy"
+    }
+  },
+  {
+    "id": "d5",
+    "name": "金刚心法",
+    "branch": "defense",
+    "branch_name": "防御研究",
+    "requires": "d3",
+    "gold_cost": 900,
+    "tp_cost": 200,
+    "duration_xuns": 2,
+    "max_grants": 2,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "jingang"
+    }
+  },
+  {
+    "id": "d6",
+    "name": "不屈意志",
+    "branch": "defense",
+    "branch_name": "防御研究",
+    "requires": "d2",
+    "gold_cost": 900,
+    "tp_cost": 200,
+    "duration_xuns": 2,
+    "max_grants": 2,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "buqu"
+    }
+  },
+  {
+    "id": "d7",
+    "name": "踏破山河",
+    "branch": "defense",
+    "branch_name": "防御研究",
+    "requires": "d4",
+    "gold_cost": 1000,
+    "tp_cost": 220,
+    "duration_xuns": 2,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "tapo"
+    }
+  },
+  {
+    "id": "d8",
+    "name": "统御大成",
+    "branch": "defense",
+    "branch_name": "防御研究",
+    "requires": "d5",
+    "gold_cost": 1100,
+    "tp_cost": 260,
+    "duration_xuns": 3,
+    "max_grants": 2,
+    "reward": {
+      "kind": "stat",
+      "stat": "leadership",
+      "amount": 6
+    }
+  },
+  {
+    "id": "d9",
+    "name": "铁壁防线",
+    "branch": "defense",
+    "branch_name": "防御研究",
+    "requires": "d5",
+    "gold_cost": 1400,
+    "tp_cost": 320,
+    "duration_xuns": 3,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "tiebi"
+    }
+  },
+  {
+    "id": "d10",
+    "name": "护卫丹心",
+    "branch": "defense",
+    "branch_name": "防御研究",
+    "requires": "d6",
+    "gold_cost": 1200,
+    "tp_cost": 260,
+    "duration_xuns": 2,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "huwei"
+    }
+  },
+  {
+    "id": "d11",
+    "name": "沉着冷静",
+    "branch": "defense",
+    "branch_name": "防御研究",
+    "requires": "d6",
+    "gold_cost": 1100,
+    "tp_cost": 240,
+    "duration_xuns": 2,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "chenzhuo"
+    }
+  },
+  {
+    "id": "d12",
+    "name": "规律严明",
+    "branch": "defense",
+    "branch_name": "防御研究",
+    "requires": "d7",
+    "gold_cost": 1100,
+    "tp_cost": 240,
+    "duration_xuns": 2,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "guilv"
+    }
+  },
+  {
+    "id": "d13",
+    "name": "明镜止水",
+    "branch": "defense",
+    "branch_name": "防御研究",
+    "requires": "d11",
+    "gold_cost": 1600,
+    "tp_cost": 380,
+    "duration_xuns": 3,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "mingjing"
+    }
+  },
+  {
+    "id": "d14",
+    "name": "遁走奇术",
+    "branch": "defense",
+    "branch_name": "防御研究",
+    "requires": "d9",
+    "gold_cost": 1800,
+    "tp_cost": 420,
+    "duration_xuns": 3,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "dunzhou"
+    }
+  },
+  {
+    "id": "d15",
+    "name": "洞察天机",
+    "branch": "defense",
+    "branch_name": "防御研究",
+    "requires": "d13",
+    "gold_cost": 2500,
+    "tp_cost": 560,
+    "duration_xuns": 4,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "dongcha"
+    }
+  },
+  {
+    "id": "s1",
+    "name": "智略入门",
+    "branch": "strategy",
+    "branch_name": "计略研究",
+    "requires": "",
+    "gold_cost": 300,
+    "tp_cost": 80,
+    "duration_xuns": 1,
+    "max_grants": 3,
+    "reward": {
+      "kind": "stat",
+      "stat": "intellect",
+      "amount": 3
+    }
+  },
+  {
+    "id": "s2",
+    "name": "谋划入门",
+    "branch": "strategy",
+    "branch_name": "计略研究",
+    "requires": "",
+    "gold_cost": 300,
+    "tp_cost": 80,
+    "duration_xuns": 1,
+    "max_grants": 3,
+    "reward": {
+      "kind": "stat",
+      "stat": "intellect",
+      "amount": 4
+    }
+  },
+  {
+    "id": "s3",
+    "name": "火攻要诀",
+    "branch": "strategy",
+    "branch_name": "计略研究",
+    "requires": "s1",
+    "gold_cost": 600,
+    "tp_cost": 140,
+    "duration_xuns": 2,
+    "max_grants": 2,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "huogong"
+    }
+  },
+  {
+    "id": "s4",
+    "name": "妙计兵书",
+    "branch": "strategy",
+    "branch_name": "计略研究",
+    "requires": "s1",
+    "gold_cost": 700,
+    "tp_cost": 160,
+    "duration_xuns": 2,
+    "max_grants": 2,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "miaoji"
+    }
+  },
+  {
+    "id": "s5",
+    "name": "秘计兵书",
+    "branch": "strategy",
+    "branch_name": "计略研究",
+    "requires": "s2",
+    "gold_cost": 700,
+    "tp_cost": 160,
+    "duration_xuns": 2,
+    "max_grants": 2,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "miji"
+    }
+  },
+  {
+    "id": "s6",
+    "name": "看破之眼",
+    "branch": "strategy",
+    "branch_name": "计略研究",
+    "requires": "s2",
+    "gold_cost": 800,
+    "tp_cost": 180,
+    "duration_xuns": 2,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "kanpo"
+    }
+  },
+  {
+    "id": "s7",
+    "name": "智略大成",
+    "branch": "strategy",
+    "branch_name": "计略研究",
+    "requires": "s4",
+    "gold_cost": 1000,
+    "tp_cost": 240,
+    "duration_xuns": 2,
+    "max_grants": 2,
+    "reward": {
+      "kind": "stat",
+      "stat": "intellect",
+      "amount": 6
+    }
+  },
+  {
+    "id": "s8",
+    "name": "百出心经",
+    "branch": "strategy",
+    "branch_name": "计略研究",
+    "requires": "s5",
+    "gold_cost": 1300,
+    "tp_cost": 300,
+    "duration_xuns": 3,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "baichu"
+    }
+  },
+  {
+    "id": "s9",
+    "name": "深谋远虑",
+    "branch": "strategy",
+    "branch_name": "计略研究",
+    "requires": "s4",
+    "gold_cost": 1400,
+    "tp_cost": 320,
+    "duration_xuns": 3,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "shenmou"
+    }
+  },
+  {
+    "id": "s10",
+    "name": "反计策论",
+    "branch": "strategy",
+    "branch_name": "计略研究",
+    "requires": "s6",
+    "gold_cost": 1400,
+    "tp_cost": 320,
+    "duration_xuns": 3,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "fanji"
+    }
+  },
+  {
+    "id": "s11",
+    "name": "连环奇计",
+    "branch": "strategy",
+    "branch_name": "计略研究",
+    "requires": "s7",
+    "gold_cost": 1700,
+    "tp_cost": 380,
+    "duration_xuns": 3,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "lianhuan"
+    }
+  },
+  {
+    "id": "s12",
+    "name": "虚实之变",
+    "branch": "strategy",
+    "branch_name": "计略研究",
+    "requires": "s9",
+    "gold_cost": 1800,
+    "tp_cost": 420,
+    "duration_xuns": 3,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "xushi"
+    }
+  },
+  {
+    "id": "s13",
+    "name": "火神真传",
+    "branch": "strategy",
+    "branch_name": "计略研究",
+    "requires": "s3",
+    "gold_cost": 2000,
+    "tp_cost": 480,
+    "duration_xuns": 4,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "huoshen"
+    }
+  },
+  {
+    "id": "s14",
+    "name": "鬼门道法",
+    "branch": "strategy",
+    "branch_name": "计略研究",
+    "requires": "s11",
+    "gold_cost": 2300,
+    "tp_cost": 520,
+    "duration_xuns": 4,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "guimen"
+    }
+  },
+  {
+    "id": "s15",
+    "name": "神算天书",
+    "branch": "strategy",
+    "branch_name": "计略研究",
+    "requires": "s12",
+    "gold_cost": 2800,
+    "tp_cost": 620,
+    "duration_xuns": 4,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "shensuan"
+    }
+  },
+  {
+    "id": "i1",
+    "name": "政务入门",
+    "branch": "domestic",
+    "branch_name": "内政研究",
+    "requires": "",
+    "gold_cost": 300,
+    "tp_cost": 80,
+    "duration_xuns": 1,
+    "max_grants": 3,
+    "reward": {
+      "kind": "stat",
+      "stat": "politics",
+      "amount": 3
+    }
+  },
+  {
+    "id": "i2",
+    "name": "魅力入门",
+    "branch": "domestic",
+    "branch_name": "内政研究",
+    "requires": "",
+    "gold_cost": 300,
+    "tp_cost": 80,
+    "duration_xuns": 1,
+    "max_grants": 3,
+    "reward": {
+      "kind": "stat",
+      "stat": "charisma",
+      "amount": 3
+    }
+  },
+  {
+    "id": "i3",
+    "name": "能吏典籍",
+    "branch": "domestic",
+    "branch_name": "内政研究",
+    "requires": "i1",
+    "gold_cost": 600,
+    "tp_cost": 140,
+    "duration_xuns": 2,
+    "max_grants": 2,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "nengli"
+    }
+  },
+  {
+    "id": "i4",
+    "name": "繁殖牧法",
+    "branch": "domestic",
+    "branch_name": "内政研究",
+    "requires": "i1",
+    "gold_cost": 600,
+    "tp_cost": 140,
+    "duration_xuns": 2,
+    "max_grants": 2,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "fanzhi"
+    }
+  },
+  {
+    "id": "i5",
+    "name": "眼力识人",
+    "branch": "domestic",
+    "branch_name": "内政研究",
+    "requires": "i2",
+    "gold_cost": 600,
+    "tp_cost": 140,
+    "duration_xuns": 2,
+    "max_grants": 2,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "yanli"
+    }
+  },
+  {
+    "id": "i6",
+    "name": "名声广布",
+    "branch": "domestic",
+    "branch_name": "内政研究",
+    "requires": "i2",
+    "gold_cost": 700,
+    "tp_cost": 160,
+    "duration_xuns": 2,
+    "max_grants": 2,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "mingsheng"
+    }
+  },
+  {
+    "id": "i7",
+    "name": "发明图纸",
+    "branch": "domestic",
+    "branch_name": "内政研究",
+    "requires": "i3",
+    "gold_cost": 900,
+    "tp_cost": 220,
+    "duration_xuns": 2,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "faming"
+    }
+  },
+  {
+    "id": "i8",
+    "name": "造船秘谱",
+    "branch": "domestic",
+    "branch_name": "内政研究",
+    "requires": "i4",
+    "gold_cost": 900,
+    "tp_cost": 220,
+    "duration_xuns": 2,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "zaochuan"
+    }
+  },
+  {
+    "id": "i9",
+    "name": "经世济民",
+    "branch": "domestic",
+    "branch_name": "内政研究",
+    "requires": "i5",
+    "gold_cost": 1000,
+    "tp_cost": 240,
+    "duration_xuns": 2,
+    "max_grants": 2,
+    "reward": {
+      "kind": "stat",
+      "stat": "politics",
+      "amount": 6
+    }
+  },
+  {
+    "id": "i10",
+    "name": "仁政德治",
+    "branch": "domestic",
+    "branch_name": "内政研究",
+    "requires": "i6",
+    "gold_cost": 1200,
+    "tp_cost": 280,
+    "duration_xuns": 3,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "renzheng"
+    }
+  },
+  {
+    "id": "i11",
+    "name": "奏乐军礼",
+    "branch": "domestic",
+    "branch_name": "内政研究",
+    "requires": "i6",
+    "gold_cost": 1100,
+    "tp_cost": 240,
+    "duration_xuns": 2,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "zouyue"
+    }
+  },
+  {
+    "id": "i12",
+    "name": "征收法度",
+    "branch": "domestic",
+    "branch_name": "内政研究",
+    "requires": "i9",
+    "gold_cost": 1300,
+    "tp_cost": 300,
+    "duration_xuns": 3,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "zhengshou"
+    }
+  },
+  {
+    "id": "i13",
+    "name": "米道祈愿",
+    "branch": "domestic",
+    "branch_name": "内政研究",
+    "requires": "i9",
+    "gold_cost": 1400,
+    "tp_cost": 320,
+    "duration_xuns": 3,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "midao"
+    }
+  },
+  {
+    "id": "i14",
+    "name": "富豪聚财",
+    "branch": "domestic",
+    "branch_name": "内政研究",
+    "requires": "i12",
+    "gold_cost": 1800,
+    "tp_cost": 420,
+    "duration_xuns": 3,
+    "max_grants": 1,
+    "reward": {
+      "kind": "skill",
+      "skill_id": "fuhao"
+    }
+  },
+  {
+    "id": "i15",
+    "name": "王佐之才",
+    "branch": "domestic",
+    "branch_name": "内政研究",
+    "requires": "i14",
+    "gold_cost": 2200,
+    "tp_cost": 500,
+    "duration_xuns": 4,
+    "max_grants": 1,
+    "reward": {
+      "kind": "stat",
+      "stat": "charisma",
+      "amount": 8
+    }
+  }
+]

@@ -1,9 +1,15 @@
-node_modules/
-.pnpm-store/
-dist/
-.qa-balance-*/
-.vite/
+# Godot 4 generated & local files
+.godot/
+*.translation
+*.import
+
+# Release portable bundles & local saves
+release/
+saves/
+tools/
+verify_shots/
+
+# Logs and temp files
+*.tmp
 *.log
-*.tsbuildinfo
-.DS_Store
-Thumbs.db
+*.bak

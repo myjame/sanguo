@@ -1,0 +1,637 @@
+[
+  {
+    "id": "ch-hulao",
+    "name": "虎牢关之战",
+    "difficulty": "★",
+    "year": 190,
+    "limit_xuns": 8,
+    "player_faction": "shu-han",
+    "enemy_faction": "dong-zhuo",
+    "bounds": {
+      "q_min": 42,
+      "q_max": 54,
+      "r_min": 22,
+      "r_max": 32
+    },
+    "objective": "8旬内击破吕布或攻克虎牢关。",
+    "target_settlement": "hulao_pass",
+    "target_officer": "吕布",
+    "player_units": [
+      {
+        "officer": "刘备",
+        "subs": [
+          "关羽",
+          "张飞"
+        ],
+        "q": 50,
+        "r": 29,
+        "branch": "cavalry",
+        "troops": 9000,
+        "spirit": 100,
+        "food": 18000
+      },
+      {
+        "officer": "孙坚",
+        "subs": [
+          "黄盖"
+        ],
+        "q": 51,
+        "r": 28,
+        "branch": "spear",
+        "troops": 7500,
+        "spirit": 100,
+        "food": 15000
+      }
+    ],
+    "enemy_units": [
+      {
+        "officer": "吕布",
+        "subs": [
+          "华雄"
+        ],
+        "q": 47,
+        "r": 28,
+        "branch": "cavalry",
+        "troops": 11000,
+        "spirit": 110,
+        "food": 22000
+      },
+      {
+        "officer": "李儒",
+        "subs": [],
+        "q": 46,
+        "r": 27,
+        "branch": "bow",
+        "troops": 5500,
+        "spirit": 90,
+        "food": 12000
+      }
+    ],
+    "facilities": [
+      {
+        "kind": "arrow_tower",
+        "owner": "dong-zhuo",
+        "q": 48,
+        "r": 27
+      }
+    ],
+    "fires": []
+  },
+  {
+    "id": "ch-guandu",
+    "name": "官渡奇袭",
+    "difficulty": "★★",
+    "year": 200,
+    "limit_xuns": 9,
+    "player_faction": "cao-wei",
+    "enemy_faction": "yuan-shao",
+    "bounds": {
+      "q_min": 44,
+      "q_max": 57,
+      "r_min": 18,
+      "r_max": 31
+    },
+    "objective": "9旬内引爆乌巢火球并击溃袁绍主力。",
+    "target_settlement": "baima_port",
+    "target_officer": "袁绍",
+    "player_units": [
+      {
+        "officer": "曹操",
+        "subs": [
+          "郭嘉",
+          "许褚"
+        ],
+        "q": 51,
+        "r": 26,
+        "branch": "cavalry",
+        "troops": 8000,
+        "spirit": 100,
+        "food": 16000
+      },
+      {
+        "officer": "张辽",
+        "subs": [
+          "徐晃"
+        ],
+        "q": 50,
+        "r": 25,
+        "branch": "spear",
+        "troops": 7500,
+        "spirit": 100,
+        "food": 15000
+      }
+    ],
+    "enemy_units": [
+      {
+        "officer": "袁绍",
+        "subs": [
+          "颜良",
+          "文丑"
+        ],
+        "q": 49,
+        "r": 22,
+        "branch": "halberd",
+        "troops": 12000,
+        "spirit": 100,
+        "food": 24000
+      },
+      {
+        "officer": "田丰",
+        "subs": [],
+        "q": 50,
+        "r": 21,
+        "branch": "bow",
+        "troops": 6500,
+        "spirit": 95,
+        "food": 15000
+      }
+    ],
+    "facilities": [
+      {
+        "kind": "fire_orb",
+        "owner": "cao-wei",
+        "q": 49,
+        "r": 23
+      },
+      {
+        "kind": "drum_band",
+        "owner": "cao-wei",
+        "q": 51,
+        "r": 27
+      }
+    ],
+    "fires": []
+  },
+  {
+    "id": "ch-changban",
+    "name": "长坂坡突围",
+    "difficulty": "★★",
+    "year": 208,
+    "limit_xuns": 7,
+    "player_faction": "shu-han",
+    "enemy_faction": "cao-wei",
+    "bounds": {
+      "q_min": 45,
+      "q_max": 56,
+      "r_min": 38,
+      "r_max": 48
+    },
+    "objective": "7旬内率赵云、张飞坚守并击退追兵。",
+    "target_settlement": "",
+    "target_officer": "夏侯惇",
+    "player_units": [
+      {
+        "officer": "赵云",
+        "subs": [],
+        "q": 48,
+        "r": 43,
+        "branch": "cavalry",
+        "troops": 6500,
+        "spirit": 110,
+        "food": 14000
+      },
+      {
+        "officer": "张飞",
+        "subs": [
+          "刘备"
+        ],
+        "q": 49,
+        "r": 44,
+        "branch": "spear",
+        "troops": 7000,
+        "spirit": 110,
+        "food": 14000
+      }
+    ],
+    "enemy_units": [
+      {
+        "officer": "夏侯惇",
+        "subs": [
+          "张郃"
+        ],
+        "q": 50,
+        "r": 41,
+        "branch": "cavalry",
+        "troops": 10000,
+        "spirit": 100,
+        "food": 20000
+      },
+      {
+        "officer": "曹仁",
+        "subs": [],
+        "q": 51,
+        "r": 42,
+        "branch": "halberd",
+        "troops": 8000,
+        "spirit": 95,
+        "food": 16000
+      }
+    ],
+    "facilities": [
+      {
+        "kind": "camp",
+        "owner": "shu-han",
+        "q": 48,
+        "r": 44
+      }
+    ],
+    "fires": []
+  },
+  {
+    "id": "ch-chibi",
+    "name": "赤壁火攻",
+    "difficulty": "★★★",
+    "year": 208,
+    "limit_xuns": 8,
+    "player_faction": "sun-wu",
+    "enemy_faction": "cao-wei",
+    "bounds": {
+      "q_min": 47,
+      "q_max": 60,
+      "r_min": 40,
+      "r_max": 50
+    },
+    "objective": "8旬内引爆连环业火，全歼曹军水师！",
+    "target_settlement": "",
+    "target_officer": "曹操",
+    "player_units": [
+      {
+        "officer": "周瑜",
+        "subs": [
+          "黄盖"
+        ],
+        "q": 54,
+        "r": 46,
+        "branch": "navy",
+        "troops": 8500,
+        "spirit": 110,
+        "food": 18000
+      },
+      {
+        "officer": "诸葛亮",
+        "subs": [
+          "甘宁"
+        ],
+        "q": 53,
+        "r": 47,
+        "branch": "bow",
+        "troops": 7000,
+        "spirit": 110,
+        "food": 16000
+      }
+    ],
+    "enemy_units": [
+      {
+        "officer": "曹操",
+        "subs": [
+          "荀攸"
+        ],
+        "q": 52,
+        "r": 44,
+        "branch": "navy",
+        "troops": 12000,
+        "spirit": 95,
+        "food": 24000
+      },
+      {
+        "officer": "张辽",
+        "subs": [
+          "徐晃"
+        ],
+        "q": 53,
+        "r": 44,
+        "branch": "navy",
+        "troops": 9000,
+        "spirit": 95,
+        "food": 18000
+      }
+    ],
+    "facilities": [
+      {
+        "kind": "fire_orb",
+        "owner": "sun-wu",
+        "q": 52,
+        "r": 45
+      },
+      {
+        "kind": "fire_seed",
+        "owner": "sun-wu",
+        "q": 53,
+        "r": 45
+      }
+    ],
+    "fires": [
+      {
+        "q": 52,
+        "r": 45,
+        "turns": 2
+      }
+    ]
+  },
+  {
+    "id": "ch-hefei",
+    "name": "合肥之战",
+    "difficulty": "★★★",
+    "year": 215,
+    "limit_xuns": 8,
+    "player_faction": "cao-wei",
+    "enemy_faction": "sun-wu",
+    "bounds": {
+      "q_min": 65,
+      "q_max": 78,
+      "r_min": 33,
+      "r_max": 44
+    },
+    "objective": "8旬内率张辽八百破十万击溃孙权军！",
+    "target_settlement": "",
+    "target_officer": "孙权",
+    "player_units": [
+      {
+        "officer": "张辽",
+        "subs": [
+          "乐进",
+          "李典"
+        ],
+        "q": 70,
+        "r": 38,
+        "branch": "cavalry",
+        "troops": 7000,
+        "spirit": 120,
+        "food": 18000
+      }
+    ],
+    "enemy_units": [
+      {
+        "officer": "孙权",
+        "subs": [
+          "周泰"
+        ],
+        "q": 73,
+        "r": 39,
+        "branch": "spear",
+        "troops": 9500,
+        "spirit": 95,
+        "food": 18000
+      },
+      {
+        "officer": "甘宁",
+        "subs": [
+          "太史慈"
+        ],
+        "q": 72,
+        "r": 37,
+        "branch": "halberd",
+        "troops": 8500,
+        "spirit": 95,
+        "food": 16000
+      }
+    ],
+    "facilities": [
+      {
+        "kind": "arrow_tower",
+        "owner": "cao-wei",
+        "q": 69,
+        "r": 38
+      }
+    ],
+    "fires": []
+  },
+  {
+    "id": "ch-dingjun",
+    "name": "定军山之战",
+    "difficulty": "★★",
+    "year": 219,
+    "limit_xuns": 8,
+    "player_faction": "shu-han",
+    "enemy_faction": "cao-wei",
+    "bounds": {
+      "q_min": 27,
+      "q_max": 38,
+      "r_min": 30,
+      "r_max": 40
+    },
+    "objective": "8旬内居高临下击破夏侯渊夺取汉中要冲。",
+    "target_settlement": "yangping_pass",
+    "target_officer": "夏侯渊",
+    "player_units": [
+      {
+        "officer": "黄忠",
+        "subs": [
+          "法正"
+        ],
+        "q": 32,
+        "r": 36,
+        "branch": "bow",
+        "troops": 8500,
+        "spirit": 105,
+        "food": 17000
+      },
+      {
+        "officer": "赵云",
+        "subs": [
+          "魏延"
+        ],
+        "q": 31,
+        "r": 36,
+        "branch": "cavalry",
+        "troops": 7500,
+        "spirit": 105,
+        "food": 15000
+      }
+    ],
+    "enemy_units": [
+      {
+        "officer": "夏侯渊",
+        "subs": [
+          "张郃"
+        ],
+        "q": 31,
+        "r": 34,
+        "branch": "bow",
+        "troops": 10500,
+        "spirit": 95,
+        "food": 20000
+      }
+    ],
+    "facilities": [
+      {
+        "kind": "drum_band",
+        "owner": "shu-han",
+        "q": 32,
+        "r": 37
+      }
+    ],
+    "fires": []
+  },
+  {
+    "id": "ch-yiling",
+    "name": "夷陵火计",
+    "difficulty": "★★★",
+    "year": 222,
+    "limit_xuns": 9,
+    "player_faction": "sun-wu",
+    "enemy_faction": "shu-han",
+    "bounds": {
+      "q_min": 36,
+      "q_max": 50,
+      "r_min": 42,
+      "r_max": 52
+    },
+    "objective": "9旬内火烧连营，击破刘备蜀汉主力。",
+    "target_settlement": "",
+    "target_officer": "刘备",
+    "player_units": [
+      {
+        "officer": "陆逊",
+        "subs": [
+          "周泰"
+        ],
+        "q": 45,
+        "r": 46,
+        "branch": "bow",
+        "troops": 9000,
+        "spirit": 105,
+        "food": 18000
+      },
+      {
+        "officer": "丁奉",
+        "subs": [
+          "孙尚香"
+        ],
+        "q": 44,
+        "r": 47,
+        "branch": "halberd",
+        "troops": 7500,
+        "spirit": 100,
+        "food": 15000
+      }
+    ],
+    "enemy_units": [
+      {
+        "officer": "刘备",
+        "subs": [
+          "马良"
+        ],
+        "q": 41,
+        "r": 46,
+        "branch": "spear",
+        "troops": 11000,
+        "spirit": 95,
+        "food": 22000
+      },
+      {
+        "officer": "关兴",
+        "subs": [
+          "张苞"
+        ],
+        "q": 42,
+        "r": 47,
+        "branch": "cavalry",
+        "troops": 8500,
+        "spirit": 95,
+        "food": 17000
+      }
+    ],
+    "facilities": [
+      {
+        "kind": "fire_orb",
+        "owner": "sun-wu",
+        "q": 42,
+        "r": 46
+      },
+      {
+        "kind": "fire_seed",
+        "owner": "sun-wu",
+        "q": 41,
+        "r": 47
+      }
+    ],
+    "fires": []
+  },
+  {
+    "id": "ch-wuzhang",
+    "name": "五丈原北伐",
+    "difficulty": "★★★★",
+    "year": 234,
+    "limit_xuns": 10,
+    "player_faction": "shu-han",
+    "enemy_faction": "cao-wei",
+    "bounds": {
+      "q_min": 25,
+      "q_max": 37,
+      "r_min": 24,
+      "r_max": 35
+    },
+    "objective": "10旬内正面击溃司马懿主力，兴复汉室！",
+    "target_settlement": "changan",
+    "target_officer": "司马懿",
+    "player_units": [
+      {
+        "officer": "诸葛亮",
+        "subs": [
+          "姜维",
+          "王平"
+        ],
+        "q": 30,
+        "r": 30,
+        "branch": "siege",
+        "troops": 10000,
+        "spirit": 110,
+        "food": 24000
+      },
+      {
+        "officer": "魏延",
+        "subs": [
+          "马岱"
+        ],
+        "q": 31,
+        "r": 30,
+        "branch": "cavalry",
+        "troops": 8500,
+        "spirit": 105,
+        "food": 18000
+      }
+    ],
+    "enemy_units": [
+      {
+        "officer": "司马懿",
+        "subs": [
+          "邓艾"
+        ],
+        "q": 31,
+        "r": 27,
+        "branch": "spear",
+        "troops": 12000,
+        "spirit": 100,
+        "food": 24000
+      },
+      {
+        "officer": "张郃",
+        "subs": [
+          "曹真"
+        ],
+        "q": 32,
+        "r": 28,
+        "branch": "bow",
+        "troops": 9500,
+        "spirit": 100,
+        "food": 19000
+      }
+    ],
+    "facilities": [
+      {
+        "kind": "stone_maze",
+        "owner": "shu-han",
+        "q": 30,
+        "r": 29
+      },
+      {
+        "kind": "arrow_tower",
+        "owner": "cao-wei",
+        "q": 32,
+        "r": 27
+      }
+    ],
+    "fires": []
+  }
+]

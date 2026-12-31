@@ -1,133 +1,53 @@
-# 群雄志 · 三国策略战役 (v3.46.0 · 零依赖离线单机典藏版)
+# 群雄志 · 三国策略战役 (v4.0.0 · Godot 4 原生离线桌面版)
 
-纯前端零依赖中国传统水墨卷轴风格三国战略游戏——**无需安装 Node.js、pnpm 或任何第三方依赖，无需联网或启动服务器，直接双击仓库根目录下的 [`play.html`](file:///C:/Users/13286/ai/sanguo/play.html) 即可在现代浏览器中离线游玩！**
+全面对标《三国志 11 威力加强版》（RTK11 PK）的中国传统水墨风原生离线桌面战略游戏——基于 **Godot 4.8-stable** 纯原生构建，导出单一可执行文件 `群雄志.exe`，**零浏览器依赖、零联网需求、存档与文档全部集中于同一便携目录**，拷贝文件夹即可随时带走游玩！
 
-内置 6 个历史剧本、42 座城池、208 位历史武将与最多 8 位玩家自建新武将，全面对齐并拓展《三国志 11 威力加强版》（PUK），同时针对电脑端单人离线体验打造**Ctrl+K 战略指令面板、悔棋回溯（`Z`）、`F5`/`F9` 快存快读、全量离线宝匣备份、首席军师奏议、朝堂诏令、群英宝鉴百科、12 项单机功勋殿与三层全能作弊体系**。
+## 便携目录结构（`release/群雄志/`）
 
-## 零依赖离线开始游玩
-
-- **单人零依赖开箱即玩**：下载或克隆本仓库后，直接用浏览器（Chrome / Edge / Firefox / Safari）双击打开根目录的 [`play.html`](file:///C:/Users/13286/ai/sanguo/play.html)（或构建产物 `dist/play.html`）即可完整游玩，所有战局、自建武将、自动方略与功勋记录均安全保存于浏览器本地。
-- **单机专属便捷操控**：
-  - 顶栏「⌕ 指令」按钮或 `Ctrl+K` / `⌘+K`：打开战局指令面板，搜索 42 座城池并快速定位地图，或直达城池、武将、外交、朝堂、存档和设置；只导航、不直接消耗军令；
-  - `F2` / `` ` ``：单次按下开关「神策秘籍」，长按不会重复开关；面板内也显示对应快捷键；
-  - `Z` 键或顶栏 `↶` 按钮：随时悔棋回溯上一步军令或整轮自动方案（最多保留 16 步）；
-  - `F5` / `F9`：无需弹窗确认，一键快速存至 / 载入「手动存档 1」（误按 `F9` 仍可用 `Z` 撤回）；
-  - **单机全量宝匣备份**（[SaveModal.tsx](file:///C:/Users/13286/ai/sanguo/src/components/SaveModal.tsx) & [offline-vault.ts](file:///C:/Users/13286/ai/sanguo/src/engine/offline-vault.ts)）：一键将 4 个存档位、自动方略库、自建武将、功勋殿及设置打包导出为单一 JSON 宝匣，离线换机秒速还原。
-
-## 核心玩法与设计特色
-
-### 1. 中国传统水墨舆图、史卷与《群英宝鉴》百科
-- **重绘山川水墨卷轴**：[strategic-map.svg](file:///C:/Users/13286/ai/sanguo/src/assets/strategic-map.svg) 呈现宣纸纹理、青绿淡墨远山、江河水系、四大雄关剪影、16 座名城水墨题跋印章与「春霖润野 / 夏炎烁金 / 秋熟丰穰 / 冬凛凝霜」四时诗意。
-- **《群雄春秋》宣纸史卷**（[ChronicleModal.tsx](file:///C:/Users/13286/ai/sanguo/src/components/ChronicleModal.tsx)，热键 `H`）：实时记录军争/盟策/国政天命战纪，自动加盖「正统青史」或「神策推演」朱印，并支持一键拓印或导出 Markdown 战纪。
-- **《群英宝鉴》离线百科与功勋殿**（[CodexModal.tsx](file:///C:/Users/13286/ai/sanguo/src/components/CodexModal.tsx)，首页入口与局内热键 `B`）：随时检索 208 史实名将 + 自建武将、42 城地理风物、12 件名宝 / 6 秘传 / 5 督府 / 5 兵科克制关系与全套快捷键速览，并记录 **12 枚单机霸业功勋** 与最多 20 条个人名人堂战纪（[achievements.ts](file:///C:/Users/13286/ai/sanguo/src/engine/achievements.ts)）。
-
-### 2. 对齐并超越《三国志 11 威力加强版》战法、自建与朝堂国政
-- **自建武将工坊**（[CustomHeroModal.tsx](file:///C:/Users/13286/ai/sanguo/src/components/CustomHeroModal.tsx) & [custom-generals.ts](file:///C:/Users/13286/ai/sanguo/src/engine/custom-generals.ts)，热键 `N`）：支持 4 套能力模版与随机生成，自由定制最多 8 位新武将的四维、3 项特技、专属战法与小传；可开局自带入阵，亦可在战役进行中一键「立即投效」。
-- **首席军师奏议与朝堂国策诏令**（[CourtModal.tsx](file:///C:/Users/13286/ai/sanguo/src/components/CourtModal.tsx)，热键 `Q`）：由麾下智力最高将领坐镇奏议当季急务（缺粮预警、民心巡抚、封爵晋升、空缺太守、趁虚袭敌），并可免军令颁布「屯田垦荒诏」「坚壁清野诏」「招贤安民诏」「大阅募勇诏」。
-- **双将合壁与金兰合击**：出征可选派随军副将（`lieutenantId`），取主副将协同武/智高值；金兰结义同袍同行出征额外激活 **+12% 金兰合击** 战力加成。
-- **五系兵种、单挑架势、地形奇策、3 级督府与名宝爵位**：涵盖枪/戟/骑/弩/井阑五系克制、力压/迅雷/诡步单挑猜拳、业火/水计/落石地形奇策、5 类 3 级唯一督府、6 大秘传特技、12 件传世名宝访寻赏赐与 6 阶汉室爵位（最高每季 3 点军令）。
-- **96 季自动方略推演 2.0**：内置四大流派预设与 8 套本地自定义方略库，支持预览最多 96 季并保留每步悔棋能力。
-
-### 3. 四重 Web / 本地纯文本交换口令
-- `QXZ1:` 战局交换码、[Landing.tsx](file:///C:/Users/13286/ai/sanguo/src/components/Landing.tsx) / [SaveModal.tsx](file:///C:/Users/13286/ai/sanguo/src/components/SaveModal.tsx) 直接编解码；
-- `QXA1:` 96 季自动方略分享码（[AutomationLibrary.tsx](file:///C:/Users/13286/ai/sanguo/src/components/AutomationLibrary.tsx)）；
-- `QXC1:` 限时破局战帖码与 `QXM1:` 防篡改捷报验印铭文（[ChallengeModal.tsx](file:///C:/Users/13286/ai/sanguo/src/components/ChallengeModal.tsx)，热键 `W`）；所有剪贴板复制均内置 `file://` 无权限兼容回退（[clipboard.ts](file:///C:/Users/13286/ai/sanguo/src/utils/clipboard.ts)）。
-
-## 三层预留作弊体系（`v3.0.0`）
-
-为便于单人随心沙盘推演与测试各种极端玩法，全游戏预留了**三层立体作弊通道**（均通过严格存档字段校验）：
-
-### 第一层：界面秘籍面板（快捷键 **`F2` / `` ` ``**）
-打开 [CheatModal.tsx](file:///C:/Users/13286/ai/sanguo/src/components/CheatModal.tsx) 可一键操作：
-- 金钱、粮草、驻军增补与上限填充；恢复军令、声望加成、三系科技与城池满级；
-- 全员满忠痊愈、任意在野/敌将直接纳降招募；诸侯好感拉满、削弱敌城、一键夺城；
-- **威力加强与单机专属**：**神将锻造**、**秘传督府全开**、**名宝帝爵全开**、**桃园结义配对**、**天降本命神将**（四维全 `100` + 三神技）、**颁布天子诏令**（连降四诏无冷却）、**四海盟好**、**跨时空英杰开关**、**点亮全霸业功勋**与**一键一统天下**。
-
-### 第二层：手动战场「神策秘籍」快捷条
-手动战斗中点击「神策秘籍」或按 `F2` / `` ` ``：
-- **军心战法全满** | **神兵 +5000** | **动摇敌军**（敌方士气跌至 `15`、战法冷却拉长至 `38` 刻） | **一键破敌**。
-
-### 第三层：开发者控制台接口 `window.__SANGUO_CHEAT__`
-
-```js
-window.__SANGUO_CHEAT__.help()                      // 列出全部可用方法
-window.__SANGUO_CHEAT__.open()                      // 呼出秘籍面板
-window.__SANGUO_CHEAT__.state()                     // 获取当前战局对象
-window.__SANGUO_CHEAT__.undo()                      // 悔棋回溯上一步
-window.__SANGUO_CHEAT__.quickSave()                 // 快速存档至槽位 1
-window.__SANGUO_CHEAT__.gold(100000)                // 增加金钱
-window.__SANGUO_CHEAT__.food(100000)                // 增加粮草
-window.__SANGUO_CHEAT__.troops(50000)               // 增兵
-window.__SANGUO_CHEAT__.renown(1000)                // 增加声望
-window.__SANGUO_CHEAT__.ap()                        // 恢复全部军令
-window.__SANGUO_CHEAT__.buffGeneral()               // 锻造神将
-window.__SANGUO_CHEAT__.unlockPuk()                 // 全解锁秘传与督府
-window.__SANGUO_CHEAT__.treasures()                 // 十二名宝与九五至尊
-window.__SANGUO_CHEAT__.promote()                   // 晋封朝廷爵位
-window.__SANGUO_CHEAT__.swear()                     // 桃园结义配对
-window.__SANGUO_CHEAT__.spawnHero('紫微星')         // 天降四维 100 自建神将
-window.__SANGUO_CHEAT__.decree('tuntian')           // 免费颁布指定或全部天子诏令
-window.__SANGUO_CHEAT__.scout()                     // 斥候遍布，八季内攻取他城战力 +8%
-window.__SANGUO_CHEAT__.tax('heavy')                // 免费改赋税：light / standard / heavy
-window.__SANGUO_CHEAT__.relief()                    // 全境赈济，己方城池民心升至 100
-window.__SANGUO_CHEAT__.muster()                    // 全境戒严，八季内守城战力 +12%
-window.__SANGUO_CHEAT__.conscript()                 // 强征补兵，军心民心不变
-window.__SANGUO_CHEAT__.feast()                     // 遍设酒宴，有兵城池军心升至 100
-window.__SANGUO_CHEAT__.granary()                   // 各城义仓满储 3,000 粮
-window.__SANGUO_CHEAT__.comfort()                   // 抚恤全军，军心与民心升至 100
-window.__SANGUO_CHEAT__.drill()                     // 全军操练，达标驻军军心升至 100
-window.__SANGUO_CHEAT__.rest()                      // 全军休整，达标驻军军心各升 6
-window.__SANGUO_CHEAT__.forage()                    // 就地征粮，军心不低于 30
-window.__SANGUO_CHEAT__.repair()                    // 全境修缮，己方城防升至 7 级
-window.__SANGUO_CHEAT__.market()                    // 边境互市，按友善行情得粮
-window.__SANGUO_CHEAT__.settle()                    // 安置流民，未满城池繁荣各升 4
-window.__SANGUO_CHEAT__.tribute()                   // 献捷请封，声望 +300
-window.__SANGUO_CHEAT__.mounts()                    // 购马补军，不耗金钱
-window.__SANGUO_CHEAT__.harass()                    // 袭扰邻境敌军，不耗金钱
-window.__SANGUO_CHEAT__.dredge()                    // 疏浚江河城，繁荣各升 3
-window.__SANGUO_CHEAT__.levy()                      // 征发徭役，不耗军令
-window.__SANGUO_CHEAT__.disband()                   // 遣散归农，收回军粮
-window.__SANGUO_CHEAT__.survey()                    // 清丈田亩，未满城池繁荣各升 2
-window.__SANGUO_CHEAT__.govern()                    // 亲理民政，未满城池民心各升 6
-window.__SANGUO_CHEAT__.daredevils()                // 募死士，不耗钱粮
-window.__SANGUO_CHEAT__.mint()                      // 开炉铸钱，不耗军令
-window.__SANGUO_CHEAT__.oxen()                      // 买牛耕田，未满城池繁荣各升 3
-window.__SANGUO_CHEAT__.salt()                      // 沿海煮盐，不耗金钱
-window.__SANGUO_CHEAT__.farm()                      // 平原屯田，不耗金钱
-window.__SANGUO_CHEAT__.herbs()                     // 山地采药，不耗金钱
-window.__SANGUO_CHEAT__.beacon()                    // 关隘设烽，不耗金钱
-window.__SANGUO_CHEAT__.grain()                     // 开市粜粮，不耗粮草
-window.__SANGUO_CHEAT__.archery()                   // 全军习射，不耗钱粮
-window.__SANGUO_CHEAT__.courtesy()                  // 礼遇太守，不耗金钱
-window.__SANGUO_CHEAT__.develop()                   // 兴修里巷，不耗金钱
-window.__SANGUO_CHEAT__.tariff()                    // 征商税，不耗军令
-window.__SANGUO_CHEAT__.hunt()                      // 校猎讲武，不耗粮草
-window.__SANGUO_CHEAT__.volunteers()                // 募义从，不耗金钱
-window.__SANGUO_CHEAT__.nets()                      // 江河网鱼，不耗金钱
-window.__SANGUO_CHEAT__.banquet()                   // 宴请太守，不耗粮草
-window.__SANGUO_CHEAT__.pacify()                    // 四海盟好并解围
-window.__SANGUO_CHEAT__.capture('luoyang')          // 立即占领指定城池
-window.__SANGUO_CHEAT__.battleMorale()              // 战中士气战法全满
-window.__SANGUO_CHEAT__.battleReinforce()           // 战中神兵 +5000
-window.__SANGUO_CHEAT__.battleDemoralize()          // 战中动摇敌军
-window.__SANGUO_CHEAT__.battleWin()                 // 战中一键破敌
-window.__SANGUO_CHEAT__.win()                       // 一键一统天下
-window.__SANGUO_CHEAT__.eternal()                   // 切换跨时空英杰模式
-window.__SANGUO_CHEAT__.unlockAchievements()        // 点亮全部 12 项单机功勋
-window.__SANGUO_CHEAT__.challengeCode('战帖', 12)   // 生成 QXC1 挑战码
-window.__SANGUO_CHEAT__.victorySeal()               // 生成 QXM1 捷报铭文
-window.__SANGUO_CHEAT__.shareCode()                 // 生成 QXZ1 战局交换码
+```text
+群雄志/
+├── 群雄志.exe                # 原生单文件可执行客户端（已内嵌全部资源）
+├── saves/                    # 便携存档目录（autosave / quicksave / slot_01~20 / 自建武将 / 功勋 / 设置）
+├── docs/                     # 离线中文玩法与百科文档
+│   ├── 玩法指南.md
+│   ├── 快捷键与作弊指南.md
+│   └── 特技与技巧百科.md
+└── README.txt                # 离线快速启动说明
 ```
 
-## 源码开发与构建（仅二次开发需要）
+## 核心特性（全面对标三国志 11 威力加强版）
 
-最终玩家无需安装任何环境，直接打开根目录 [`play.html`](file:///C:/Users/13286/ai/sanguo/play.html) 即可游玩；如需二次开发：
+1. **`96 × 64` 无缝水墨六角格中国大地图**
+   - 涵盖 12 种地形（草地、官道、荒地、森林、湿地、毒泉、浅滩、大河、栈道、高山、砂地、据点），黄河与长江贯通东西，随四季（春/夏/秋/冬）动态转换水墨色调。
+   - **42 座史实都市**（每城拥有 10~16 格城周专属内政用地格）+ **10 座雄关**（虎牢关、函谷关、潼关、剑阁等）+ **12 座港口**（乌林港、夏口港、濡须口、官渡港等）。
+2. **城内用地与 PK「吸收合并」内政**
+   - 市场、农场、兵舍、锻冶厂、厩舍支持相邻同类建筑 **吸收合并（Lv.1 → Lv.2 → Lv.3）**，腾出地块规划 **造币厂（相邻市场产金 ×1.5）、谷仓（相邻农场产粮 ×1.5）、大市场、鱼市、黑市、工房、造船厂、计略府、符节台、外交府、人才府、军屯农、练兵所**。
+   - 完整征兵、巡查（治安过低刷贼兵）、训练（气力上限 100/120）、生产兵装与跨城输送队体系。
+3. **大地图六角格实战、1 主 2 副编成与连环火海**
+   - **217 位史实武将**五维（统/武/智/政/魅）+ 六系适性（S/A/B/C）+ **68 种唯一特技** + 亲爱/厌恶/金兰/夫妻人际网；支持 1 主将 + 最多 2 副将协同出征，3 人特技同时叠加。
+   - 六系兵种（枪/戟/弩/骑/兵器/水军）+ **18 种战法**（突刺推格撞障、螺旋突眩晕、熊手拉近、旋风群攻、火矢点火、贯矢穿透、乱射 AOE、突破穿袭、投石霹雳溅射等）、A* 寻路 + ZOC 控制区、亲爱支援攻击与齐攻。
+   - 8 种计略、**风向蔓延火海 + 预设火球/火焰种/业火种连环引爆**、野外军事设施（阵/砦/城塞、箭楼/连弩楼、军乐台、太鼓台、土垒、石兵八阵）。
+4. **8 系 32 级技巧树 & PK 4 系 60 节点能力研究**
+   - 消耗金钱与技巧 P 解锁枪、戟、弩、骑、练兵（含难所行军/军制改革）、发明（含投石/霹雳）、防卫、火攻（含木兽/神火计/爆药炼成）。
+   - PK 锁链式能力研究表（攻击/防御/计略/内政共 60 节点），研究完成后可按名额定向授予武将属性成长、兵种适性升阶或稀有特技。
+5. **交互式武将单挑 & 文臣舌战**
+   - 单挑：3 格斗志、攻击/防御/斗志/必杀架势、急所/伪退/必杀/无双与主副将 3 人车轮换人。
+   - 舌战：道理/时事/故事三话题 × 大中小牌、大喝/诡辩/无视/镇静与愤怒狂暴 3 回合。
+6. **9 大历史剧本、8 关「决战称霸」与三档 AI**
+   - 含 184 黄巾烽火、190 讨董联盟、194 群雄割据、200 官渡对峙、207 三顾茅庐、208 赤壁风云、214 三分天下、221 夷陵烽烟、**251 英雄集结**（无寿命限制、217 将全员同场）。
+   - 内置 8 关「决战称霸」独立战术挑战（虎牢关、官渡、长坂坡、赤壁、合肥、定军山、夷陵、五丈原）。
+   - 外交（亲善/24 月同盟/停战/劝降/赎俘换俘/请援）、汉室官爵晋升、多军团委任托管、初级/上级/超级三档大地图 AI。
+7. **PK 内置全能编辑器 & 三层神策作弊体系**
+   - 局内随时按 `F2` / `` ` `` 开启神策秘籍与 PK 内置数据编辑器；选中部队底部显示快捷神策栏；内置调试命令控制台直接修改任意战局数据。
 
-```sh
-pnpm install
-pnpm dev
-pnpm test
-pnpm build
+## 开发、测试与导出（二次开发）
+
+需安装 Godot 4.8-stable（标准版）与对应 `4.8.stable` Windows 导出模板：
+
+```powershell
+# 运行全量无头自动化测试（含 108 旬 AI 确定性压测）
+& "$env:LOCALAPPDATA\Godot4\Godot_v4.8-stable_win64_console.exe" --headless --path . -s res://tests/run_tests.gd
+
+# 一键测试 + 导出 Windows 便携单目录 release/群雄志/
+powershell -ExecutionPolicy Bypass -File scripts/build_release.ps1
 ```
-
-`pnpm build` 会强制以单 JS bundle 内联方式构建离线单文件并同时更新 [`dist/play.html`](file:///C:/Users/13286/ai/sanguo/dist/play.html) 与根目录 [`play.html`](file:///C:/Users/13286/ai/sanguo/play.html)。
