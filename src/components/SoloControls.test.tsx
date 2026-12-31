@@ -113,6 +113,15 @@ describe('solo QoL controls and offline clipboard fallback', () => {
       executeAutomation: vi.fn(async () => ({ applied: 0 })),
     })));
 
+    const commandLauncher = host.querySelector<HTMLButtonElement>('[aria-label="打开战局指令"]')!;
+    expect(commandLauncher.title).toContain('Ctrl+K');
+    expect(commandLauncher.getAttribute('aria-keyshortcuts')).toBe('Control+K Meta+K');
+    await act(async () => commandLauncher.click());
+    const launchedInput = host.querySelector<HTMLInputElement>('#command-palette-query');
+    expect(launchedInput).not.toBeNull();
+    await act(async () => launchedInput!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    expect(host.querySelector('#command-palette-query')).toBeNull();
+
     await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', {
       key: 'k', ctrlKey: true, bubbles: true, cancelable: true,
     })));

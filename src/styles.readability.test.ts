@@ -74,6 +74,12 @@ describe('campaign setup layout and readability', () => {
 });
 
 describe('interface text sizes', () => {
+  it('keeps the visible command launcher distinct and keyboard reachable', () => {
+    expect(stylesheet).toContain('.topbar-buttons .command-trigger { display: flex; width: 64px; min-width: 64px; height: 44px;');
+    expect(stylesheet).toContain('.topbar-buttons .command-trigger:focus-visible { outline: 2px solid #ead293;');
+    expect(stylesheet).toContain('.topbar-buttons .command-trigger small { color: inherit; font: 10px var(--serif); }');
+  });
+
   it('keeps the desktop command palette searchable and keyboard-sized', () => {
     expect(stylesheet).toContain('.command-palette-search input { width: 100%; min-width: 0; height: 48px;');
     expect(stylesheet).toContain('.command-palette-option { display: flex; width: 100%; min-height: 52px;');

@@ -180,6 +180,10 @@ button:not(:disabled) { cursor: pointer; }
 .action-counter>div i { width: 21px; height: 2px; background: #4b4840; }
 .action-counter>div .action-lit { background: #d1b779; box-shadow: 0 0 6px #d1b77954; }
 .topbar-buttons { display: flex; align-items: center; gap: 8px; }
+.topbar-buttons .command-trigger { display: flex; width: 64px; min-width: 64px; height: 44px; align-items: center; justify-content: center; gap: 4px; border-color: rgba(202,172,111,.35); color: #dac58f; font-size: 17px; }
+.topbar-buttons .command-trigger:hover { border-color: #c3a665; color: #f0dcab; background: #34372f; }
+.topbar-buttons .command-trigger small { color: inherit; font: 10px var(--serif); }
+.topbar-buttons .command-trigger:focus-visible { outline: 2px solid #ead293; outline-offset: 2px; }
 .save-indicator { display: flex; align-items: center; gap: 6px; margin-right: 7px; color: #8e9084; white-space: nowrap; font-size: 9px; }
 .save-indicator i { width: 5px; height: 5px; }
 .end-turn { min-width: 106px; min-height: 44px; padding: 0 11px; font-size: 9px; }
