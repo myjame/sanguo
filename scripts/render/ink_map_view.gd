@@ -97,6 +97,11 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_CLICK
 	clip_contents = true
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_MOUSE_EXIT and hovered_hex.x >= 0:
+		hovered_hex = Vector2i(-1, -1)
+		queue_redraw()
+
 func _process(delta: float) -> void:
 	_anim_t += delta
 	_idle_redraw_acc += delta
@@ -550,6 +555,8 @@ func _draw() -> void:
 			# Procedural ink-wash landscape details
 			if t == "mountain" and zoom > 0.33:
 				_draw_mountain(c, q, r, season)
+				if zoom > 0.38 and ((q * 11 + r * 7) % 5 == 0):
+					_draw_mountain_mist(c, q, r)
 			elif t == "forest" and zoom > 0.42:
 				_draw_forest(c, q, r, season, fpal)
 			elif t == "river":
@@ -759,6 +766,19 @@ func _draw() -> void:
 		draw_rect(Rect2(uc + Vector2(-nw * 0.5 - 4, -39), Vector2(nw + 8, 15)), Color(0.12, 0.10, 0.08, 0.84), true)
 		draw_string(font, uc + Vector2(-nw * 0.5, -27), oname, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#fffdf5"))
 
+		# Compact dark-lacquer troop count micro-badge below unit token
+		if zoom > 0.42:
+			var tr_val: int = int(u["troops"])
+			var tr_txt: String = _format_troops_compact(tr_val)
+			var tr_sz: int = 9
+			var tr_tw: float = font.get_string_size(tr_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tr_sz).x
+			var badge_w: float = maxf(28.0, tr_tw + 6.0)
+			var badge_rect := Rect2(uc + Vector2(-badge_w * 0.5, 16.5), Vector2(badge_w, 12.5))
+			draw_rect(badge_rect, Color(0.08, 0.07, 0.06, 0.90), true)
+			draw_rect(badge_rect, InkTheme.BRASS_BORDER, false, 0.9)
+			var tr_col: Color = InkTheme.BRASS_LIGHT if hp_ratio > 0.35 else Color("#ff8a73")
+			draw_string(font, uc + Vector2(-tr_tw * 0.5, 26.2), tr_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tr_sz, tr_col)
+
 		if str(u.get("status", "")) != "":
 			var sg := "乱" if str(u["status"]) == "stun" else "伪"
 			draw_circle(uc + Vector2(12, -11), 8.0, Color("#a32e24"))
@@ -819,6 +839,9 @@ func _draw() -> void:
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
+	# Screen-space hover terrain / facility micro-tooltip
+	_draw_hover_tooltip(font, terrain)
+
 	# Screen-space flash (lightning / crit)
 	if _flash_alpha > 0.005:
 		var fc := _flash_color
@@ -826,6 +849,93 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), fc)
 
 # --- Procedural Ink-Wash Terrain Helpers ---
+
+func _draw_mountain_mist(c: Vector2, q: int, r: int) -> void:
+	var phase: float = float(q) * 0.61 + float(r) * 0.37
+	var drift: float = sin(_anim_t * 0.42 + phase) * 8.5
+	var alpha: float = 0.22 + 0.08 * sin(_anim_t * 0.70 + phase)
+	var mc := c + Vector2(drift, -6.0 + float(((q + r) % 3) - 1) * 4.0)
+	# Two soft layered Xuan-paper mist ellipses (convex 10-point strips)
+	var mist_a := PackedVector2Array()
+	mist_a.resize(10)
+	var mist_b := PackedVector2Array()
+	mist_b.resize(10)
+	for i in range(10):
+		var a: float = TAU * float(i) / 10.0
+		mist_a[i] = mc + Vector2(cos(a) * 19.0, sin(a) * 5.4)
+		mist_b[i] = mc + Vector2(4.0 - drift * 0.35 + cos(a) * 12.5, 4.2 + sin(a) * 3.8)
+	draw_colored_polygon(mist_a, Color(0.97, 0.95, 0.90, alpha))
+	draw_colored_polygon(mist_b, Color(0.99, 0.98, 0.94, alpha * 0.78))
+
+func _format_troops_compact(troops: int) -> String:
+	if troops >= 1000:
+		var k: float = float(troops) / 1000.0
+		if absf(k - roundf(k)) < 0.05:
+			return "%dk" % int(roundf(k))
+		return "%.1fk" % k
+	return str(troops)
+
+func _draw_hover_tooltip(font: Font, terrain: PackedStringArray) -> void:
+	if hovered_hex.x < 0 or not HexMath.in_bounds(hovered_hex.x, hovered_hex.y):
+		return
+	# Do not occlude build absorb-merge preview or attack target reticle hints
+	if build_mode_sid != "":
+		return
+	var hk: String = HexMath.key(hovered_hex.x, hovered_hex.y)
+	if attack_hexes.size() > 0 and attack_hexes.has(hk):
+		return
+
+	var t: String = terrain[hovered_hex.y * HexMath.MAP_W + hovered_hex.x]
+	var tinfo: Dictionary = MapGenerator.TERRAIN_INFO.get(t, {})
+	var tname: String = str(tinfo.get("name", t))
+	var def_pct: int = int(round(float(tinfo.get("def_bonus", 0.0)) * 100.0))
+	var line: String = tname
+	if def_pct != 0:
+		line = "%s · 防%+d%%" % [tname, def_pct]
+
+	var player_fid: String = str(state.get("player_faction", ""))
+	var facs: Dictionary = state.get("facilities", {})
+	var set_hit: Dictionary = {}
+	for sid in state.get("settlements", {}).keys():
+		var sd: Dictionary = state["settlements"][sid]
+		if int(sd.get("q", -1)) == hovered_hex.x and int(sd.get("r", -1)) == hovered_hex.y:
+			set_hit = sd
+			break
+
+	if facs.has(hk):
+		var f: Dictionary = facs[hk]
+		var fdef: Dictionary = FacilityEngine.FACILITIES.get(str(f.get("kind", "")), {})
+		var fname: String = str(fdef.get("name", "设施"))
+		var fowner: String = str(f.get("owner", ""))
+		var tag: String = "我" if (fowner != "" and fowner == player_fid) else ("敌" if fowner != "" else "中")
+		var hp_val: int = int(f.get("hp", 0))
+		line = "%s(%s) · 耐久%d" % [fname, tag, hp_val]
+	elif not set_hit.is_empty():
+		var sname: String = str(set_hit.get("name", ""))
+		var sowner: String = str(set_hit.get("owner", ""))
+		var owner_txt: String = "无主"
+		if sowner != "" and state.get("factions", {}).has(sowner):
+			owner_txt = str(state["factions"][sowner].get("name", sowner))
+		var sdur: int = int(set_hit.get("durability", 0))
+		line = "%s(%s) · 耐久%d" % [sname, owner_txt, sdur]
+
+	var fs: int = 11
+	var tw: float = font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var bw: float = tw + 14.0
+	var bh: float = 20.0
+	var anchor_sp: Vector2 = world_to_screen(HexMath.hex_to_world(hovered_hex.x, hovered_hex.y, HEX_SIZE))
+	var pos := anchor_sp + Vector2(18.0, 16.0)
+	if pos.x + bw > size.x - 8.0:
+		pos.x = anchor_sp.x - bw - 14.0
+	if pos.y + bh > size.y - 8.0:
+		pos.y = anchor_sp.y - bh - 14.0
+	pos.x = clampf(pos.x, 6.0, maxf(6.0, size.x - bw - 6.0))
+	pos.y = clampf(pos.y, 6.0, maxf(6.0, size.y - bh - 6.0))
+
+	var rect := Rect2(pos, Vector2(bw, bh))
+	draw_rect(rect, Color(0.10, 0.09, 0.08, 0.90), true)
+	draw_rect(rect, InkTheme.BRASS_BORDER, false, 1.0)
+	draw_string(font, pos + Vector2(7.0, 14.5), line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, InkTheme.IVORY_TEXT)
 
 func _draw_mountain(c: Vector2, q: int, r: int, season: int) -> void:
 	# Distant misty peak (远峰淡墨)
