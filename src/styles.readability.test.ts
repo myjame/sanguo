@@ -87,6 +87,12 @@ describe('interface text sizes', () => {
     expect(stylesheet).toContain('.topbar-buttons .command-trigger small { color: inherit; font: 10px var(--serif); }');
   });
 
+  it('shows the next objective as a legible desktop-width city locator', () => {
+    expect(stylesheet).toContain('.campaign-next-objective { display: none; }');
+    expect(stylesheet).toMatch(/@media \(min-width: 971px\) and \(max-width: 1310px\) \{[\s\S]*?\.campaign-next-objective \{ display: inline-flex; min-width: 190px; min-height: 44px;/);
+    expect(stylesheet).toContain('.campaign-next-objective:focus-visible { outline: 2px solid #ead293; outline-offset: 2px; }');
+  });
+
   it('keeps the desktop command palette searchable and keyboard-sized', () => {
     expect(stylesheet).toContain('.command-palette-search input { width: 100%; min-width: 0; height: 48px;');
     expect(stylesheet).toContain('.command-palette-option { display: flex; width: 100%; min-height: 52px;');

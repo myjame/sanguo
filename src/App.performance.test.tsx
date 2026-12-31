@@ -819,6 +819,12 @@ describe('campaign navigation, city actions and endgame accessibility', () => {
     expect(host.querySelectorAll('.map-city.objective-city')).toHaveLength(3);
     expect(host.querySelector('#map-city-jiangling')?.getAttribute('aria-label')).toContain('剧本关键城池');
     expect(host.querySelector('.objective-progress')?.getAttribute('aria-valuetext')).toBe('1 / 3 关键城池已控制');
+    const nextObjective = host.querySelector<HTMLButtonElement>('.campaign-next-objective')!;
+    expect(nextObjective.textContent).toContain('目标 1/3');
+    expect(nextObjective.textContent).toContain('下一城 · 永安');
+    await act(async () => nextObjective.click());
+    expect(props.dispatch).toHaveBeenCalledWith({ type: 'SELECT_CITY', cityId: 'yongan' });
+    expect(nextObjective.getAttribute('aria-label')).toBe('在地图中定位下一关键城永安');
 
     await act(async () => host!.querySelector<HTMLButtonElement>('.objective-city-link')!.click());
     expect(props.dispatch).toHaveBeenCalledWith({ type: 'SELECT_CITY', cityId: 'yongan' });

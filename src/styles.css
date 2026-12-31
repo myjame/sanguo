@@ -1881,6 +1881,7 @@ html.large-text :is(.eternal-toggle-label, .challenge-preset-card b, .challenge-
 .game-main .common-orders .button-full { font-size: max(15px, 1em); }
 .game-main .campaign-rank { display: flex; flex-wrap: wrap; gap: 8px; }
 .game-main .campaign-title { align-items: center; margin-bottom: 10px; }
+.campaign-next-objective { display: none; }
 .game-main .city-panel { border-top: 3px solid #b99259; padding-top: 8px; background: radial-gradient(ellipse at top left, #344b43, transparent 46%), #202927; }
 .city-panel .city-title-row { margin: 0; }
 .city-panel .city-seal { color: #fff0cd; background: #953e2d; border: 3px double #efc59b; transform: rotate(-4deg); opacity: 1; }
@@ -1924,6 +1925,12 @@ html.large-text .city-actions .city-action :is(b,small) { font-size: 1em; }
   .game-shell .map-city-picker { width: 158px; }
   .game-shell .intel-sidebar { position: static; grid-column: 2; height: auto; min-height: 0; }
   .game-shell .event-log { max-height: 240px; }
+  .campaign-next-objective { display: inline-flex; min-width: 190px; min-height: 44px; align-items: center; gap: 9px; border: 1px solid rgba(202,172,111,.38); padding: 4px 10px; color: #d8c9a7; text-align: left; background: #26322d; }
+  .campaign-next-objective:hover { border-color: #d5b777; background: #35433b; }
+  .campaign-next-objective:focus-visible { outline: 2px solid #ead293; outline-offset: 2px; }
+  .campaign-next-objective span { color: #b8ac91; font: 10px var(--serif); white-space: nowrap; }
+  .campaign-next-objective b { color: #f0dfb8; font: 600 11px var(--serif); white-space: nowrap; }
+  .campaign-next-objective i { margin-left: auto; color: #e7c984; font-style: normal; }
 }
 @media (max-width: 1310px) {
   .campaign-title { flex-wrap: wrap; gap: 6px; }
