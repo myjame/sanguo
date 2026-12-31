@@ -1,11 +1,18 @@
-# 《群雄志》Godot 4 原生离线桌面版改造方案与完成度报告（v4.3.0）
+# 《群雄志》Godot 4 原生离线桌面版改造方案与完成度报告（v4.4.0）
 
 本文档面向玩家与后续开发者，系统说明《群雄志》从旧 Web 原型全面转型为 **Godot 4.8-stable 原生离线桌面便携版**的技术选型、分层架构、便携单目录模式、对标《三国志11 威力加强版》的十大系统落地与验证标准，以及自动化测试、打包和实机视觉验收规程。
 
 > [!NOTE]
-> 本文档已更新至 **v4.3.0**（军师进言、登庸俘虏处置、都市计略与双将史实事件版）。全量无头自动化测试已通过 **`PASSED: 246 | FAILED: 0`**（108 旬 AI 确定性压测约 5~7 秒），导出的 `release/群雄志/群雄志.exe` 已完成 **13 张实机截图逐张视觉验收** 与 **无参数启动存活检查**。
+> 本文档已更新至 **v4.4.0**（工笔水墨肖像兵器、96×64 精细选势力舆图、暴击切入横幅、部队入城/补给/拆设施与旬末军情快报版）。全量无头自动化测试已通过 **`PASSED: 300 | FAILED: 0`**（108 旬 AI 确定性压测约 5~7 秒），导出的 `release/群雄志/群雄志.exe` 已完成 **15 张实机截图逐张视觉验收** 与 **无参数启动存活检查**。
 >
-> **v4.3.0 核心新增模块**：
+> **v4.4.0 核心新增与升级模块**：
+> - `scripts/ui/portrait_view.gd`（`OfficerPortrait` 全面工笔水墨精修：6 层宣纸云山朱砂细金背景、严格凸多边形立体面容/眉目发丝、甲胄/朝服/凤钗服饰及关羽/张飞/吕布/诸葛亮/赵云/马超/周瑜/三君主专属兵器持物）；
+> - `scripts/ui/title_screen.gd`（`_ChinaPickerMap` 升级为全分辨率 `96×64` 墨韵中国版图，含城市势力双层晕圈、悬停亮环与防越界暗漆城情浮签）；
+> - `scripts/render/ink_map_view.gd`（新增大地图部队暗漆兵力微标、高山宣纸山岚云气与地形/设施/据点暗漆悬停浮签）；
+> - `scripts/ui/tactic_cutin_overlay.gd`（新建 `TacticCutInOverlay` 全屏无阻断暗漆朱砂刀锋暴击/特技切入横幅）与 `scripts/ui/turn_summary_bar.gd`（新建 `TurnSummaryBar` 右上角暗漆鎏金旬末军情快报条，点击坐标条目一键跳格）；
+> - `scripts/core/combat_engine.gd` 新增 `enter_city`（部队入城休整）、`resupply_unit`（前线补给）与 `destroy_facility`（拆毁设施），并扩展 `execute_attack` 返回 `crit` / `assist_triggered` / `cutin_headline` / `cutin_quote`（含 8 大名将专属台词）；`scripts/core/turn_engine.gd` 新增 `last_xun_highlights` 旬末军情追踪。
+>
+> **v4.3.0 既有核心模块**：
 > - `scripts/core/advisor_engine.gd`（`AdvisorEngine` 军师委任/自动兜底、四档文言进言与 `智力≥100` 100% 精准估算、登庸与都市计略成功率计算）；
 > - `scripts/core/domestic_engine.gd` 新增 `employ_officer`（登庸在野/俘虏/低忠敌将）、`dispose_captive`（俘虏释放 +12 好感 / 处决 -25 好感）、`city_plot`（流言/驱虎吞狼/二虎竞食）与 `form_sworn_bond`（义兄弟结义 +15 忠 / 赐婚结缘 +20 忠）；
 > - `scripts/ui/advisor_banner.gd`（`AdvisorBanner` 暗漆鎏金军师进言条）、`scripts/ui/employ_dialog.gd`（`EmployDialog` 三类筛选登庸弹窗）、`scripts/ui/city_plot_dialog.gd`（`CityPlotDialog` 都市计略三策弹窗）与 `scripts/ui/event_dialog.gd`（`EventDialog` 暗漆双将肖像史实事件卷轴）；
@@ -287,7 +294,7 @@ powershell -ExecutionPolicy Bypass -File scripts/build_release.ps1
 
 该脚本自动依次执行：无头导入与测试门禁 → 清空并重建 `release/群雄志/` → 使用 `export_presets.cfg` 导出内嵌 PCK 的 `release/群雄志/群雄志.exe` → 复制全部 `docs/*.md` 至 `release/群雄志/docs/` → 生成 `README.txt` 并列出便携目录文件清单。
 
-### 5.3 实机视觉验收（`--capture-verify` 13 张截图标准）
+### 5.3 实机视觉验收（`--capture-verify` 15 张截图标准）
 
 导出完成后执行：
 
@@ -295,23 +302,25 @@ powershell -ExecutionPolicy Bypass -File scripts/build_release.ps1
 .\release\群雄志\群雄志.exe --capture-verify
 ```
 
-程序将在 `release/群雄志/verify_shots/` 自动生成并保存以下 13 张实机截图供人工或自动化逐张复核：
+程序将在 `release/群雄志/verify_shots/` 自动生成并保存以下 15 张实机截图供人工或自动化逐张复核：
 
 | 序号 | 文件名 | 验收要点 |
 | :---: | :--- | :--- |
-| 1 | `p1_01_landing.png` | 水墨卷轴主屏、暗漆鎏金菜单与中文字体清晰无方块 |
-| 2 | `p1_02_scenario_map.png` | 交互式中国版图点城选势力、君主肖像、五维雷达与寿命开关完整 |
+| 1 | `p1_01_landing.png` | 水墨卷轴主屏、暗漆鎏金菜单、v4.4 印章与中文字体清晰无方块 |
+| 2 | `p1_02_scenario_map.png` | 96×64 精细交互式中国版图、势力晕圈、君主工笔肖像、五维雷达与寿命开关 |
 | 3 | `p1_03_city_menu.png` | 暗漆 HUD + 都市悬浮层级指令菜单（含人事→登庸、计略一级入口） |
 | 4 | `p1_04_onmap_merge.png` | 大地图实景建造、「吸收合并 → Lv.2/3!」箭头与造币/谷仓光环虚线 |
 | 5 | `p1_05_unit_forecast.png` | 选中部队蓝色移动格与实时战斗/战法伤害预测浮卡 |
-| 6 | `p1_06_chibi_hud.png` | 赤壁连环火海、行军航点与暴击粒子 VFX |
-| 7 | `p2_07_march_setup.png` | 1 主 2 副三将肖像出征编成台、合成雷达与六系兵种卡片 |
+| 6 | `p1_06_chibi_hud.png` | 赤壁连环火海、大地图部队兵力微标、山岚云气与暴击粒子 VFX |
+| 7 | `p2_07_march_setup.png` | 1 主 2 副三将工笔肖像出征编成台、合成雷达与六系兵种卡片 |
 | 8 | `p2_08_diplomacy_corps.png` | 军师外交建言条、诸侯关系卡、我方俘虏三态处置与 2–4 军团委任 |
-| 9 | `p2_09_duel_portrait.png` | 演武场单挑弹窗两侧名将肖像、血条/斗志珠与交锋特效 |
-| 10 | `p2_10_codex_inspector.png` | 群英宝鉴名将检视器（肖像、五维雷达与特技摘要） |
-| 11 | `v43_11_employ_advisor.png` | 登庸贤才弹窗：暗漆鎏金军师进言条、三类筛选与候选人肖像/雷达 |
+| 9 | `p2_09_duel_portrait.png` | 演武场单挑弹窗两侧名将工笔肖像（含刘备玉印/吕布方天画戟双翎）、血条/斗志珠与交锋特效 |
+| 10 | `p2_10_codex_inspector.png` | 群英宝鉴名将检视器（工笔肖像、五维雷达与特技摘要） |
+| 11 | `v43_11_employ_advisor.png` | 登庸贤才弹窗：暗漆鎏金军师进言条、三类筛选与候选人工笔肖像/雷达 |
 | 12 | `v43_12_city_plot.png` | 都市计略弹窗：军师进言条、流言/驱虎吞狼/二虎竞食三策卡片与目标选择 |
-| 13 | `v43_13_event_scroll.png` | 史诗双将事件卷轴弹窗：双名将画轴、宣纸正文与精确数值标签抉择按钮 |
+| 13 | `v43_13_event_scroll.png` | 史诗双将事件卷轴弹窗：双名将工笔肖像画轴、宣纸正文与精确数值标签抉择按钮 |
+| 14 | `v44_14_tactic_cutin.png` | 暴击/特技暗漆朱砂刀锋切入横幅（周瑜火神工笔肖像、特技徽印、32pt 鎏金标题与战吼台词居中无裁剪） |
+| 15 | `v44_15_turn_summary_unit_menu.png` | 右上角旬末军情快报条（不遮挡顶栏/日志/菜单）+ 建业旁部队菜单三项新指令（前线补给/入城休整/拆毁设施） |
 
 验收结束后需额外验证：
 

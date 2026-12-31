@@ -734,6 +734,21 @@ func _draw() -> void:
 			fc + Vector2(5, -2),
 		]), Color(0.99, 0.88, 0.42, 0.75))
 
+	# 6b. Hover & selection hex rings (drawn beneath units so unit nameplates & troop micro-badges stay unobstructed)
+	if hovered_hex.x >= 0:
+		var hc := HexMath.hex_to_world(hovered_hex.x, hovered_hex.y, HEX_SIZE)
+		for i in range(6):
+			out_pts[i] = hc + _hex_outline[i]
+		out_pts[6] = out_pts[0]
+		draw_polyline(out_pts, Color(1.0, 0.96, 0.80, 0.78), 2.2)
+
+	if selected_hex.x >= 0:
+		var sc := HexMath.hex_to_world(selected_hex.x, selected_hex.y, HEX_SIZE)
+		for i in range(6):
+			out_pts[i] = sc + _hex_outline[i]
+		out_pts[6] = out_pts[0]
+		draw_polyline(out_pts, Color("#d43c2c"), 3.2)
+
 	# 7. Draw field units (with smooth path interpolation)
 	for uid in state.get("units", {}).keys():
 		var u: Dictionary = state["units"][uid]
@@ -784,21 +799,7 @@ func _draw() -> void:
 			draw_circle(uc + Vector2(12, -11), 8.0, Color("#a32e24"))
 			draw_string(font, uc + Vector2(6, -7), sg, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#ffe99a"))
 
-	# 8. Hover, selection rings & attack aiming arrow preview
-	if hovered_hex.x >= 0:
-		var hc := HexMath.hex_to_world(hovered_hex.x, hovered_hex.y, HEX_SIZE)
-		for i in range(6):
-			out_pts[i] = hc + _hex_outline[i]
-		out_pts[6] = out_pts[0]
-		draw_polyline(out_pts, Color(1.0, 0.96, 0.80, 0.78), 2.2)
-
-	if selected_hex.x >= 0:
-		var sc := HexMath.hex_to_world(selected_hex.x, selected_hex.y, HEX_SIZE)
-		for i in range(6):
-			out_pts[i] = sc + _hex_outline[i]
-		out_pts[6] = out_pts[0]
-		draw_polyline(out_pts, Color("#d43c2c"), 3.2)
-
+	# 8. Attack aiming arrow preview
 	if attack_hexes.size() > 0 and selected_hex.x >= 0 and hovered_hex.x >= 0:
 		var hkey := HexMath.key(hovered_hex.x, hovered_hex.y)
 		if attack_hexes.has(hkey) and hovered_hex != selected_hex:

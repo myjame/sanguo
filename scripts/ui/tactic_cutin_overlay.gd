@@ -142,13 +142,13 @@ func _build_ui() -> void:
 	badge_row.add_child(rule_line)
 
 	_headline_lbl = Label.new()
-	_headline_lbl.add_theme_font_size_override("font_size", 32)
-	_headline_lbl.add_theme_color_override("font_color", InkTheme.BRASS_LIGHT)
-	_headline_lbl.add_theme_color_override("font_outline_color", Color("#16100b"))
-	_headline_lbl.add_theme_constant_override("outline_size", 6)
-	_headline_lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.78))
-	_headline_lbl.add_theme_constant_override("shadow_offset_x", 3)
-	_headline_lbl.add_theme_constant_override("shadow_offset_y", 3)
+	_headline_lbl.add_theme_font_size_override("font_size", 34)
+	_headline_lbl.add_theme_color_override("font_color", Color("#ffe68a"))
+	_headline_lbl.add_theme_color_override("font_outline_color", Color("#181009"))
+	_headline_lbl.add_theme_constant_override("outline_size", 3)
+	_headline_lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
+	_headline_lbl.add_theme_constant_override("shadow_offset_x", 2)
+	_headline_lbl.add_theme_constant_override("shadow_offset_y", 2)
 	_headline_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	text_col.add_child(_headline_lbl)
 
@@ -199,13 +199,13 @@ func show_cutin(off: Dictionary, faction_color: Color, skill_badge: String, head
 	_quote_lbl.text = "「%s」" % q_clean if q_clean != "" else ""
 
 	visible = true
-	modulate.a = 0.40
-	_banner.offset_top = 148.0
-	_banner.offset_bottom = 308.0
+	modulate.a = 0.70
+	_banner.offset_top = 150.0
+	_banner.offset_bottom = 310.0
 
 	_tween = create_tween()
 	_tween.set_parallel(true)
-	_tween.tween_property(self, "modulate:a", 1.0, 0.08)
+	_tween.tween_property(self, "modulate:a", 1.0, 0.06)
 	_tween.tween_property(_banner, "offset_top", 155.0, 0.10).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_tween.tween_property(_banner, "offset_bottom", 315.0, 0.10).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_tween.set_parallel(false)

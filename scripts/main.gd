@@ -1598,6 +1598,8 @@ func _run_capture_verify() -> void:
 
 	# 14. v4.4.0: RTK11 TacticCutInOverlay over Chibi fiery detonation
 	_on_start_challenge("ch-chibi")
+	if _cmd_menu != null:
+		_cmd_menu.hide_menu()
 	StratagemFireEngine.detonate_fire_orb(52, 45, "sun-wu", state, data)
 	_map_view.center_on_hex(52, 45, 1.08)
 	_map_view.spawn_vfx("fire", Vector2i(50, 44), Vector2i(52, 45), "连环爆破!")

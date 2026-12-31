@@ -272,13 +272,14 @@ func _draw() -> void:
 	_draw_signature_prop(off_name, has_fan, cx, w, h, head_rx, head_ry)
 
 	# 9. 右上角特技朱砂徽印 & 底部暗墨鎏金姓名条
-	if _skill_name != "" and w >= 86.0:
+	var has_skill_badge: bool = (_skill_name != "" and w >= 86.0)
+	if has_skill_badge:
 		var sk_sz: int = 10
 		var sk_w: float = font.get_string_size(_skill_name, HORIZONTAL_ALIGNMENT_LEFT, -1, sk_sz).x + 9.0
-		var srect := Rect2(Vector2(w - sk_w - 4.0, 4.0), Vector2(sk_w, 17.0))
+		var srect := Rect2(Vector2(w - sk_w - 5.0, 5.0), Vector2(sk_w, 17.0))
 		draw_rect(srect, InkTheme.CINNABAR, true)
 		draw_rect(srect, InkTheme.BRASS_LIGHT, false, 1.0)
-		draw_string(font, Vector2(w - sk_w, 16.0), _skill_name, HORIZONTAL_ALIGNMENT_LEFT, -1, sk_sz, InkTheme.IVORY_TEXT)
+		draw_string(font, Vector2(w - sk_w - 1.0, 17.0), _skill_name, HORIZONTAL_ALIGNMENT_LEFT, -1, sk_sz, InkTheme.IVORY_TEXT)
 
 	var bar_h: float = clampf(h * 0.18, 18.0, 24.0)
 	draw_rect(Rect2(Vector2(0.0, h - bar_h), Vector2(w, bar_h)), Color(0.08, 0.07, 0.06, 0.90), true)
@@ -287,7 +288,7 @@ func _draw() -> void:
 	var nw: float = font.get_string_size(off_name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_sz).x
 	draw_string(font, Vector2((w - nw) * 0.5, h - bar_h * 0.25), off_name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_sz, InkTheme.BRASS_LIGHT)
 
-	_draw_frame_and_corners(w, h)
+	_draw_frame_and_corners(w, h, has_skill_badge)
 
 func _draw_background(w: float, h: float, smin: float) -> void:
 	# 多层宣纸暖光垂直渐变
@@ -336,12 +337,12 @@ func _draw_background(w: float, h: float, smin: float) -> void:
 		draw_rect(Rect2(0.0, 0.0, thick, h), vc, true)
 		draw_rect(Rect2(w - thick, 0.0, thick, h), vc, true)
 
-func _draw_frame_and_corners(w: float, h: float) -> void:
+func _draw_frame_and_corners(w: float, h: float, skip_top_right: bool = false) -> void:
 	# 外鎏金双框
 	draw_rect(Rect2(Vector2.ZERO, size), InkTheme.BRASS_BORDER, false, 2.0)
 	if w >= 60.0 and h >= 72.0:
 		draw_rect(Rect2(Vector2(3.0, 3.0), Vector2(w - 6.0, h - 6.0)), Color(InkTheme.BRASS_LIGHT.r, InkTheme.BRASS_LIGHT.g, InkTheme.BRASS_LIGHT.b, 0.42), false, 1.0)
-		# 四角简约回纹鎏金纹饰
+		# 四角简约回纹鎏金纹饰（右上角存在特技朱砂徽印时让位，避免交叉压字）
 		var cs: float = clampf(minf(w, h) * 0.095, 6.0, 12.0)
 		var gc := Color(InkTheme.BRASS_LIGHT.r, InkTheme.BRASS_LIGHT.g, InkTheme.BRASS_LIGHT.b, 0.72)
 		var top_l := Vector2(4.0, 4.0)
@@ -349,7 +350,8 @@ func _draw_frame_and_corners(w: float, h: float) -> void:
 		var bot_l := Vector2(4.0, h - 4.0)
 		var bot_r := Vector2(w - 4.0, h - 4.0)
 		draw_polyline(PackedVector2Array([top_l + Vector2(cs, 0.0), top_l, top_l + Vector2(0.0, cs), top_l + Vector2(cs * 0.45, cs), top_l + Vector2(cs * 0.45, cs * 0.45)]), gc, 1.2)
-		draw_polyline(PackedVector2Array([top_r + Vector2(-cs, 0.0), top_r, top_r + Vector2(0.0, cs), top_r + Vector2(-cs * 0.45, cs), top_r + Vector2(-cs * 0.45, cs * 0.45)]), gc, 1.2)
+		if not skip_top_right:
+			draw_polyline(PackedVector2Array([top_r + Vector2(-cs, 0.0), top_r, top_r + Vector2(0.0, cs), top_r + Vector2(-cs * 0.45, cs), top_r + Vector2(-cs * 0.45, cs * 0.45)]), gc, 1.2)
 		draw_polyline(PackedVector2Array([bot_l + Vector2(cs, 0.0), bot_l, bot_l + Vector2(0.0, -cs)]), gc, 1.2)
 		draw_polyline(PackedVector2Array([bot_r + Vector2(-cs, 0.0), bot_r, bot_r + Vector2(0.0, -cs)]), gc, 1.2)
 
