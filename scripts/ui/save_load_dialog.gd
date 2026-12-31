@@ -1,19 +1,27 @@
 class_name SaveLoadDialog
 extends DialogBase
 
-## 22槽位便携存档管理 / 群英宝鉴百科与功勋 / 系统设置 弹窗
+## 22槽位便携存档管理（含独立JSON导入导出） / 群英宝鉴百科（含名人堂与名将检索） / 系统设置 弹窗
 
 signal save_requested(slot: String)
 signal load_requested(slot: String)
+signal import_loaded(state_dict: Dictionary)
 
 var mode: String # "save" | "codex" | "settings"
 var data: Dictionary
+var state: Dictionary
+var _status_lbl: Label
+var _status_msg: String = ""
+var _status_col: Color = InkTheme.JADE
+var _io_path_text: String = "export_backup.sanguo.json"
+var _officer_search_text: String = ""
 
-func _init(p_mode: String, p_data: Dictionary) -> void:
+func _init(p_mode: String, p_data: Dictionary, p_state: Dictionary = {}) -> void:
 	mode = p_mode
 	data = p_data
-	var title := "便携本地存档管理（22槽位）" if mode == "save" else ("群英宝鉴 · 功勋殿" if mode == "codex" else "系统设置")
-	super._init(title, 860.0, 580.0)
+	state = p_state
+	var title: String = "便携本地存档管理（22槽位）" if mode == "save" else ("群英宝鉴 · 功勋与名人堂" if mode == "codex" else "系统设置")
+	super._init(title, 920.0, 640.0)
 	_build()
 
 func _build() -> void:
@@ -26,10 +34,122 @@ func _build() -> void:
 	else:
 		_build_settings()
 
+func _resolve_live_state() -> Dictionary:
+	if not state.is_empty():
+		return state
+	var p: Node = get_parent()
+	if p != null:
+		var ps: Variant = p.get("state")
+		if ps is Dictionary and not (ps as Dictionary).is_empty():
+			return ps as Dictionary
+	return {}
+
+func _resolve_io_path(raw: String) -> String:
+	var trimmed: String = raw.strip_edges()
+	if trimmed == "":
+		trimmed = "export_backup.sanguo.json"
+	if trimmed.is_absolute_path() or trimmed.contains(":\\") or trimmed.contains(":/"):
+		return trimmed
+	if SaveManager.saves_dir == "":
+		SaveManager.init_saves_dir()
+	return SaveManager.saves_dir.path_join(trimmed)
+
 func _build_saves() -> void:
-	DialogBase.add_info(body_vbox, "当前便携存档目录：%s（%s）" % [SaveManager.saves_dir, "绿色便携模式" if SaveManager.is_portable else "系统回退目录"], InkTheme.JADE, 14)
+	DialogBase.add_info(
+		body_vbox,
+		"当前便携存档目录：%s（%s）" % [SaveManager.saves_dir, "绿色便携模式" if SaveManager.is_portable else "系统回退目录"],
+		InkTheme.JADE, 14
+	)
+
+	if _status_msg != "":
+		_status_lbl = DialogBase.add_info(body_vbox, _status_msg, _status_col, 14)
+	else:
+		_status_lbl = DialogBase.add_info(body_vbox, "支持一键将当前战局导出为独立 JSON 文件，或从外部便携文件校验导入。", InkTheme.INK_MUTED, 13)
+
+	# Portable JSON Export / Import Bar
+	var io_panel := PanelContainer.new()
+	io_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	io_panel.add_theme_stylebox_override("panel", InkTheme.make_panel_style(InkTheme.PAPER_BG, InkTheme.INK_BORDER, 1, 5))
+	body_vbox.add_child(io_panel)
+
+	var io_v := VBoxContainer.new()
+	io_v.add_theme_constant_override("separation", 6)
+	io_panel.add_child(io_v)
+
+	var path_row := HBoxContainer.new()
+	path_row.add_theme_constant_override("separation", 8)
+	io_v.add_child(path_row)
+
+	var path_lbl := Label.new()
+	path_lbl.text = "独立文件名/路径："
+	path_lbl.add_theme_font_override("font", InkTheme.get_font())
+	path_row.add_child(path_lbl)
+
+	var path_edit := LineEdit.new()
+	path_edit.text = _io_path_text
+	path_edit.placeholder_text = "默认 saves/export_backup.sanguo.json，可填自定义文件名或绝对路径"
+	path_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	path_edit.text_changed.connect(func(v: String): _io_path_text = v)
+	path_row.add_child(path_edit)
+
+	var io_btn_row := HBoxContainer.new()
+	io_btn_row.add_theme_constant_override("separation", 10)
+	io_v.add_child(io_btn_row)
+
+	var exp_btn := Button.new()
+	exp_btn.text = "导出当前战局到独立 JSON"
+	InkTheme.style_jade_button(exp_btn)
+	exp_btn.pressed.connect(func():
+		var abs_path: String = _resolve_io_path(path_edit.text)
+		var live: Dictionary = _resolve_live_state()
+		if live.is_empty():
+			_status_msg = "未检测到进行中的战局，请先进入战局后再导出。"
+			_status_col = InkTheme.CINNABAR
+			_build()
+			return
+		var payload_state: Dictionary = GameStateBuilder.serialize_for_save(live)
+		var ok: bool = SaveManager.export_to_path(abs_path, payload_state)
+		SoundEngine.play("seal" if ok else "click")
+		if ok:
+			_status_msg = "已成功导出战局至：%s" % abs_path
+			_status_col = InkTheme.JADE
+		else:
+			_status_msg = "导出失败，请检查路径写入权限：%s" % abs_path
+			_status_col = InkTheme.CINNABAR
+		_build()
+	)
+	io_btn_row.add_child(exp_btn)
+
+	var imp_btn := Button.new()
+	imp_btn.text = "从独立 JSON 导入战局"
+	InkTheme.style_primary_button(imp_btn)
+	imp_btn.pressed.connect(func():
+		var abs_path: String = _resolve_io_path(path_edit.text)
+		var raw: Dictionary = SaveManager.import_from_path(abs_path)
+		if raw.is_empty() or not (raw.get("state", null) is Dictionary):
+			SoundEngine.play("click")
+			_status_msg = "导入失败：文件不存在或存档校验未通过（%s）。" % abs_path
+			_status_col = InkTheme.CINNABAR
+			_build()
+			return
+		SoundEngine.play("seal")
+		var loaded_state: Dictionary = raw["state"]
+		_status_msg = "成功导入独立战局：%s" % abs_path
+		_status_col = InkTheme.JADE
+		var has_listener: bool = import_loaded.get_connections().size() > 0
+		import_loaded.emit(loaded_state)
+		if has_listener:
+			closed.emit()
+			queue_free()
+		else:
+			_build()
+	)
+	io_btn_row.add_child(imp_btn)
+
+	body_vbox.add_child(HSeparator.new())
+
 	for info in SaveManager.list_slots():
-		var slot := str(info["slot"])
+		var slot: String = str(info["slot"])
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		body_vbox.add_child(row)
@@ -37,8 +157,12 @@ func _build_saves() -> void:
 		if bool(info.get("empty", false)):
 			lbl.text = "[%s] —— 空 ——" % slot
 		else:
-			var tag := " [神策]" if bool(info.get("cheat_used", false)) else ""
-			lbl.text = "[%s] %s · %d年%d月 · %s%s (%s)" % [slot, str(info.get("scenario_name", "")), int(info.get("year", 0)), int(info.get("month", 0)), str(info.get("player_faction", "")), tag, str(info.get("saved_at", ""))]
+			var tag: String = " [神策]" if bool(info.get("cheat_used", false)) else ""
+			lbl.text = "[%s] %s · %d年%d月 · %s%s (%s)" % [
+				slot, str(info.get("scenario_name", "")), int(info.get("year", 0)),
+				int(info.get("month", 0)), str(info.get("player_faction", "")), tag, str(info.get("saved_at", ""))
+			]
+		lbl.add_theme_font_override("font", InkTheme.get_font())
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(lbl)
 
@@ -46,6 +170,8 @@ func _build_saves() -> void:
 		sb.text = "保存"
 		sb.pressed.connect(func():
 			save_requested.emit(slot)
+			_status_msg = "已请求保存至槽位 [%s]。" % slot
+			_status_col = InkTheme.JADE
 			_build()
 		)
 		row.add_child(sb)
@@ -63,38 +189,153 @@ func _build_saves() -> void:
 func _build_codex() -> void:
 	var tabs := TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	tabs.custom_minimum_size = Vector2(0, 460)
+	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tabs.custom_minimum_size = Vector2(0, 490)
 	body_vbox.add_child(tabs)
 
+	var store: Dictionary = SaveManager.load_achievements()
+
+	# Sub-tab 1: 功勋殿 (14项)
+	var a_scroll := ScrollContainer.new()
+	a_scroll.name = "功勋殿 (14项)"
+	tabs.add_child(a_scroll)
 	var a_v := VBoxContainer.new()
-	a_v.name = "功勋殿 (14项)"
-	tabs.add_child(a_v)
-	var store := SaveManager.load_achievements()
+	a_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	a_v.add_theme_constant_override("separation", 6)
+	a_scroll.add_child(a_v)
 	var unlocked: Dictionary = store.get("unlocked", {})
 	for ach in data.get("achievements", []):
-		var got := unlocked.has(str(ach["id"]))
-		DialogBase.add_info(a_v, "%s [%s] %s — %s" % ["★" if got else "☆", ach["glyph"], ach["title"], ach["description"]], InkTheme.CINNABAR if got else InkTheme.INK_MUTED, 14)
+		var got: bool = unlocked.has(str(ach["id"]))
+		DialogBase.add_info(
+			a_v,
+			"%s [%s] %s — %s" % ["★" if got else "☆", str(ach["glyph"]), str(ach["title"]), str(ach["description"])],
+			InkTheme.CINNABAR if got else InkTheme.INK_MUTED, 14
+		)
 
+	# Sub-tab 2: 名人堂战纪
+	var h_scroll := ScrollContainer.new()
+	h_scroll.name = "名人堂战纪"
+	tabs.add_child(h_scroll)
+	var h_v := VBoxContainer.new()
+	h_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h_v.add_theme_constant_override("separation", 8)
+	h_scroll.add_child(h_v)
+	var hof: Array = store.get("hall_of_fame", [])
+	if hof.is_empty():
+		DialogBase.add_info(h_v, "暂无通关战纪。完成剧本一统天下或决战称霸后，战绩将永载名人堂竹简。", InkTheme.INK_MUTED, 14)
+	else:
+		DialogBase.add_info(h_v, "共收录 %d 条通关战纪（按最新记录排列）：" % hof.size(), InkTheme.CINNABAR, 15)
+		for i in range(hof.size()):
+			var entry_var: Variant = hof[i]
+			if not (entry_var is Dictionary):
+				continue
+			var entry: Dictionary = entry_var
+			var card := PanelContainer.new()
+			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			card.add_theme_stylebox_override("panel", InkTheme.make_panel_style(InkTheme.PAPER_BG, InkTheme.INK_BORDER, 1, 5))
+			h_v.add_child(card)
+			var sc_name: String = str(entry.get("scenario_name", entry.get("scenario", "未知剧本")))
+			var fac_name: String = str(entry.get("faction_name", entry.get("player_faction", "未知势力")))
+			var dt: String = str(entry.get("date", entry.get("recorded_at", entry.get("saved_at", ""))))
+			var yr: String = str(entry.get("year", ""))
+			var turns: String = str(entry.get("turns", entry.get("turn", "")))
+			var cheat_tag: String = " [神策]" if bool(entry.get("cheat_used", false)) else ""
+			var outcome: String = str(entry.get("outcome", entry.get("title", "通关")))
+			var summary: String = "第 %d 席 · 【%s】%s  |  势力：%s  |  结局：%s%s" % [
+				i + 1, sc_name, (" (%s年)" % yr if yr != "" else ""), fac_name, outcome, cheat_tag
+			]
+			if turns != "" or dt != "":
+				summary += "\n耗时：%s 回合   时间：%s" % [turns if turns != "" else "-", dt if dt != "" else "-"]
+			DialogBase.add_info(card, summary, InkTheme.INK_DEEP, 14)
+
+	# Sub-tab 3: 68种唯一特技
+	var s_scroll := ScrollContainer.new()
+	s_scroll.name = "68种唯一特技"
+	tabs.add_child(s_scroll)
 	var s_v := VBoxContainer.new()
-	s_v.name = "68种唯一特技"
-	tabs.add_child(s_v)
+	s_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s_v.add_theme_constant_override("separation", 5)
+	s_scroll.add_child(s_v)
 	for sk in data.get("skills", []):
-		DialogBase.add_info(s_v, "【%s】(%s) %s" % [sk["name"], sk["category"], sk["summary"]], InkTheme.INK_TEXT, 13)
+		DialogBase.add_info(s_v, "【%s】(%s) %s" % [str(sk["name"]), str(sk["category"]), str(sk["summary"])], InkTheme.INK_TEXT, 13)
 
+	# Sub-tab 4: 217位史实名将（带姓名搜索过滤框）
+	var o_wrap := VBoxContainer.new()
+	o_wrap.name = "217位史实名将"
+	o_wrap.add_theme_constant_override("separation", 8)
+	tabs.add_child(o_wrap)
+
+	var search_row := HBoxContainer.new()
+	search_row.add_theme_constant_override("separation", 8)
+	o_wrap.add_child(search_row)
+
+	var s_lbl := Label.new()
+	s_lbl.text = "检索名将："
+	s_lbl.add_theme_font_override("font", InkTheme.get_font())
+	search_row.add_child(s_lbl)
+
+	var search_edit := LineEdit.new()
+	search_edit.text = _officer_search_text
+	search_edit.placeholder_text = "输入姓名、字号或特技名过滤（如：关羽、云长、神算）"
+	search_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	search_row.add_child(search_edit)
+
+	var count_lbl := Label.new()
+	count_lbl.add_theme_font_override("font", InkTheme.get_font())
+	count_lbl.add_theme_color_override("font_color", InkTheme.INK_MUTED)
+	search_row.add_child(count_lbl)
+
+	var clear_b := Button.new()
+	clear_b.text = "清空"
+	search_row.add_child(clear_b)
+
+	var o_scroll := ScrollContainer.new()
+	o_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	o_wrap.add_child(o_scroll)
 	var o_v := VBoxContainer.new()
-	o_v.name = "217位史实名将"
-	tabs.add_child(o_v)
+	o_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	o_v.add_theme_constant_override("separation", 4)
+	o_scroll.add_child(o_v)
+
+	var off_rows: Array[Dictionary] = []
 	for o in data.get("officers", []):
-		var st: Dictionary = o["stats"]
-		var sk_n := str(data["skills_by_id"].get(str(o.get("skill_id", "")), {}).get("name", "无"))
-		DialogBase.add_info(o_v, "%s  统%d 武%d 智%d 政%d 魅%d  [%s]" % [o["name"], int(st["leadership"]), int(st["might"]), int(st["intellect"]), int(st["politics"]), int(st["charisma"]), sk_n], InkTheme.INK_TEXT, 13)
+		var st: Dictionary = o.get("stats", {})
+		var sk_n: String = str(data.get("skills_by_id", {}).get(str(o.get("skill_id", "")), {}).get("name", "无"))
+		var courtesy: String = str(o.get("courtesy_name", ""))
+		var txt: String = "%s%s  统%d 武%d 智%d 政%d 魅%d  [%s]" % [
+			str(o["name"]), ("（字" + courtesy + "）" if courtesy != "" else ""),
+			int(st.get("leadership", 0)), int(st.get("might", 0)), int(st.get("intellect", 0)),
+			int(st.get("politics", 0)), int(st.get("charisma", 0)), sk_n
+		]
+		var l: Label = DialogBase.add_info(o_v, txt, InkTheme.INK_TEXT, 13)
+		var key_str: String = (str(o["name"]) + "|" + courtesy + "|" + sk_n).to_lower()
+		off_rows.append({"label": l, "key": key_str})
+
+	var apply_filter := func(q: String):
+		_officer_search_text = q
+		var kw: String = q.strip_edges().to_lower()
+		var matched: int = 0
+		for rec in off_rows:
+			var show_it: bool = (kw == "" or str(rec["key"]).contains(kw))
+			var lbl_node: Label = rec["label"]
+			lbl_node.visible = show_it
+			if show_it:
+				matched += 1
+		count_lbl.text = "显示 %d / %d" % [matched, off_rows.size()]
+
+	search_edit.text_changed.connect(func(v: String): apply_filter.call(v))
+	clear_b.pressed.connect(func():
+		search_edit.text = ""
+		apply_filter.call("")
+	)
+	apply_filter.call(_officer_search_text)
 
 func _build_settings() -> void:
-	var cfg := SaveManager.load_settings()
+	var cfg: Dictionary = SaveManager.load_settings()
 	var cb_sfx := CheckBox.new()
 	cb_sfx.text = "启用本地程序化古风音效"
 	cb_sfx.button_pressed = bool(cfg.get("sfx_enabled", true))
-	cb_sfx.toggled.connect(func(v):
+	cb_sfx.toggled.connect(func(v: bool):
 		cfg["sfx_enabled"] = v
 		SoundEngine.enabled = v
 		SaveManager.save_settings(cfg)
@@ -102,6 +343,7 @@ func _build_settings() -> void:
 	body_vbox.add_child(cb_sfx)
 
 	var vol_lbl := Label.new()
+	vol_lbl.add_theme_font_override("font", InkTheme.get_font())
 	vol_lbl.text = "音效音量：%d%%" % int(round(float(cfg.get("sfx_volume", 0.65)) * 100.0))
 	body_vbox.add_child(vol_lbl)
 	var vol := HSlider.new()
@@ -109,7 +351,7 @@ func _build_settings() -> void:
 	vol.max_value = 1.0
 	vol.step = 0.05
 	vol.value = float(cfg.get("sfx_volume", 0.65))
-	vol.value_changed.connect(func(v):
+	vol.value_changed.connect(func(v: float):
 		cfg["sfx_volume"] = v
 		SoundEngine.volume = v
 		vol_lbl.text = "音效音量：%d%%" % int(round(v * 100.0))
