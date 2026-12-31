@@ -738,7 +738,13 @@ func _open_settlement_command_menu(screen_pt: Vector2, s: Dictionary) -> void:
 		]})
 		items.append({"label": "人事", "children": [
 			{"id": "city_search", "label": "搜索贤才 (20AP)"},
+			{"id": "city_employ", "label": "登庸贤才 (20AP)"},
 			{"id": "city_personnel", "label": "赏赐 / 调将 / 名宝"},
+		]})
+		items.append({"label": "计略", "children": [
+			{"id": "city_plot_rumor", "label": "流言 (200金)"},
+			{"id": "city_plot_drive", "label": "驱虎吞狼 (400金)"},
+			{"id": "city_plot_two", "label": "二虎竞食 (400金)"},
 		]})
 	else:
 		items.append({"id": "city_march", "label": "出征编成 (1主2副)", "accent": true})
@@ -821,6 +827,22 @@ func _on_floating_command(cmd_id: String) -> void:
 		var r := DomesticEngine.search_city(_selected_sid, state, data)
 		_toast(str(r["msg"]))
 		_refresh_all()
+	elif cmd_id == "city_employ":
+		var d := EmployDialog.new(_selected_sid, state, data)
+		d.state_changed.connect(_refresh_all)
+		add_child(d)
+	elif cmd_id == "city_plot_rumor":
+		var d := CityPlotDialog.new(_selected_sid, state, data, "rumor")
+		d.state_changed.connect(_refresh_all)
+		add_child(d)
+	elif cmd_id == "city_plot_drive":
+		var d := CityPlotDialog.new(_selected_sid, state, data, "drive_tiger")
+		d.state_changed.connect(_refresh_all)
+		add_child(d)
+	elif cmd_id == "city_plot_two":
+		var d := CityPlotDialog.new(_selected_sid, state, data, "two_tigers")
+		d.state_changed.connect(_refresh_all)
+		add_child(d)
 	elif cmd_id == "city_trade_buy":
 		var r := DomesticEngine.trade_food(_selected_sid, true, 200, state)
 		_toast(str(r["msg"]))
@@ -1143,20 +1165,10 @@ func _on_end_xun() -> void:
 		_show_event_dialog()
 
 func _show_event_dialog() -> void:
-	var ev: Dictionary = state["active_event"]
-	var d := DialogBase.new("历史事件 · " + str(ev["title"]), 640.0, 380.0)
-	DialogBase.add_info(d.body_vbox, str(ev["description"]), InkTheme.INK_TEXT, 15)
-	for ch in ev.get("choices", []):
-		var b := Button.new()
-		b.text = "%s — %s" % [str(ch["label"]), str(ch["description"])]
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var cid := str(ch["id"])
-		b.pressed.connect(func():
-			TurnEngine.resolve_event(cid, state)
-			_refresh_all()
-			d.queue_free()
-		)
-		d.body_vbox.add_child(b)
+	if state.get("active_event", {}).is_empty():
+		return
+	var d := EventDialog.new(state, data)
+	d.event_resolved.connect(_refresh_all)
 	add_child(d)
 
 func _open_march_dialog(sid: String) -> void:
@@ -1395,9 +1407,51 @@ func _run_capture_verify() -> void:
 	await capture.call("p2_10_codex_inspector.png")
 	d_codex.queue_free()
 
+	# 11. v4.3.0: EmployDialog with AdvisorBanner & candidate radar (Red Cliffs / Sun Wu / Jianye)
+	_on_start_campaign("red-cliffs-208", "sun-wu", "standard", -1)
+	if state.get("settlements", {}).has("jianye"):
+		state["settlements"]["jianye"]["gold"] = maxi(2000, int(state["settlements"]["jianye"].get("gold", 0)))
+	var has_free: bool = false
+	var cap_seed_oid: String = ""
+	for oid_v in state["officers"].keys():
+		var off: Dictionary = state["officers"][oid_v]
+		if not bool(off.get("alive", true)):
+			continue
+		if str(off.get("faction", "")) == "" and str(off.get("captured_by", "")) == "":
+			has_free = true
+		elif str(off.get("faction", "")) != "" and str(off.get("faction", "")) != "sun-wu" and str(off.get("captured_by", "")) == "" and cap_seed_oid == "":
+			cap_seed_oid = str(oid_v)
+	if cap_seed_oid != "":
+		state["officers"][cap_seed_oid]["captured_by"] = "sun-wu"
+	if not has_free and cap_seed_oid != "":
+		state["officers"][cap_seed_oid]["faction"] = ""
+		state["officers"][cap_seed_oid]["captured_by"] = ""
+	var d_employ := EmployDialog.new("jianye", state, data)
+	add_child(d_employ)
+	await capture.call("v43_11_employ_advisor.png")
+	d_employ.queue_free()
+
+	# 12. v4.3.0: CityPlotDialog (rumor / drive_tiger / two_tigers)
+	var d_plot := CityPlotDialog.new("jianye", state, data, "rumor")
+	add_child(d_plot)
+	await capture.call("v43_12_city_plot.png")
+	d_plot.queue_free()
+
+	# 13. v4.3.0: EventDialog epic dual-portrait scroll
+	var ev_list_v: Variant = data.get("historical_events", data.get("events", []))
+	var ev_list: Array = ev_list_v if ev_list_v is Array else []
+	if ev_list.size() > 0:
+		var ev0: Dictionary = ev_list[0]
+		state["active_event"] = ev0.duplicate(true)
+		var d_ev := EventDialog.new(state, data)
+		add_child(d_ev)
+		await capture.call("v43_13_event_scroll.png")
+		d_ev.queue_free()
+		state["active_event"] = {}
+
 	# Verify portable save roundtrip
 	_quick_save()
 	var q_ok := not SaveManager.load_slot("quicksave").is_empty()
 	print("[VERIFY] Portable save quicksave ok=", q_ok)
-	print("[VERIFY] PHASE 1 + PHASE 2 (10 SHOTS) CAPTURES COMPLETE!")
+	print("[VERIFY] PHASE 1 + PHASE 2 + v4.3.0 (13 SHOTS) CAPTURES COMPLETE!")
 	get_tree().quit(0)

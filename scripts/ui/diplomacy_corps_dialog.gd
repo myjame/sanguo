@@ -71,6 +71,23 @@ func _build_tab_diplomacy(tabs: TabContainer, pf: String) -> void:
 	dv.add_theme_constant_override("separation", 8)
 	dip_s.add_child(dv)
 
+	var pf_fac: Dictionary = state.get("factions", {}).get(pf, {})
+	var pf_col := Color(str(pf_fac.get("color", "#3c6e63")))
+	var rel_sum: float = 0.0
+	var rel_cnt: int = 0
+	for rfid_v in state["factions"].keys():
+		var rfid: String = str(rfid_v)
+		if rfid == pf or not bool(state["factions"][rfid].get("active", false)):
+			continue
+		var rd: Dictionary = DiplomacyCorpsEngine.get_dip(pf, rfid, state)
+		rel_sum += float(rd.get("relation", 50))
+		rel_cnt += 1
+	var avg_rate: float = (rel_sum / float(rel_cnt) / 100.0) if rel_cnt > 0 else 0.75
+	var dip_banner := AdvisorBanner.new()
+	var dip_advice: Dictionary = AdvisorEngine.advise_rate(pf, avg_rate, "外交纵横", state, data)
+	dip_banner.show_advice(dip_advice, pf_col)
+	dv.add_child(dip_banner)
+
 	var city_counts: Dictionary = {}
 	for sid in state["settlements"].keys():
 		var s: Dictionary = state["settlements"][sid]
@@ -240,40 +257,123 @@ func _build_tab_captives(tabs: TabContainer, pf: String) -> void:
 	tabs.add_child(cap_s)
 	var cv := VBoxContainer.new()
 	cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cv.add_theme_constant_override("separation", 6)
+	cv.add_theme_constant_override("separation", 8)
 	cap_s.add_child(cv)
 
+	var home_sid: String = ""
+	for sid_v in state["settlements"].keys():
+		var cs: Dictionary = state["settlements"][sid_v]
+		if str(cs.get("owner", "")) == pf and str(cs.get("kind", "")) == "city":
+			home_sid = str(sid_v)
+			break
+
 	var found_cap: int = 0
-	for oid in state["officers"].keys():
-		var off: Dictionary = state["officers"][oid]
-		if str(off.get("captured_by", "")) == "":
+	for oid_v in state["officers"].keys():
+		var off: Dictionary = state["officers"][oid_v]
+		if not bool(off.get("alive", true)):
+			continue
+		var cap_by_id: String = str(off.get("captured_by", ""))
+		if cap_by_id == "":
 			continue
 		found_cap += 1
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		cv.add_child(row)
+		var coid: String = str(oid_v)
 		var st: Dictionary = off.get("stats", {})
-		var orig_f: String = str(state["factions"].get(str(off.get("faction", "")), {}).get("name", str(off.get("faction", "无"))))
-		var cap_f: String = str(state["factions"].get(str(off.get("captured_by", "")), {}).get("name", str(off.get("captured_by", ""))))
+		var orig_fid: String = str(off.get("faction", ""))
+		var orig_f: String = str(state["factions"].get(orig_fid, {}).get("name", orig_fid if orig_fid != "" else "无"))
+		var cap_f: String = str(state["factions"].get(cap_by_id, {}).get("name", cap_by_id))
+		var sk_id: String = str(off.get("skill_id", ""))
+		var sk_name: String = str(data.get("skills_by_id", {}).get(sk_id, {}).get("name", "无")) if sk_id != "" else "无"
+		var is_my_captive: bool = (cap_by_id == pf)
+		var card_bg: Color = InkTheme.PAPER_BG if is_my_captive else Color("#efe5dc")
+		var border_col: Color = InkTheme.JADE if is_my_captive else InkTheme.CINNABAR
+
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_theme_stylebox_override("panel", InkTheme.make_panel_style(card_bg, border_col, 1, 5))
+		cv.add_child(card)
+
+		var ch_row := HBoxContainer.new()
+		ch_row.add_theme_constant_override("separation", 12)
+		card.add_child(ch_row)
+
+		var off_col := Color(str(state["factions"].get(orig_fid, {}).get("color", "#7a6f5d")))
+		var fp := OfficerPortrait.new(Vector2(62, 76))
+		fp.set_officer(off, off_col, sk_name if sk_name != "无" else "")
+		ch_row.add_child(fp)
+
+		var info_v := VBoxContainer.new()
+		info_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_v.add_theme_constant_override("separation", 6)
+		ch_row.add_child(info_v)
+
 		var l := Label.new()
-		l.text = "%s（统%d 武%d 智%d · 原属:%s · 俘于:%s）" % [
-			str(off["name"]), int(st.get("leadership", 0)), int(st.get("might", 0)), int(st.get("intellect", 0)), orig_f, cap_f
+		l.text = "%s（统%d 武%d 智%d 政%d 魅%d · 特技:%s）\n原属：%s  |  关押势力：%s" % [
+			str(off.get("name", coid)),
+			int(st.get("leadership", 0)), int(st.get("might", 0)), int(st.get("intellect", 0)),
+			int(st.get("politics", 0)), int(st.get("charisma", 0)),
+			sk_name, orig_f, cap_f
 		]
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.add_theme_font_override("font", InkTheme.get_font())
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(l)
-		var coid: String = str(oid)
-		var rb := Button.new()
-		rb.text = "赎回/招揽(500金)"
-		InkTheme.style_jade_button(rb)
-		rb.pressed.connect(func():
-			var r: Dictionary = DiplomacyCorpsEngine.ransom_captive(coid, pf, state)
-			SoundEngine.play("seal" if bool(r.get("ok", false)) else "click")
-			_set_status(str(r.get("msg", "")), bool(r.get("ok", false)))
-			state_changed.emit()
-			_build()
-		)
-		row.add_child(rb)
+		l.add_theme_color_override("font_color", InkTheme.INK_DEEP)
+		info_v.add_child(l)
+
+		var act_row := HFlowContainer.new()
+		act_row.add_theme_constant_override("h_separation", 8)
+		act_row.add_theme_constant_override("v_separation", 6)
+		info_v.add_child(act_row)
+
+		if is_my_captive:
+			var b_emp := Button.new()
+			b_emp.text = "登庸"
+			b_emp.disabled = (home_sid == "")
+			InkTheme.style_primary_button(b_emp)
+			b_emp.pressed.connect(func():
+				var r: Dictionary = DomesticEngine.employ_officer(home_sid, coid, state, data)
+				var ok_succ: bool = bool(r.get("ok", false)) and bool(r.get("success", false))
+				SoundEngine.play("seal" if ok_succ else "click")
+				_set_status(str(r.get("msg", "")), ok_succ)
+				state_changed.emit()
+				_build()
+			)
+			act_row.add_child(b_emp)
+
+			var b_rel := Button.new()
+			b_rel.text = "释放(+12好感)"
+			InkTheme.style_jade_button(b_rel)
+			b_rel.pressed.connect(func():
+				var r: Dictionary = DomesticEngine.dispose_captive(coid, "release", pf, state)
+				SoundEngine.play("seal" if bool(r.get("ok", false)) else "click")
+				_set_status(str(r.get("msg", "")), bool(r.get("ok", false)))
+				state_changed.emit()
+				_build()
+			)
+			act_row.add_child(b_rel)
+
+			var b_exe := Button.new()
+			b_exe.text = "处决(-25好感)"
+			InkTheme.style_lacquer_accent_button(b_exe)
+			b_exe.pressed.connect(func():
+				var r: Dictionary = DomesticEngine.dispose_captive(coid, "execute", pf, state)
+				SoundEngine.play("crit" if bool(r.get("ok", false)) else "click")
+				_set_status(str(r.get("msg", "")), bool(r.get("ok", false)))
+				state_changed.emit()
+				_build()
+			)
+			act_row.add_child(b_exe)
+		else:
+			var rb := Button.new()
+			rb.text = "赎回/招揽(500金)"
+			InkTheme.style_jade_button(rb)
+			rb.pressed.connect(func():
+				var r: Dictionary = DiplomacyCorpsEngine.ransom_captive(coid, pf, state)
+				SoundEngine.play("seal" if bool(r.get("ok", false)) else "click")
+				_set_status(str(r.get("msg", "")), bool(r.get("ok", false)))
+				state_changed.emit()
+				_build()
+			)
+			act_row.add_child(rb)
+
 	if found_cap == 0:
 		DialogBase.add_info(cv, "当前天下暂无在押俘虏。", InkTheme.INK_MUTED, 14)
 
