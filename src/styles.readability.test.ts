@@ -74,6 +74,13 @@ describe('campaign setup layout and readability', () => {
 });
 
 describe('interface text sizes', () => {
+  it('keeps the collapsed seasonal ledger clear and keyboard-accessible', () => {
+    expect(stylesheet).toContain('.economy-ledger summary { display: flex; min-height: 48px; align-items: center;');
+    expect(stylesheet).toContain('.economy-ledger summary:focus-visible { outline: 2px solid #e1c383;');
+    expect(stylesheet).toContain('.economy-ledger-preview .economy-negative { color: #f0bd8b; }');
+    expect(stylesheet).toContain('.economy-shortage .economy-status { color: #ffd09a; }');
+  });
+
   it('keeps the visible command launcher distinct and keyboard reachable', () => {
     expect(stylesheet).toContain('.topbar-buttons .command-trigger { display: flex; width: 64px; min-width: 64px; height: 44px;');
     expect(stylesheet).toContain('.topbar-buttons .command-trigger:focus-visible { outline: 2px solid #ead293;');

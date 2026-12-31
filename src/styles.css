@@ -1444,6 +1444,13 @@ html.large-text .strategy-modal :is(.cities-toolbar .form-field, .cities-summary
 .economy-overview .economy-negative { color: #f0bd8b; }
 .economy-projection { margin: 0; border-top: 1px solid var(--line); padding-top: 10px; color: #bdc5b6; font-size: 11px; line-height: 1.9; }
 .economy-projection b { display: inline-block; color: #e6d5a6; font-weight: 500; }
+.economy-ledger { border-top: 1px solid var(--line); margin-top: 8px; color: #bec7b6; font-size: 11px; }
+.economy-ledger summary { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 0; cursor: pointer; line-height: 1.6; }
+.economy-ledger summary:hover { color: #f0e4c4; }
+.economy-ledger summary:focus-visible { outline: 2px solid #e1c383; outline-offset: 2px; }
+.economy-ledger-preview { display: flex; align-items: center; gap: 12px; color: #d3c9ac; font-variant-numeric: tabular-nums; }
+.economy-ledger-preview b { color: #e6d5a6; font-weight: 600; }
+.economy-ledger-preview .economy-negative { color: #f0bd8b; }
 .economy-warning { margin: 10px 0 0; color: #f0c392; font-size: 11px; line-height: 1.8; }
 .economy-deficit { border-color: #8d744c; }
 .economy-shortage { border-color: #c17c55; background: #30271e; }
@@ -1462,9 +1469,11 @@ html.large-text .strategy-modal :is(.cities-toolbar .form-field, .cities-summary
 .tax-options .button small { color: #c8bda8; font-size: 10px; font-weight: 500; line-height: 1.35; }
 .tax-options .tax-selected { border-color: #b08948; color: #f3e6c4; }
 .high-contrast .economy-overview { border-color: #8b987c; }
-.high-contrast :is(.economy-status, .economy-metrics dt, .economy-metrics dd small, .economy-projection, .economy-details) { color: #dae2ce; }
+.high-contrast :is(.economy-status, .economy-metrics dt, .economy-metrics dd small, .economy-projection, .economy-details, .economy-ledger) { color: #dae2ce; }
+.high-contrast .economy-ledger-preview b { color: #fff1bd; }
+.high-contrast .economy-ledger-preview .economy-negative { color: #ffb598; }
 .high-contrast .economy-shortage { border-color: #ffc08c; }
-html.large-text .economy-overview :is(h3, .economy-status, dt, dd small, .economy-stocks, .economy-projection, .economy-warning, .economy-details, .economy-actions .button) { font-size: max(12px, 1em); }
+html.large-text .economy-overview :is(h3, .economy-status, dt, dd small, .economy-stocks, .economy-projection, .economy-warning, .economy-details, .economy-ledger, .economy-ledger-preview, .economy-actions .button) { font-size: max(12px, 1em); }
 .confirm-banner { max-width: min(580px,calc(100vw - 90px)); flex-wrap: wrap; }
 .confirm-banner span { flex: 1 1 100%; line-height: 1.8; }
 .confirm-banner button { min-height: 44px; min-width: 74px; font-size: 11px; }

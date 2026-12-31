@@ -62,12 +62,18 @@ describe('seasonal economy overview', () => {
     expect(host!.querySelector('[aria-label="本季收支预估"]')).not.toBeNull();
     expect(host!.querySelector('.economy-status')?.textContent).toBe('本季收支充足');
     expect(host!.querySelector('.economy-stocks')?.textContent).toBe('现有库藏 1,000 金 · 2,000 粮');
+    const ledger = host!.querySelector<HTMLDetailsElement>('.economy-ledger')!;
+    expect(ledger.open).toBe(false);
+    expect(ledger.querySelector('summary')?.textContent).toContain(`净粮 +${number(foodIncome - upkeep)}`);
+    expect(ledger.querySelector('summary')?.textContent).toContain(`预计余 ${number(2000 + foodIncome - upkeep)} 粮`);
     expect(stat('金钱收入')).toBe(`+${number(goldIncome)} 金`);
     expect(stat('粮草收入')).toBe(`+${number(foodIncome)} 粮`);
     expect(stat('全军养兵')).toBe(`${number(upkeep)} 粮 / 季`);
     expect(stat('粮草净余')).toBe(`+${number(foodIncome - upkeep)} 粮 / 季`);
     expect(host!.querySelector('.economy-projection')?.textContent).toBe(`本次结算后预计余 ${number(1000 + goldIncome)} 金 · ${number(2000 + foodIncome - upkeep)} 粮`);
     expect(host!.querySelector('.economy-warning')).toBeNull();
+    await act(async () => ledger.querySelector('summary')!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(ledger.open).toBe(true);
     expect(state).toEqual(original);
   });
 
@@ -98,6 +104,8 @@ describe('seasonal economy overview', () => {
     expect(host!.querySelector('.economy-status')?.textContent).toBe('本季将缺粮');
     expect(host!.querySelector('.economy-shortage')).not.toBeNull();
     expect(host!.querySelector('[role="status"]')?.textContent).toContain('军心 −12、民心 −7');
+    expect(host!.querySelector('.economy-ledger')?.hasAttribute('open')).toBe(false);
+    expect(host!.querySelector('.economy-ledger summary')?.textContent).toContain('净粮 −');
     expect(host!.querySelector('[role="status"]')?.textContent).toContain('建设农田、研究后勤');
     expect(host!.querySelector('.economy-projection')?.textContent).toContain('0 粮');
     expect(host!.textContent).not.toContain('储粮可完整支付');
@@ -118,7 +126,7 @@ describe('seasonal economy overview', () => {
     expect(stat('史事粮道增益')).toBe('120 粮');
     expect(stat('粮草收入')).toBe(`+${number(income + 120)} 粮`);
     expect(stat('计入养兵')).toBe('1,000 人 · 1 城');
-    expect(host!.querySelector('details summary')?.textContent).toBe('查看收支明细与估算口径');
+    expect(host!.querySelector('.economy-details summary')?.textContent).toBe('查看收支明细与估算口径');
     expect(host!.textContent).toContain('后续军令、史事抉择与 AI 战事会改变结果');
     expect(state).toEqual(original);
   });
