@@ -1,6 +1,6 @@
 extends SceneTree
 
-## 全量无头自动化测试套件（v4.3.0：覆盖军师进言/登庸/俘虏处置/都市计略/结义赐婚、全 68 特技/32 技巧、名宝/建筑光环/贼兵/外交/军团/AI/功勋/便携IO 与 108 旬多势力压测）
+## 全量无头自动化测试套件（v4.4.0：覆盖入城/补给/拆设施/暴击切入/旬末军情快报、军师进言/登庸/俘虏处置/都市计略/结义赐婚、全 68 特技/32 技巧、名宝/建筑光环/贼兵/外交/军团/AI/功勋/便携IO 与 108 旬多势力压测）
 ## 运行: Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/run_tests.gd
 
 const DataRegistryScript = preload("res://scripts/autoload/data_registry.gd")
@@ -24,7 +24,7 @@ func _assert_eq(a: Variant, b: Variant, msg: String) -> void:
 		printerr("[FAIL] %s (got=%s expected=%s)" % [msg, str(a), str(b)])
 
 func _init() -> void:
-	print("=== 群雄志 v4.3.0 Full Core Test Suite ===")
+	print("=== 群雄志 v4.4.0 Full Core Test Suite ===")
 	var reg := DataRegistryScript.new()
 	reg.ensure_loaded()
 	var data := reg.to_bundle()
@@ -51,6 +51,7 @@ func _init() -> void:
 	_test_achievements_and_hof(data)
 	_test_forecast_and_waypoints(data)
 	_test_v43_advisor_employ_plots_bonds(data)
+	_test_v44_enter_resupply_facility_highlights(data)
 	_test_108_xun_ai_simulation(data)
 
 	print("==========================================")
@@ -1329,6 +1330,176 @@ func _test_v43_advisor_employ_plots_bonds(data: Dictionary) -> void:
 	var sm := SaveManagerScript.new()
 	_assert_true(sm.validate_save_payload({"schema_version": 4, "meta": {}, "state": raw_ser}), "v4.3 state passes save validation")
 	sm.free()
+
+# ---------------------------------------------------------------------------
+# New v4.4.0 Test: enter_city / resupply_unit / destroy_facility / cut-in / highlights
+# ---------------------------------------------------------------------------
+func _test_v44_enter_resupply_facility_highlights(data: Dictionary) -> void:
+	var state: Dictionary = GameStateBuilder.new_campaign("red-cliffs-208", "cao-wei", "standard", data)
+	state["units"] = {}
+	state["facilities"] = {}
+	var xc: Dictionary = state["settlements"]["xuchang"]
+	var xq: int = int(xc["q"])
+	var xr: int = int(xc["r"])
+	xc["troops"] = 10000
+	xc["food"] = 10000
+	xc["gold"] = 2000
+
+	_make_test_officer(state, "关羽", "cao-wei", "xuchang", "shensheng", {"leadership": 95, "might": 97, "intellect": 75, "politics": 62, "charisma": 93})
+	_make_test_officer(state, "张飞", "cao-wei", "xuchang", "douShen", {"leadership": 85, "might": 98, "intellect": 35, "politics": 25, "charisma": 45})
+	_make_test_officer(state, "v44_sub", "cao-wei", "xuchang", "", {"leadership": 70, "might": 70, "intellect": 70, "politics": 70, "charisma": 70})
+	_make_test_officer(state, "v44_foe", "sun-wu", "jianye", "", {"leadership": 60, "might": 60, "intellect": 60, "politics": 60, "charisma": 60})
+	state["officers"]["关羽"]["sworn_group_id"] = "sworn_peach"
+	state["officers"]["张飞"]["sworn_group_id"] = "sworn_peach"
+
+	# 1. resupply_unit: food refill + spirit +15 capped at 100 (no drill_1) / 120 (with drill_1)
+	state["factions"]["cao-wei"]["unlocked_techs"] = []
+	var u_sup: Dictionary = _make_test_unit(state, "v44_u_sup", "cao-wei", "关羽", "spear", xq + 1, xr, 4000, 90, 2000, 500, ["v44_sub"])
+	var rs_bad_dist: Dictionary = CombatEngine.resupply_unit("v44_u_sup", "jianye", state)
+	_assert_true(not bool(rs_bad_dist["ok"]), "resupply_unit rejects enemy/distant city")
+	var rs_ok: Dictionary = CombatEngine.resupply_unit("v44_u_sup", "xuchang", state)
+	_assert_true(bool(rs_ok["ok"]), "resupply_unit succeeded adjacent to own city")
+	_assert_eq(int(rs_ok["food_added"]), 6000, "resupply_unit refilled food to troops*2 (8000)")
+	_assert_eq(int(u_sup["food"]), 8000, "unit food == 8000")
+	_assert_eq(int(xc["food"]), 4000, "city food deducted by 6000")
+	_assert_eq(int(rs_ok["spirit_added"]), 10, "resupply_unit capped spirit at 100 without drill_1")
+	_assert_eq(int(u_sup["spirit"]), 100, "unit spirit capped at 100")
+	_assert_true(bool(u_sup["acted"]), "resupply_unit marked acted=true")
+	var rs_again: Dictionary = CombatEngine.resupply_unit("v44_u_sup", "xuchang", state)
+	_assert_true(not bool(rs_again["ok"]), "resupply_unit rejects already-acted unit")
+
+	# With drill_1 cap is 120, and food already full -> food_added == 0
+	state["factions"]["cao-wei"]["unlocked_techs"] = ["drill_1"]
+	u_sup["acted"] = false
+	u_sup["spirit"] = 100
+	var rs_drill: Dictionary = CombatEngine.resupply_unit("v44_u_sup", "xuchang", state)
+	_assert_true(bool(rs_drill["ok"]), "resupply_unit with drill_1 succeeded")
+	_assert_eq(int(rs_drill["food_added"]), 0, "resupply_unit adds 0 food when already full")
+	_assert_eq(int(rs_drill["spirit_added"]), 15, "resupply_unit boosts spirit +15 up to 120 with drill_1")
+	_assert_eq(int(u_sup["spirit"]), 115, "unit spirit == 115")
+
+	# 2. enter_city: return troops, food, gold, and main + sub officers
+	var ec_wrong: Dictionary = CombatEngine.enter_city("v44_u_sup", "jianye", state)
+	_assert_true(not bool(ec_wrong["ok"]), "enter_city rejects enemy settlement")
+	u_sup["q"] = xq + 3
+	var ec_far: Dictionary = CombatEngine.enter_city("v44_u_sup", "xuchang", state)
+	_assert_true(not bool(ec_far["ok"]), "enter_city rejects settlement distance > 1")
+	u_sup["q"] = xq + 1
+	var ec_ok: Dictionary = CombatEngine.enter_city("v44_u_sup", "xuchang", state)
+	_assert_true(bool(ec_ok["ok"]), "enter_city succeeded")
+	_assert_true(not state["units"].has("v44_u_sup"), "enter_city removed unit from state.units")
+	_assert_eq(int(xc["troops"]), 14000, "enter_city returned troops in full")
+	_assert_eq(int(xc["food"]), 12000, "enter_city returned food in full")
+	_assert_eq(int(xc["gold"]), 2500, "enter_city returned gold in full")
+	_assert_eq(str(state["officers"]["关羽"]["in_unit_id"]), "", "main officer cleared in_unit_id")
+	_assert_eq(str(state["officers"]["关羽"]["location_id"]), "xuchang", "main officer returned to xuchang")
+	_assert_eq(str(state["officers"]["v44_sub"]["in_unit_id"]), "", "sub officer cleared in_unit_id")
+	_assert_eq(str(state["officers"]["v44_sub"]["location_id"]), "xuchang", "sub officer returned to xuchang")
+
+	# 3. destroy_facility: range check, siege bonus, TP+15 reward on destruction
+	for q in range(38, 46):
+		for r in range(28, 34):
+			state["terrain"][r * HexMath.MAP_W + q] = "grass"
+	state["factions"]["cao-wei"]["tp"] = 100
+	var u_des: Dictionary = _make_test_unit(state, "v44_u_des", "cao-wei", "关羽", "spear", 40, 30, 4000, 100, 5000, 0)
+	state["facilities"][HexMath.key(41, 30)] = {"kind": "arrow_tower", "owner": "sun-wu", "q": 41, "r": 30, "hp": 400, "max_hp": 400}
+	var df_far: Dictionary = CombatEngine.destroy_facility("v44_u_des", 43, 30, state, data)
+	_assert_true(not bool(df_far["ok"]), "destroy_facility rejects non-facility hex")
+	var df_hit1: Dictionary = CombatEngine.destroy_facility("v44_u_des", 41, 30, state, data)
+	_assert_true(bool(df_hit1["ok"]) and not bool(df_hit1["destroyed"]), "destroy_facility damaged arrow_tower")
+	_assert_eq(int(df_hit1["dmg"]), 285, "destroy_facility formula dmg == 285 for 4000 troops spear")
+	_assert_true(bool(u_des["acted"]) and bool(u_des["moved"]), "destroy_facility marked acted & moved")
+	u_des["acted"] = false
+	u_des["branch"] = "siege"
+	var df_hit2: Dictionary = CombatEngine.destroy_facility("v44_u_des", 41, 30, state, data)
+	_assert_true(bool(df_hit2["ok"]) and bool(df_hit2["destroyed"]), "destroy_facility destroyed arrow_tower with siege unit")
+	_assert_eq(int(df_hit2["dmg"]), 456, "destroy_facility siege dmg x1.6 == 456")
+	_assert_true(not state["facilities"].has(HexMath.key(41, 30)), "destroyed facility removed from state")
+	_assert_eq(int(state["factions"]["cao-wei"]["tp"]), 115, "destroying facility awarded TP +15")
+
+	# Bow/siege range 2 check
+	u_des["acted"] = false
+	u_des["branch"] = "bow"
+	state["facilities"][HexMath.key(42, 30)] = {"kind": "camp", "owner": "sun-wu", "q": 42, "r": 30, "hp": 400, "max_hp": 400}
+	var df_r2: Dictionary = CombatEngine.destroy_facility("v44_u_des", 42, 30, state, data)
+	_assert_true(bool(df_r2["ok"]), "bow unit can destroy_facility at range 2")
+	u_des["acted"] = false
+	u_des["branch"] = "spear"
+	var df_r2_bad: Dictionary = CombatEngine.destroy_facility("v44_u_des", 42, 30, state, data)
+	_assert_true(not bool(df_r2_bad["ok"]), "spear unit cannot destroy_facility at range 2")
+
+	# 4. execute_attack cut-in fields (crit + assist + hero quote)
+	state["units"] = {}
+	state["officers"]["关羽"]["skill_id"] = "juesheng"
+	state["officers"]["关羽"]["in_unit_id"] = ""
+	state["officers"]["张飞"]["in_unit_id"] = ""
+	_make_test_officer(state, "v44_allcrit", "cao-wei", "xuchang", "shenshen", {"leadership": 95, "might": 97, "intellect": 75, "politics": 62, "charisma": 93})
+	state["officers"]["v44_allcrit"]["name"] = "关羽"
+	state["officers"]["v44_allcrit"]["skill_id"] = "shenshen"
+	state["officers"]["v44_allcrit"]["sworn_group_id"] = "sworn_peach"
+	# Use real skill id shenjiang (all_crit or crit_if_might_higher) from data for reliable crit
+	var crit_skill: String = "shenjiang"
+	var u_gy: Dictionary = _make_test_unit(state, "v44_gy", "cao-wei", "v44_allcrit", "spear", 40, 30, 6000, 100, 8000, 0)
+	state["officers"]["v44_allcrit"]["skill_id"] = crit_skill
+	_make_test_unit(state, "v44_zf", "cao-wei", "张飞", "spear", 41, 31, 5000, 100, 8000, 0)
+	_make_test_unit(state, "v44_fe", "sun-wu", "v44_foe", "spear", 41, 30, 12000, 100, 8000, 0)
+	var atk_res: Dictionary = CombatEngine.execute_attack("v44_gy", 41, 30, "spear_double", state, data)
+	_assert_true(bool(atk_res["ok"]), "execute_attack with Guan Yu succeeded")
+	_assert_true(atk_res.has("crit") and bool(atk_res["crit"]), "execute_attack returned crit=true")
+	_assert_true(atk_res.has("assist_triggered"), "execute_attack returned assist_triggered key")
+	_assert_true(str(atk_res.get("cutin_headline", "")).contains("会心"), "execute_attack cutin_headline includes 会心 (%s)" % str(atk_res.get("cutin_headline", "")))
+	_assert_true(str(atk_res.get("cutin_quote", "")).contains("青龙偃月"), "execute_attack cutin_quote uses Guan Yu exclusive quote")
+
+	# Sworn brother assist attack on non-push normal attack (non-crit -> headline 义兄弟支援！)
+	u_gy["acted"] = false
+	u_gy["spirit"] = 100
+	var fe: Dictionary = state["units"]["v44_fe"]
+	fe["q"] = 41
+	fe["r"] = 30
+	fe["troops"] = 12000
+	state["officers"]["v44_allcrit"]["name"] = "测试将"
+	state["officers"]["v44_allcrit"]["skill_id"] = ""
+	var atk_assist: Dictionary = CombatEngine.execute_attack("v44_gy", 41, 30, "", state, data)
+	_assert_true(bool(atk_assist["ok"]), "execute_attack normal attack with sworn brother succeeded")
+	_assert_true(bool(atk_assist.get("assist_triggered", false)), "execute_attack returned assist_triggered=true for sworn brother")
+	_assert_eq(str(atk_assist.get("cutin_headline", "")), "义兄弟支援！", "non-crit assist cutin_headline == 义兄弟支援！")
+	_assert_true(str(atk_assist.get("cutin_quote", "")).length() > 0, "execute_attack generates fallback quote for non-famous officer")
+
+	# 5. TurnEngine.end_xun populates last_xun_highlights (<=8 items, valid kind/text/q/r)
+	var st_hl: Dictionary = GameStateBuilder.new_campaign("red-cliffs-208", "cao-wei", "standard", data)
+	# Queue a Lv.2 plot completion, a tech completion, and a rank promotion
+	var xc_hl: Dictionary = st_hl["settlements"]["xuchang"]
+	var pk_hl: String = HexMath.key(int(xc_hl["plot_coords"][0][0]), int(xc_hl["plot_coords"][0][1]))
+	st_hl["plots"][pk_hl]["pending_building"] = "market"
+	st_hl["plots"][pk_hl]["pending_level"] = 2
+	st_hl["plots"][pk_hl]["build_xuns_left"] = 1
+	st_hl["factions"]["cao-wei"]["active_tech"] = {"id": "spear_1", "xuns_left": 1}
+	st_hl["factions"]["cao-wei"]["tp"] = 2000
+	TurnEngine.end_xun(st_hl, data, false)
+	_assert_true(st_hl.has("last_xun_highlights") and st_hl["last_xun_highlights"] is Array, "end_xun wrote last_xun_highlights array")
+	var hl_arr: Array = st_hl["last_xun_highlights"]
+	_assert_true(hl_arr.size() >= 2 and hl_arr.size() <= 8, "last_xun_highlights contains 2..8 key items (got %d)" % hl_arr.size())
+	var saw_build: bool = false
+	var saw_tech: bool = false
+	var saw_rank: bool = false
+	for item_var in hl_arr:
+		var item: Dictionary = item_var
+		_assert_true(item.has("kind") and item.has("text") and item.has("q") and item.has("r"), "highlight entry has kind/text/q/r keys")
+		if str(item["kind"]) == "build" and str(item["text"]).contains("许昌"):
+			saw_build = true
+			_assert_eq(int(item["q"]), int(xc_hl["q"]), "build highlight q resolved to xuchang")
+			_assert_eq(int(item["r"]), int(xc_hl["r"]), "build highlight r resolved to xuchang")
+		elif str(item["kind"]) == "tech":
+			saw_tech = true
+		elif str(item["kind"]) == "rank":
+			saw_rank = true
+	_assert_true(saw_build, "highlights captured Lv.2 construction completion")
+	_assert_true(saw_tech, "highlights captured tech research completion")
+	_assert_true(saw_rank, "highlights captured imperial rank promotion")
+
+	# Calling end_xun again with nothing notable clears stale highlights
+	TurnEngine.end_xun(st_hl, data, false)
+	_assert_eq(st_hl["last_xun_highlights"].size(), 0, "subsequent quiet end_xun cleared last_xun_highlights")
 
 func _test_108_xun_ai_simulation(data: Dictionary) -> void:
 	var state := GameStateBuilder.new_campaign("gathering-of-heroes-251", "cao-wei", "standard", data)

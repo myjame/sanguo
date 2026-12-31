@@ -311,6 +311,16 @@ static func execute_attack(atk_uid: String, target_q: int, target_r: int, tactic
 		# Support attacks from adjacent liked/sworn/spouse allies
 		_trigger_support_attacks(atk, def, state, data, events)
 
+		var any_crit: bool = is_crit
+		var assist_triggered: bool = false
+		for ev in events:
+			if ev is Dictionary:
+				if bool(ev.get("crit", false)):
+					any_crit = true
+				if str(ev.get("kind", "")) == "assist":
+					assist_triggered = true
+		var cutin: Dictionary = _build_attack_cutin(atk, is_tactic, td, any_crit, assist_triggered, state, data)
+
 		# Award TP
 		var tp_gain := int(round((15.0 if is_tactic else 6.0) * float(hooks.get("tp_mult", 1.0))))
 		if int(def["troops"]) <= 0:
@@ -320,11 +330,21 @@ static func execute_attack(atk_uid: String, target_q: int, target_r: int, tactic
 				GameStateBuilder.emit_achievement(state, "first_blood")
 		fac["tp"] = int(fac["tp"]) + tp_gain
 
-		var banner := "【会心！】" if is_crit else ""
+		var banner := "【会心！】" if any_crit else ""
 		var tname := str(td["name"]) if is_tactic else "普攻"
 		var msg := "%s%s 施展%s 重创敌军，共造成 %d 伤亡！" % [banner, _unit_name(atk, state), tname, total_dmg]
 		GameStateBuilder.add_log(state, "battle", msg)
-		return {"ok": true, "msg": msg, "damage": total_dmg, "crit": is_crit, "events": events, "tp_gain": tp_gain}
+		return {
+			"ok": true,
+			"msg": msg,
+			"damage": total_dmg,
+			"crit": any_crit,
+			"assist_triggered": assist_triggered,
+			"cutin_headline": str(cutin["headline"]),
+			"cutin_quote": str(cutin["quote"]),
+			"events": events,
+			"tp_gain": tp_gain,
+		}
 
 	elif def_sid != "":
 		var s: Dictionary = state["settlements"][def_sid]
@@ -362,19 +382,53 @@ static func execute_attack(atk_uid: String, target_q: int, target_r: int, tactic
 				_destroy_unit(atk_uid, state, str(s["owner"]), false)
 		var msg := "%s 攻打 %s（守军−%d / 耐久−%d）%s" % [_unit_name(atk, state), s["name"], troop_dmg, dur_dmg, "——【攻克城池！】" if captured else ""]
 		GameStateBuilder.add_log(state, "battle", msg)
-		return {"ok": true, "msg": msg, "damage": troop_dmg, "durability_damage": dur_dmg, "captured": captured}
+		var cutin_s: Dictionary = _build_attack_cutin(atk, is_tactic, td, false, false, state, data)
+		return {
+			"ok": true,
+			"msg": msg,
+			"damage": troop_dmg,
+			"durability_damage": dur_dmg,
+			"captured": captured,
+			"crit": false,
+			"assist_triggered": false,
+			"cutin_headline": "攻克城池！" if captured else str(cutin_s["headline"]),
+			"cutin_quote": str(cutin_s["quote"]),
+		}
 
 	else:
 		# Attack field facility (including detonating enemy/own fire orbs!)
 		var fac_obj: Dictionary = state["facilities"][fac_key]
+		var cutin_f: Dictionary = _build_attack_cutin(atk, is_tactic, td, false, false, state, data)
 		if str(fac_obj["kind"]) in ["fire_orb", "fire_seed", "inferno_orb"]:
 			var blast := StratagemFireEngine.detonate_fire_orb(target_q, target_r, str(atk["faction"]), state, data)
-			return {"ok": true, "msg": blast["msg"], "detonated": true}
+			return {
+				"ok": true,
+				"msg": blast["msg"],
+				"detonated": true,
+				"crit": false,
+				"assist_triggered": false,
+				"cutin_headline": "连环引爆！" if int(blast.get("chain_count", 0)) >= 2 else "火球引爆！",
+				"cutin_quote": str(cutin_f["quote"]),
+			}
 		fac_obj["hp"] = maxi(0, int(fac_obj["hp"]) - 220)
 		if int(fac_obj["hp"]) <= 0:
 			state["facilities"].erase(fac_key)
-			return {"ok": true, "msg": "摧毁了敌方野外设施！"}
-		return {"ok": true, "msg": "攻击了敌方设施（剩余耐久 %d）。" % int(fac_obj["hp"])}
+			return {
+				"ok": true,
+				"msg": "摧毁了敌方野外设施！",
+				"crit": false,
+				"assist_triggered": false,
+				"cutin_headline": "破阵毁垒！",
+				"cutin_quote": str(cutin_f["quote"]),
+			}
+		return {
+			"ok": true,
+			"msg": "攻击了敌方设施（剩余耐久 %d）。" % int(fac_obj["hp"]),
+			"crit": false,
+			"assist_triggered": false,
+			"cutin_headline": str(cutin_f["headline"]),
+			"cutin_quote": str(cutin_f["quote"]),
+		}
 
 static func _calc_and_apply_unit_damage(atk: Dictionary, def: Dictionary, is_tactic: bool, td: Dictionary, state: Dictionary, data: Dictionary, extra_scale: float = 1.0) -> Dictionary:
 	var ah := SkillHooks.get_unit_hooks(atk, state, data)
@@ -780,3 +834,147 @@ static func preview_attack(atk_uid: String, target_q: int, target_r: int, tactic
 			"crit": false, "counter_label": "攻城器械 ×1.85" if atk_branch == "siege" else "", "effect_note": "摧毁城防或守军即可夺城",
 		}
 	return {"valid": false}
+
+const HERO_CUTIN_QUOTES: Dictionary = {
+	"关羽": "青龙偃月所向，鼠辈焉敢当锋！",
+	"张飞": "燕人张翼德在此，谁敢与我决一死战！",
+	"吕布": "大丈夫生居天地间，岂能郁郁久居人下！",
+	"赵云": "吾乃常山赵子龙，进退由我！",
+	"诸葛亮": "运筹帷幄之中，决胜千里之外。",
+	"周瑜": "谈笑间，樯橹灰飞烟灭！",
+	"曹操": "宁教我负天下人，休教天下人负我！",
+	"刘备": "惟贤惟德，能服于人，全军随我进击！",
+}
+
+static func _build_attack_cutin(atk: Dictionary, is_tactic: bool, td: Dictionary, any_crit: bool, assist_triggered: bool, state: Dictionary, data: Dictionary) -> Dictionary:
+	var oid: String = str(atk.get("officer_id", ""))
+	var main_off: Dictionary = state["officers"].get(oid, {}) if oid != "" else {}
+	var mname: String = str(main_off.get("name", ""))
+	var skill_id: String = str(main_off.get("skill_id", ""))
+	var skills_by_id: Dictionary = data.get("skills_by_id", {})
+	var skill_name: String = str(skills_by_id.get(skill_id, {}).get("name", "")) if skill_id != "" else ""
+	var branch: String = str(atk.get("branch", "spear"))
+
+	var headline: String = ""
+	if any_crit:
+		if is_tactic:
+			headline = "%s · 会心！" % str(td.get("name", "战法"))
+		elif skill_id == "huoshen":
+			headline = "火神暴击！"
+		elif skill_name != "":
+			headline = "%s · 会心！" % skill_name
+		else:
+			headline = "会心一击！"
+	elif assist_triggered:
+		headline = "义兄弟支援！"
+	elif is_tactic:
+		headline = "%s！" % str(td.get("name", "战法"))
+
+	var quote: String = ""
+	if HERO_CUTIN_QUOTES.has(mname):
+		quote = str(HERO_CUTIN_QUOTES[mname])
+	elif skill_name != "":
+		quote = "【%s】发动！三军听令，一举破阵！" % skill_name
+	else:
+		match branch:
+			"spear": quote = "长枪如林，随我冲阵！"
+			"halberd": quote = "铁戟横扫，寸步不让！"
+			"bow": quote = "万箭齐发，蔽日穿云！"
+			"cavalry": quote = "铁骑奔雷，踏破敌阵！"
+			"siege": quote = "巨石轰鸣，破城就在今朝！"
+			"navy": quote = "舟师顺流，纵横江表！"
+			_: quote = "三军用命，一举克敌！"
+	return {"headline": headline, "quote": quote}
+
+static func enter_city(uid: String, sid: String, state: Dictionary) -> Dictionary:
+	if not state["units"].has(uid):
+		return {"ok": false, "msg": "部队不存在。"}
+	if not state["settlements"].has(sid):
+		return {"ok": false, "msg": "据点不存在。"}
+	var u: Dictionary = state["units"][uid]
+	var s: Dictionary = state["settlements"][sid]
+	if str(s["owner"]) != str(u["faction"]):
+		return {"ok": false, "msg": "仅可归入同势力据点。"}
+	if HexMath.distance(int(u["q"]), int(u["r"]), int(s["q"]), int(s["r"])) > 1:
+		return {"ok": false, "msg": "须紧邻据点方可入城。"}
+	var uname: String = _unit_name(u, state)
+	var ret_troops: int = maxi(0, int(u.get("troops", 0)))
+	var ret_food: int = maxi(0, int(u.get("food", 0)))
+	var ret_gold: int = maxi(0, int(u.get("gold", 0)))
+	s["troops"] = int(s["troops"]) + ret_troops
+	s["food"] = int(s["food"]) + ret_food
+	s["gold"] = int(s["gold"]) + ret_gold
+	_release_unit(uid, state, sid)
+	var msg: String = "%s 归入 %s（归还兵 %d / 粮 %d / 金 %d）。" % [uname, str(s["name"]), ret_troops, ret_food, ret_gold]
+	GameStateBuilder.add_log(state, "domestic", msg)
+	return {"ok": true, "msg": msg}
+
+static func resupply_unit(uid: String, sid: String, state: Dictionary) -> Dictionary:
+	if not state["units"].has(uid):
+		return {"ok": false, "food_added": 0, "spirit_added": 0, "msg": "部队不存在。"}
+	var u: Dictionary = state["units"][uid]
+	if bool(u.get("acted", false)):
+		return {"ok": false, "food_added": 0, "spirit_added": 0, "msg": "本旬已行动完毕，无法补给。"}
+	if not state["settlements"].has(sid):
+		return {"ok": false, "food_added": 0, "spirit_added": 0, "msg": "据点不存在。"}
+	var s: Dictionary = state["settlements"][sid]
+	if str(s["owner"]) != str(u["faction"]):
+		return {"ok": false, "food_added": 0, "spirit_added": 0, "msg": "仅可从同势力据点补给。"}
+	if HexMath.distance(int(u["q"]), int(u["r"]), int(s["q"]), int(s["r"])) > 1:
+		return {"ok": false, "food_added": 0, "spirit_added": 0, "msg": "须紧邻据点方可补给。"}
+	var cur_food: int = int(u.get("food", 0))
+	var target_food: int = mini(int(u["troops"]) * 2, cur_food + int(s["food"]))
+	var food_added: int = maxi(0, target_food - cur_food)
+	u["food"] = cur_food + food_added
+	s["food"] = maxi(0, int(s["food"]) - food_added)
+
+	var fac: Dictionary = state["factions"].get(str(u["faction"]), {})
+	var max_spirit: int = 120 if fac.get("unlocked_techs", []).has("drill_1") else 100
+	var prev_spirit: int = int(u.get("spirit", 0))
+	var new_spirit: int = mini(max_spirit, prev_spirit + 15) if prev_spirit < max_spirit else prev_spirit
+	var spirit_added: int = maxi(0, new_spirit - prev_spirit)
+	u["spirit"] = new_spirit
+	u["acted"] = true
+
+	var msg: String = "%s 自 %s 补给完毕（粮草+%d，气力+%d）。" % [_unit_name(u, state), str(s["name"]), food_added, spirit_added]
+	GameStateBuilder.add_log(state, "domestic", msg)
+	return {"ok": true, "food_added": food_added, "spirit_added": spirit_added, "msg": msg}
+
+static func destroy_facility(uid: String, q: int, r: int, state: Dictionary, _data: Dictionary) -> Dictionary:
+	if not state["units"].has(uid):
+		return {"ok": false, "destroyed": false, "dmg": 0, "msg": "部队不存在。"}
+	var u: Dictionary = state["units"][uid]
+	if bool(u.get("acted", false)):
+		return {"ok": false, "destroyed": false, "dmg": 0, "msg": "本旬已行动完毕。"}
+	var fk: String = HexMath.key(q, r)
+	if not state["facilities"].has(fk):
+		return {"ok": false, "destroyed": false, "dmg": 0, "msg": "目标位置没有野外设施。"}
+	var branch: String = str(u.get("branch", ""))
+	var max_range: int = 2 if branch in ["bow", "siege"] else 1
+	var dist: int = HexMath.distance(int(u["q"]), int(u["r"]), q, r)
+	if dist > max_range:
+		return {"ok": false, "destroyed": false, "dmg": 0, "msg": "目标超出破坏距离（最大 %d 格）。" % max_range}
+
+	var dmg: int = maxi(160, int(round(sqrt(float(u["troops"])) * 4.5)))
+	if branch == "siege":
+		dmg = int(round(float(dmg) * 1.6))
+
+	var fac_obj: Dictionary = state["facilities"][fk]
+	var fname: String = str(FacilityEngine.FACILITIES.get(str(fac_obj.get("kind", "")), {}).get("name", "设施"))
+	var new_hp: int = maxi(0, int(fac_obj.get("hp", 0)) - dmg)
+	fac_obj["hp"] = new_hp
+	u["acted"] = true
+	u["moved"] = true
+
+	var destroyed: bool = (new_hp <= 0)
+	var msg: String = ""
+	if destroyed:
+		state["facilities"].erase(fk)
+		if state["factions"].has(str(u["faction"])):
+			var fac: Dictionary = state["factions"][str(u["faction"])]
+			fac["tp"] = int(fac["tp"]) + 15
+		msg = "%s 摧毁【%s】（造成 %d 伤害，技巧P+15）！" % [_unit_name(u, state), fname, dmg]
+	else:
+		msg = "%s 破坏【%s】（造成 %d 伤害，剩余耐久 %d）。" % [_unit_name(u, state), fname, dmg, new_hp]
+	GameStateBuilder.add_log(state, "battle", msg)
+	return {"ok": true, "destroyed": destroyed, "dmg": dmg, "msg": msg}

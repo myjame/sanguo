@@ -4,8 +4,13 @@ extends RefCounted
 ## 「旬」主循环引擎：月初金、季首粮、断粮溃散、设施/火海/建设/研究结算、AI、事件、胜负判定
 
 static func end_xun(state: Dictionary, data: Dictionary, run_ai: bool = true) -> Dictionary:
+	state["last_xun_highlights"] = []
 	if str(state.get("outcome", "")) != "":
 		return {"ok": false, "msg": "本局已分胜负。"}
+
+	var prev_logs: Array = state.get("logs", [])
+	var prev_top_log: Dictionary = prev_logs[0] if prev_logs.size() > 0 and prev_logs[0] is Dictionary else {}
+	var has_prev_top: bool = not prev_top_log.is_empty()
 
 	# 1. Run AI for enemy factions & delegated player corps (2..4)
 	if run_ai:
@@ -266,7 +271,139 @@ static func end_xun(state: Dictionary, data: Dictionary, run_ai: bool = true) ->
 	# 11. Victory / defeat / challenge checks
 	_check_outcome(state, data)
 
+	# 12. Collect up to 8 key highlights from logs added during this xun
+	state["last_xun_highlights"] = _collect_xun_highlights(state, has_prev_top, prev_top_log)
+
 	return {"ok": true, "date": GameStateBuilder.format_date(state)}
+
+static func _collect_xun_highlights(state: Dictionary, has_prev_top: bool, prev_top_log: Dictionary) -> Array:
+	var logs: Array = state.get("logs", [])
+	var candidates: Array = []
+	for i in range(logs.size()):
+		var entry_var: Variant = logs[i]
+		if not (entry_var is Dictionary):
+			continue
+		var entry: Dictionary = entry_var
+		if has_prev_top and is_same(entry, prev_top_log):
+			break
+		var log_kind: String = str(entry.get("kind", ""))
+		var text: String = str(entry.get("text", ""))
+		var hkind: String = ""
+		var prio: int = 99
+		if text.contains("攻城大捷") or text.contains("攻克城池"):
+			hkind = "capture"
+			prio = 0
+		elif text.contains("天子诏封") or text.contains("晋升"):
+			hkind = "rank"
+			prio = 1
+		elif text.contains("祈愿"):
+			hkind = "harvest"
+			prio = 2
+		elif text.contains("贼乱"):
+			hkind = "bandit"
+			prio = 2
+		elif text.contains("竣工") and (text.contains("Lv.2") or text.contains("Lv.3")):
+			hkind = "build"
+			prio = 3
+		elif (text.contains("技巧研究") and text.contains("落成")) or (text.contains("能力研究") and text.contains("解锁")):
+			hkind = "tech"
+			prio = 3
+		elif log_kind == "battle" and (text.contains("重创敌军") or text.contains("攻打") or text.contains("会心") or text.contains("连环引爆") or text.contains("火") or text.contains("摧毁") or text.contains("破坏") or text.contains("修筑")):
+			hkind = "battle"
+			prio = 4
+		if hkind != "":
+			var coords: Vector2i = _resolve_highlight_coords(text, state)
+			candidates.append({
+				"prio": prio,
+				"idx": i,
+				"kind": hkind,
+				"text": text,
+				"q": coords.x,
+				"r": coords.y,
+			})
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a["prio"]) != int(b["prio"]):
+			return int(a["prio"]) < int(b["prio"])
+		return int(a["idx"]) < int(b["idx"])
+	)
+	var highlights: Array = []
+	var limit: int = mini(8, candidates.size())
+	for j in range(limit):
+		var c: Dictionary = candidates[j]
+		highlights.append({
+			"kind": str(c["kind"]),
+			"text": str(c["text"]),
+			"q": int(c["q"]),
+			"r": int(c["r"]),
+		})
+	return highlights
+
+static func _resolve_highlight_coords(text: String, state: Dictionary) -> Vector2i:
+	# 1. Settlement name match (prefer longest name to avoid substring collisions)
+	var best_len: int = 0
+	var best_pos: Vector2i = Vector2i(-1, -1)
+	var settlements: Dictionary = state.get("settlements", {})
+	for sid in settlements.keys():
+		var s: Dictionary = settlements[sid]
+		var sname: String = str(s.get("name", ""))
+		if sname != "" and sname.length() > best_len and text.contains(sname):
+			best_len = sname.length()
+			best_pos = Vector2i(int(s.get("q", -1)), int(s.get("r", -1)))
+	if best_pos.x >= 0:
+		return best_pos
+
+	# 2. Live unit officer name match
+	var units: Dictionary = state.get("units", {})
+	var officers: Dictionary = state.get("officers", {})
+	for uid in units.keys():
+		var u: Dictionary = units[uid]
+		var oid: String = str(u.get("officer_id", ""))
+		if oid != "" and officers.has(oid):
+			var oname: String = str(officers[oid].get("name", ""))
+			if oname != "" and oname.length() > best_len and text.contains(oname):
+				best_len = oname.length()
+				best_pos = Vector2i(int(u.get("q", -1)), int(u.get("r", -1)))
+	if best_pos.x >= 0:
+		return best_pos
+
+	# 3. Explicit "(q,r)" coordinate pattern in text
+	var lparen: int = text.find("(")
+	while lparen >= 0:
+		var rparen: int = text.find(")", lparen + 1)
+		if rparen < 0:
+			break
+		var inner: String = text.substr(lparen + 1, rparen - lparen - 1)
+		var parts: PackedStringArray = inner.split(",")
+		if parts.size() == 2 and parts[0].strip_edges().is_valid_int() and parts[1].strip_edges().is_valid_int():
+			var cq: int = int(parts[0].strip_edges())
+			var cr: int = int(parts[1].strip_edges())
+			if HexMath.in_bounds(cq, cr):
+				return Vector2i(cq, cr)
+		lparen = text.find("(", lparen + 1)
+
+	# 4. Officer stationed city fallback
+	for oid in officers.keys():
+		var off: Dictionary = officers[oid]
+		var oname: String = str(off.get("name", ""))
+		var loc: String = str(off.get("location_id", ""))
+		if oname != "" and loc != "" and settlements.has(loc) and oname.length() > best_len and text.contains(oname):
+			var ls: Dictionary = settlements[loc]
+			best_len = oname.length()
+			best_pos = Vector2i(int(ls.get("q", -1)), int(ls.get("r", -1)))
+	if best_pos.x >= 0:
+		return best_pos
+
+	# 5. Faction name -> first owned city (e.g. imperial rank promotion)
+	var factions: Dictionary = state.get("factions", {})
+	for fid in factions.keys():
+		var fname: String = str(factions[fid].get("name", ""))
+		if fname != "" and text.contains(fname):
+			for sid in settlements.keys():
+				var s: Dictionary = settlements[sid]
+				if str(s.get("owner", "")) == str(fid) and str(s.get("kind", "")) == "city":
+					return Vector2i(int(s.get("q", -1)), int(s.get("r", -1)))
+
+	return Vector2i(-1, -1)
 
 static func resolve_event(choice_id: String, state: Dictionary) -> Dictionary:
 	var ev: Dictionary = state.get("active_event", {})
