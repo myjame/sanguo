@@ -500,6 +500,158 @@ func _build_tab_personnel(tabs: TabContainer, s: Dictionary, owner: String, fac:
 		if bool(off.get("alive", true)) and str(off.get("faction", "")) == owner and str(off.get("location_id", "")) == sid and str(off.get("captured_by", "")) == "":
 			officers_here.append(off)
 
+	# 暗漆鎏金：军师任命与义兄弟/赐婚结缘面板
+	var fcol_top := Color(str(fac.get("color", "#5a8da8")))
+	var adv_panel := PanelContainer.new()
+	adv_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	adv_panel.add_theme_stylebox_override("panel", InkTheme.make_lacquer_panel(6, 2, Color(0.11, 0.10, 0.09, 0.96)))
+	vbox.add_child(adv_panel)
+
+	var adv_row := HBoxContainer.new()
+	adv_row.add_theme_constant_override("separation", 12)
+	adv_panel.add_child(adv_row)
+
+	var cur_adv: Dictionary = AdvisorEngine.get_advisor(owner, state, data)
+	var cur_adv_p := OfficerPortrait.new(Vector2(62, 76))
+	if cur_adv.is_empty():
+		cur_adv_p.clear_officer()
+	else:
+		cur_adv_p.set_officer(cur_adv, fcol_top, "军师")
+	cur_adv_p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	adv_row.add_child(cur_adv_p)
+
+	var adv_right := VBoxContainer.new()
+	adv_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	adv_right.add_theme_constant_override("separation", 6)
+	adv_row.add_child(adv_right)
+
+	var adv_title := Label.new()
+	var adv_stats: Dictionary = cur_adv.get("stats", {})
+	if cur_adv.is_empty():
+		adv_title.text = "军师任命与义兄弟/赐婚结缘  |  当前军师：暂缺"
+	else:
+		adv_title.text = "军师任命与义兄弟/赐婚结缘  |  当前军师：%s（智%d）" % [str(cur_adv.get("name", "")), int(adv_stats.get("intellect", 0))]
+	adv_title.add_theme_font_override("font", InkTheme.get_font())
+	adv_title.add_theme_font_size_override("font_size", 14)
+	adv_title.add_theme_color_override("font_color", InkTheme.BRASS_LIGHT)
+	adv_right.add_child(adv_title)
+
+	var fac_officers: Array[Dictionary] = []
+	for oid_v in state["officers"].keys():
+		var fo: Dictionary = state["officers"][oid_v]
+		if bool(fo.get("alive", true)) and str(fo.get("faction", "")) == owner and str(fo.get("captured_by", "")) == "":
+			fac_officers.append(fo)
+	fac_officers.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var sa: Dictionary = a.get("stats", {})
+		var sb: Dictionary = b.get("stats", {})
+		return int(sa.get("intellect", 0)) > int(sb.get("intellect", 0))
+	)
+
+	var app_row := HFlowContainer.new()
+	app_row.add_theme_constant_override("h_separation", 8)
+	app_row.add_theme_constant_override("v_separation", 6)
+	adv_right.add_child(app_row)
+
+	var adv_lbl := Label.new()
+	adv_lbl.text = "委任军师："
+	adv_lbl.add_theme_font_override("font", InkTheme.get_font())
+	adv_lbl.add_theme_color_override("font_color", InkTheme.IVORY_TEXT)
+	app_row.add_child(adv_lbl)
+
+	var adv_opt := OptionButton.new()
+	adv_opt.custom_minimum_size = Vector2(180, 32)
+	adv_opt.add_theme_font_override("font", InkTheme.get_font())
+	var cur_adv_id: String = str(cur_adv.get("id", ""))
+	var sel_adv_idx: int = 0
+	for i in range(fac_officers.size()):
+		var fo: Dictionary = fac_officers[i]
+		var fo_id: String = str(fo.get("id", ""))
+		var fo_int: int = int(fo.get("stats", {}).get("intellect", 0))
+		adv_opt.add_item("%s (智%d)" % [str(fo.get("name", fo_id)), fo_int], i)
+		adv_opt.set_item_metadata(i, fo_id)
+		if fo_id == cur_adv_id:
+			sel_adv_idx = i
+	if fac_officers.size() > 0:
+		adv_opt.selected = sel_adv_idx
+	adv_opt.disabled = fac_officers.is_empty()
+	app_row.add_child(adv_opt)
+
+	var app_btn := Button.new()
+	app_btn.text = "任命军师"
+	app_btn.disabled = fac_officers.is_empty()
+	InkTheme.style_lacquer_accent_button(app_btn)
+	app_btn.pressed.connect(func():
+		var picked_oid: String = str(adv_opt.get_item_metadata(adv_opt.selected))
+		var r: Dictionary = AdvisorEngine.appoint_advisor(owner, picked_oid, state, data)
+		SoundEngine.play("seal" if bool(r.get("ok", false)) else "click")
+		_set_status(str(r.get("msg", "")), bool(r.get("ok", false)))
+		state_changed.emit()
+		_build()
+	)
+	app_row.add_child(app_btn)
+
+	var bond_row := HFlowContainer.new()
+	bond_row.add_theme_constant_override("h_separation", 8)
+	bond_row.add_theme_constant_override("v_separation", 6)
+	adv_right.add_child(bond_row)
+
+	var bond_lbl := Label.new()
+	bond_lbl.text = "本城结缘："
+	bond_lbl.add_theme_font_override("font", InkTheme.get_font())
+	bond_lbl.add_theme_color_override("font_color", InkTheme.IVORY_TEXT)
+	bond_row.add_child(bond_lbl)
+
+	var bond_opt_a := OptionButton.new()
+	bond_opt_a.custom_minimum_size = Vector2(130, 32)
+	bond_opt_a.add_theme_font_override("font", InkTheme.get_font())
+	var bond_opt_b := OptionButton.new()
+	bond_opt_b.custom_minimum_size = Vector2(130, 32)
+	bond_opt_b.add_theme_font_override("font", InkTheme.get_font())
+	for i in range(officers_here.size()):
+		var ho: Dictionary = officers_here[i]
+		var ho_id: String = str(ho.get("id", ""))
+		var ho_name: String = str(ho.get("name", ho_id))
+		bond_opt_a.add_item(ho_name, i)
+		bond_opt_a.set_item_metadata(i, ho_id)
+		bond_opt_b.add_item(ho_name, i)
+		bond_opt_b.set_item_metadata(i, ho_id)
+	if officers_here.size() >= 2:
+		bond_opt_b.selected = 1
+	bond_opt_a.disabled = (officers_here.size() < 2)
+	bond_opt_b.disabled = (officers_here.size() < 2)
+	bond_row.add_child(bond_opt_a)
+	bond_row.add_child(bond_opt_b)
+
+	var sworn_btn := Button.new()
+	sworn_btn.text = "结为义兄弟"
+	sworn_btn.disabled = (officers_here.size() < 2)
+	InkTheme.style_jade_button(sworn_btn)
+	sworn_btn.pressed.connect(func():
+		var oid_a: String = str(bond_opt_a.get_item_metadata(bond_opt_a.selected))
+		var oid_b: String = str(bond_opt_b.get_item_metadata(bond_opt_b.selected))
+		var r: Dictionary = DomesticEngine.form_sworn_bond(oid_a, oid_b, "sworn", state)
+		SoundEngine.play("seal" if bool(r.get("ok", false)) else "click")
+		_set_status(str(r.get("msg", "")), bool(r.get("ok", false)))
+		state_changed.emit()
+		_build()
+	)
+	bond_row.add_child(sworn_btn)
+
+	var marry_btn := Button.new()
+	marry_btn.text = "赐婚结缘"
+	marry_btn.disabled = (officers_here.size() < 2)
+	InkTheme.style_gold_button(marry_btn)
+	marry_btn.pressed.connect(func():
+		var oid_a: String = str(bond_opt_a.get_item_metadata(bond_opt_a.selected))
+		var oid_b: String = str(bond_opt_b.get_item_metadata(bond_opt_b.selected))
+		var r: Dictionary = DomesticEngine.form_sworn_bond(oid_a, oid_b, "marriage", state)
+		SoundEngine.play("seal" if bool(r.get("ok", false)) else "click")
+		_set_status(str(r.get("msg", "")), bool(r.get("ok", false)))
+		state_changed.emit()
+		_build()
+	)
+	bond_row.add_child(marry_btn)
+
 	if officers_here.is_empty():
 		DialogBase.add_info(vbox, "本城暂无所属武将。", InkTheme.INK_MUTED, 14)
 		return
