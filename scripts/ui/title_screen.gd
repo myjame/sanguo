@@ -152,7 +152,7 @@ func _build_landing() -> void:
 	seal_p.add_theme_stylebox_override("panel", ssb)
 	seal_row.add_child(seal_p)
 	var seal_l := Label.new()
-	seal_l.text = "威力加强典藏版 · v4.3"
+	seal_l.text = "威力加强典藏版 · v4.4"
 	seal_l.add_theme_color_override("font_color", InkTheme.IVORY_TEXT)
 	seal_l.add_theme_font_size_override("font_size", 15)
 	seal_p.add_child(seal_l)
@@ -653,9 +653,18 @@ class _ChinaPickerMap extends Control:
 	var _selected_fac: String = ""
 	var _owner_map: Dictionary = {}
 	var _city_pts: Array = []
+	var _hovered_city: Dictionary = {}
+	var _hover_pos: Vector2 = Vector2.ZERO
+	var _map_tex: ImageTexture = null
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_MOUSE_EXIT and not _hovered_city.is_empty():
+			_hovered_city = {}
+			queue_redraw()
 
 	func setup(p_data: Dictionary, p_terrain: PackedStringArray, p_sc: Dictionary, p_fac: String) -> void:
 		_data = p_data
+		var rebuild_tex: bool = (_terrain != p_terrain) or (_map_tex == null)
 		_terrain = p_terrain
 		_scenario = p_sc
 		_selected_fac = p_fac
@@ -663,60 +672,173 @@ class _ChinaPickerMap extends Control:
 		for fid in p_sc.get("holdings", {}).keys():
 			for cid in p_sc["holdings"][fid]:
 				_owner_map[str(cid)] = str(fid)
+		if rebuild_tex and not _terrain.is_empty():
+			_build_terrain_texture()
 		queue_redraw()
 
+	func _build_terrain_texture() -> void:
+		var img := Image.create(HexMath.MAP_W, HexMath.MAP_H, false, Image.FORMAT_RGBA8)
+		for r in range(HexMath.MAP_H):
+			for q in range(HexMath.MAP_W):
+				var t: String = _terrain[r * HexMath.MAP_W + q]
+				var col := Color("#b6c199")
+				match t:
+					"river": col = Color("#588898")
+					"ford": col = Color("#87abaa")
+					"mountain": col = Color("#6d7064")
+					"cliffroad": col = Color("#9b8b70")
+					"forest": col = Color("#65845c")
+					"swamp": col = Color("#849782")
+					"poison": col = Color("#7a6680")
+					"sand": col = Color("#d8c190")
+					"waste": col = Color("#c7b896")
+					"road": col = Color("#d7c9a6")
+					"settlement": col = Color("#c8b48e")
+				var shade: float = float(((q * 13 + r * 29 + (q ^ r) * 7) % 9) - 4) * 0.008
+				col = Color(
+					clampf(col.r + shade, 0.0, 1.0),
+					clampf(col.g + shade, 0.0, 1.0),
+					clampf(col.b + shade * 0.8, 0.0, 1.0),
+					1.0
+				)
+				img.set_pixel(q, r, col)
+		_map_tex = ImageTexture.create_from_image(img)
+
+	func _find_city_near(pos: Vector2, max_dist: float) -> Dictionary:
+		var best: Dictionary = {}
+		var best_d: float = max_dist
+		for cp_v in _city_pts:
+			var cp: Dictionary = cp_v
+			var d: float = pos.distance_to(cp["pos"] as Vector2)
+			if d < best_d:
+				best_d = d
+				best = cp
+		return best
+
 	func _gui_input(event: InputEvent) -> void:
-		if event is InputEventMouseButton:
+		if event is InputEventMouseMotion:
+			var mm := event as InputEventMouseMotion
+			_hover_pos = mm.position
+			var hit: Dictionary = _find_city_near(mm.position, 22.0)
+			var prev_id: String = str(_hovered_city.get("id", ""))
+			var cur_id: String = str(hit.get("id", ""))
+			if prev_id != cur_id or not hit.is_empty():
+				_hovered_city = hit
+				queue_redraw()
+		elif event is InputEventMouseButton:
 			var mb := event as InputEventMouseButton
 			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-				var best_fac := ""
-				var best_d := 26.0
-				for cp in _city_pts:
-					var d: float = mb.position.distance_to(cp["pos"])
-					if d < best_d and str(cp["owner"]) != "":
-						best_d = d
-						best_fac = str(cp["owner"])
-				if best_fac != "":
-					faction_picked.emit(best_fac)
+				var hit: Dictionary = _find_city_near(mb.position, 26.0)
+				var owner: String = str(hit.get("owner", ""))
+				if owner != "":
+					faction_picked.emit(owner)
 
 	func _draw() -> void:
 		var w: float = size.x
 		var h: float = size.y
 		if w < 20.0 or h < 20.0 or _terrain.is_empty():
 			return
-		var font := InkTheme.get_font()
+		var font: Font = InkTheme.get_font()
 		draw_rect(Rect2(Vector2.ZERO, size), Color("#ddd1b6"), true)
+		if _map_tex != null:
+			draw_texture_rect(_map_tex, Rect2(Vector2.ZERO, size), false)
+		else:
+			var fx: float = w / float(HexMath.MAP_W)
+			var fy: float = h / float(HexMath.MAP_H)
+			for r in range(HexMath.MAP_H):
+				for q in range(HexMath.MAP_W):
+					var t: String = _terrain[r * HexMath.MAP_W + q]
+					var col := Color("#b6c199")
+					if t == "river": col = Color("#588898")
+					elif t == "mountain": col = Color("#6d7064")
+					elif t == "forest": col = Color("#65845c")
+					elif t == "sand": col = Color("#d8c190")
+					elif t == "road": col = Color("#d7c9a6")
+					draw_rect(Rect2(float(q) * fx, float(r) * fy, fx + 0.5, fy + 0.5), col)
+
+		# Subtle Xuan-paper border vignette inside map canvas
+		draw_rect(Rect2(0.0, 0.0, w, 12.0), Color(0.16, 0.13, 0.09, 0.16), true)
+		draw_rect(Rect2(0.0, h - 12.0, w, 12.0), Color(0.16, 0.13, 0.09, 0.16), true)
+		draw_rect(Rect2(0.0, 0.0, 12.0, h), Color(0.16, 0.13, 0.09, 0.16), true)
+		draw_rect(Rect2(w - 12.0, 0.0, 12.0, h), Color(0.16, 0.13, 0.09, 0.16), true)
+
 		var sx: float = w / float(HexMath.MAP_W)
 		var sy: float = h / float(HexMath.MAP_H)
-		for r in range(0, HexMath.MAP_H, 2):
-			for q in range(0, HexMath.MAP_W, 2):
-				var t: String = _terrain[r * HexMath.MAP_W + q]
-				var col := Color("#b8c29d")
-				if t == "river": col = Color("#5b8a99")
-				elif t == "mountain": col = Color("#747569")
-				elif t == "forest": col = Color("#6f8d65")
-				elif t == "sand": col = Color("#d7c294")
-				elif t == "road": col = Color("#d3c6a3")
-				draw_rect(Rect2(float(q) * sx, float(r) * sy, sx * 2.1, sy * 2.1), col)
-
 		_city_pts.clear()
 		var facs: Dictionary = _data.get("factions_by_id", {})
-		for s in _data.get("settlements", []):
+		var hov_id: String = str(_hovered_city.get("id", ""))
+
+		# Pass 1: Soft territory aura halos for owned cities
+		for s_v in _data.get("settlements", []):
+			var s: Dictionary = s_v
+			if str(s["kind"]) != "city":
+				continue
+			var sid: String = str(s["id"])
+			var owner: String = str(_owner_map.get(sid, ""))
+			if owner == "" or not facs.has(owner):
+				continue
+			var pos := Vector2((float(s["q"]) + 0.5) * sx, (float(s["r"]) + 0.5) * sy)
+			var col := Color(str(facs[owner]["color"]))
+			var is_sel: bool = (owner == _selected_fac)
+			var aura_r: float = (34.0 if str(s.get("size", "")) == "large" else 26.0) * (1.12 if is_sel else 1.0)
+			draw_circle(pos, aura_r, Color(col.r, col.g, col.b, 0.16 if is_sel else 0.10))
+			draw_circle(pos, aura_r * 0.62, Color(col.r, col.g, col.b, 0.24 if is_sel else 0.15))
+
+		# Pass 2: City dots, selection/hover rings & labels
+		for s_v in _data.get("settlements", []):
+			var s: Dictionary = s_v
 			if str(s["kind"]) != "city":
 				continue
 			var sid: String = str(s["id"])
 			var owner: String = str(_owner_map.get(sid, ""))
 			var pos := Vector2((float(s["q"]) + 0.5) * sx, (float(s["r"]) + 0.5) * sy)
-			_city_pts.append({"pos": pos, "owner": owner, "name": str(s["name"])})
+			_city_pts.append({
+				"id": sid,
+				"pos": pos,
+				"owner": owner,
+				"name": str(s["name"]),
+				"base_troops": int(s.get("base_troops", 0)),
+			})
 			var is_sel: bool = (owner != "" and owner == _selected_fac)
+			var is_hov: bool = (sid == hov_id)
 			var col := Color(str(facs[owner]["color"])) if owner != "" and facs.has(owner) else Color("#7d7567")
 			if is_sel:
-				draw_circle(pos, 11.5, Color(0.95, 0.80, 0.32, 0.55))
-				draw_arc(pos, 12.0, 0.0, TAU, 16, InkTheme.BRASS_LIGHT, 2.0)
-			draw_circle(pos, 6.2 if is_sel else 4.8, col)
-			draw_arc(pos, 6.2 if is_sel else 4.8, 0.0, TAU, 12, Color("#1e1a16"), 1.3)
+				draw_circle(pos, 11.5, Color(0.95, 0.80, 0.32, 0.42))
+				draw_arc(pos, 12.0, 0.0, TAU, 18, InkTheme.BRASS_LIGHT, 2.0)
+			if is_hov:
+				draw_circle(pos, 14.5, Color(1.0, 0.94, 0.68, 0.36))
+				draw_arc(pos, 15.0, 0.0, TAU, 20, Color("#fff5c8"), 2.2)
+			var dot_r: float = 7.0 if is_hov else (6.2 if is_sel else 4.8)
+			draw_circle(pos, dot_r, col)
+			draw_arc(pos, dot_r, 0.0, TAU, 14, Color("#1e1a16"), 1.3)
 			var cn: String = str(s["name"])
-			if is_sel or str(s["size"]) == "large":
-				draw_string_outline(font, pos + Vector2(-12, -8), cn, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color("#15110d"))
-				draw_string(font, pos + Vector2(-12, -8), cn, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#fff7d6") if is_sel else Color("#f2e8d2"))
+			if is_sel or is_hov or str(s["size"]) == "large":
+				draw_string_outline(font, pos + Vector2(-12.0, -9.0), cn, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color("#15110d"))
+				draw_string(font, pos + Vector2(-12.0, -9.0), cn, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#fff7d6") if (is_sel or is_hov) else Color("#f2e8d2"))
+
+		# Pass 3: Dark-lacquer hover tooltip
+		if not _hovered_city.is_empty():
+			var cname: String = str(_hovered_city.get("name", ""))
+			var cowner: String = str(_hovered_city.get("owner", ""))
+			var fname: String = "空城"
+			if cowner != "" and facs.has(cowner):
+				fname = str(facs[cowner].get("name", cowner))
+			var btroops: int = int(_hovered_city.get("base_troops", 0))
+			var tip: String = "%s · %s · 兵力 %d" % [cname, fname, btroops]
+			var fs: int = 12
+			var tw: float = font.get_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var bw: float = tw + 16.0
+			var bh: float = 24.0
+			var tp: Vector2 = _hover_pos + Vector2(14.0, 14.0)
+			if tp.x + bw > w - 8.0:
+				tp.x = _hover_pos.x - bw - 12.0
+			if tp.y + bh > h - 8.0:
+				tp.y = _hover_pos.y - bh - 10.0
+			tp.x = clampf(tp.x, 6.0, maxf(6.0, w - bw - 6.0))
+			tp.y = clampf(tp.y, 6.0, maxf(6.0, h - bh - 6.0))
+			var tip_rect := Rect2(tp, Vector2(bw, bh))
+			draw_rect(tip_rect, Color(0.10, 0.09, 0.08, 0.93), true)
+			draw_rect(tip_rect, InkTheme.BRASS_LIGHT, false, 1.2)
+			draw_string(font, tp + Vector2(8.0, 16.5), tip, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, InkTheme.IVORY_TEXT)
+
 		draw_rect(Rect2(Vector2.ZERO, size), InkTheme.BRASS_BORDER, false, 2.0)
