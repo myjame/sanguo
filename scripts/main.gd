@@ -15,6 +15,8 @@ var _minimap: MinimapView = null
 var _cmd_menu: HexCommandMenu = null
 var _forecast_card: CombatForecastCard = null
 var _build_bar: OnMapBuildBar = null
+var _turn_summary_bar: TurnSummaryBar = null
+var _cutin_overlay: TacticCutInOverlay = null
 
 var _top_date_lbl: Label = null
 var _top_fac_lbl: Label = null
@@ -468,6 +470,18 @@ func _enter_game_view() -> void:
 	_toast_lbl.visible = false
 	_game_root.add_child(_toast_lbl)
 
+	# 10. 旬末军情快报条 & 暴击/特技刀锋横幅切入层
+	_turn_summary_bar = TurnSummaryBar.new()
+	_turn_summary_bar.jump_to_hex.connect(func(q: int, r: int):
+		if _map_view != null:
+			_map_view.center_on_hex(q, r, 1.05)
+			_select_hex(q, r, false)
+	)
+	_game_root.add_child(_turn_summary_bar)
+
+	_cutin_overlay = TacticCutInOverlay.new()
+	_game_root.add_child(_cutin_overlay)
+
 	_refresh_all()
 
 func _refresh_layer_btns() -> void:
@@ -785,12 +799,46 @@ func _open_unit_command_menu(screen_pt: Vector2, is_post_move: bool) -> void:
 			"disabled": int(u["gold"]) < int(fd["cost"]),
 		})
 
+	var uq: int = int(u["q"])
+	var ur: int = int(u["r"])
+	var u_fac: String = str(u["faction"])
+	var u_acted: bool = bool(u.get("acted", false))
+
+	var adj_friendly_sid: String = ""
+	var adj_friendly_name: String = ""
+	for sid_v in state["settlements"].keys():
+		var s: Dictionary = state["settlements"][sid_v]
+		if str(s.get("owner", "")) == u_fac and HexMath.distance(uq, ur, int(s["q"]), int(s["r"])) <= 1:
+			adj_friendly_sid = str(sid_v)
+			adj_friendly_name = str(s.get("name", adj_friendly_sid))
+			break
+
+	var adj_fac_pos: Vector2i = Vector2i(-1, -1)
+	var adj_fac_name: String = ""
+	for fk_v in state.get("facilities", {}).keys():
+		var fobj: Dictionary = state["facilities"][fk_v]
+		if str(fobj.get("owner", "")) != u_fac:
+			var fq: int = int(fobj.get("q", -1))
+			var fr: int = int(fobj.get("r", -1))
+			if HexMath.distance(uq, ur, fq, fr) <= 1:
+				adj_fac_pos = Vector2i(fq, fr)
+				var fkind: String = str(fobj.get("kind", ""))
+				var fdef: Dictionary = FacilityEngine.FACILITIES.get(fkind, {})
+				adj_fac_name = str(fdef.get("name", "设施"))
+				break
+
 	var items: Array = [{"id": "u_attack", "label": "普通攻击", "accent": true}]
 	if tac_children.size() > 0:
 		items.append({"label": "战法", "children": tac_children})
 	items.append({"label": "计略", "children": strat_children})
 	items.append({"label": "修筑", "children": fac_children})
 	items.append({"id": "u_duel", "label": "阵前单挑"})
+	if adj_friendly_sid != "":
+		if not u_acted:
+			items.append({"id": "u_resupply:" + adj_friendly_sid, "label": "前线补给 (" + adj_friendly_name + ")"})
+		items.append({"id": "u_enter:" + adj_friendly_sid, "label": "入城休整 (" + adj_friendly_name + ")"})
+	if adj_fac_pos.x >= 0 and not u_acted:
+		items.append({"id": "u_destroy_fac:%d,%d" % [adj_fac_pos.x, adj_fac_pos.y], "label": "拆毁设施 (" + adj_fac_name + ")"})
 	if not is_post_move:
 		items.append({"id": "u_waypoint", "label": "远途自动行军"})
 	if is_post_move and _pre_move_uid == _selected_uid:
@@ -865,6 +913,62 @@ func _on_floating_command(cmd_id: String) -> void:
 		_enter_facility_mode(cmd_id.substr(6))
 	elif cmd_id == "u_duel":
 		_try_start_duel()
+	elif cmd_id.begins_with("u_resupply:"):
+		var target_sid: String = cmd_id.substr(11)
+		GameStateBuilder.push_undo(state)
+		var res_sup: Dictionary = CombatEngine.resupply_unit(_selected_uid, target_sid, state)
+		if bool(res_sup.get("ok", false)):
+			SoundEngine.play("seal")
+			if state["units"].has(_selected_uid):
+				var su: Dictionary = state["units"][_selected_uid]
+				var fa: int = int(res_sup.get("food_added", 0))
+				var sa: int = int(res_sup.get("spirit_added", 0))
+				_map_view.add_floater(int(su["q"]), int(su["r"]), "补粮+%d 气+%d" % [fa, sa], InkTheme.JADE)
+			_clear_pre_move()
+			_clear_pending_mode()
+		else:
+			SoundEngine.play("click")
+		_toast(str(res_sup.get("msg", "")))
+		_refresh_all()
+	elif cmd_id.begins_with("u_enter:"):
+		var target_sid: String = cmd_id.substr(8)
+		GameStateBuilder.push_undo(state)
+		var res_ent: Dictionary = CombatEngine.enter_city(_selected_uid, target_sid, state)
+		if bool(res_ent.get("ok", false)):
+			SoundEngine.play("build")
+			if state["settlements"].has(target_sid):
+				var es: Dictionary = state["settlements"][target_sid]
+				_map_view.add_floater(int(es["q"]), int(es["r"]), "入城休整", InkTheme.BRASS_LIGHT)
+			_selected_uid = ""
+			_selected_sid = target_sid
+			_clear_pre_move()
+			_clear_pending_mode()
+		else:
+			SoundEngine.play("click")
+		_toast(str(res_ent.get("msg", "")))
+		_refresh_all()
+	elif cmd_id.begins_with("u_destroy_fac:"):
+		var coord_parts: PackedStringArray = cmd_id.substr(14).split(",")
+		if coord_parts.size() >= 2:
+			var fq: int = int(coord_parts[0])
+			var fr: int = int(coord_parts[1])
+			var from_pos: Vector2i = Vector2i(fq, fr)
+			if state["units"].has(_selected_uid):
+				var du: Dictionary = state["units"][_selected_uid]
+				from_pos = Vector2i(int(du["q"]), int(du["r"]))
+			GameStateBuilder.push_undo(state)
+			var res_df: Dictionary = CombatEngine.destroy_facility(_selected_uid, fq, fr, state, data)
+			if bool(res_df.get("ok", false)):
+				var destroyed: bool = bool(res_df.get("destroyed", false))
+				SoundEngine.play("fire" if destroyed else "hit")
+				var dmg_f: int = int(res_df.get("dmg", 0))
+				_map_view.spawn_vfx("slash", from_pos, Vector2i(fq, fr), "拆毁!" if destroyed else ("-%d" % dmg_f))
+				_clear_pre_move()
+				_clear_pending_mode()
+			else:
+				SoundEngine.play("click")
+			_toast(str(res_df.get("msg", "")))
+			_refresh_all()
 	elif cmd_id == "u_waypoint":
 		_pending_mode = "waypoint"
 		_map_view.reachable_hexes = {}
@@ -1048,6 +1152,13 @@ func _execute_pending_action(q: int, r: int) -> void:
 					_map_view.spawn_vfx("fire", from_hex, to_hex, "")
 				if bool(res.get("crit", false)):
 					_map_view.spawn_vfx("crit", from_hex, to_hex, "会心一击!")
+			if bool(res.get("crit", false)) or bool(res.get("assist_triggered", false)) or bool(res.get("detonated", false)):
+				var c_headline: String = str(res.get("cutin_headline", ""))
+				var c_quote: String = str(res.get("cutin_quote", ""))
+				var c_accent: Color = InkTheme.FLAME if bool(res.get("detonated", false)) else (InkTheme.CINNABAR if bool(res.get("crit", false)) else InkTheme.GOLD)
+				if c_headline == "":
+					c_headline = "连环爆破！" if bool(res.get("detonated", false)) else ("会心一击！" if bool(res.get("crit", false)) else "义军连携！")
+				_trigger_unit_cutin(u_before, c_headline, c_quote, c_accent)
 		_toast(str(res["msg"]))
 	elif _pending_mode.begins_with("strat:"):
 		var sid := _pending_mode.substr(6)
@@ -1056,14 +1167,25 @@ func _execute_pending_action(q: int, r: int) -> void:
 			_clear_pre_move()
 		SoundEngine.play("fire" if sid == "fire" else ("crit" if sid == "lightning" else "seal"))
 		if bool(res.get("ok", false)):
+			var chain_cnt: int = int(res.get("chain_count", 0))
+			var s_resisted: bool = bool(res.get("resisted", false))
+			var s_reflected: bool = bool(res.get("reflected", false))
 			if sid == "fire":
-				_map_view.spawn_vfx("fire", from_hex, to_hex, "连环火海!" if int(res.get("chain_count", 0)) > 0 else "火计!")
+				_map_view.spawn_vfx("fire", from_hex, to_hex, "连环火海!" if chain_cnt > 0 else "火计!")
 			elif sid == "lightning":
 				_map_view.spawn_vfx("lightning", from_hex, to_hex, "鬼门落雷!")
-			elif not bool(res.get("resisted", false)) and not bool(res.get("reflected", false)):
+			elif not s_resisted and not s_reflected:
 				_map_view.add_floater(q, r, str(StratagemFireEngine.STRATAGEMS[sid]["name"]) + "!", InkTheme.JADE)
 			if bool(res.get("crit", false)):
 				_map_view.spawn_vfx("crit", from_hex, to_hex, "神算暴击!")
+			if not s_resisted and not s_reflected:
+				if sid == "fire" and (chain_cnt > 0 or bool(res.get("crit", false))):
+					_trigger_unit_cutin(u_before, "连环烈焰 · 火海焚天！", "借风引火，连环爆破吞没敌阵！", InkTheme.FLAME)
+				elif sid == "lightning":
+					_trigger_unit_cutin(u_before, "鬼门落雷 · 天罚降临！", "呼风唤雷，天地之力岂容凡夫抵挡！", Color("#5c6dc4"))
+				elif bool(res.get("crit", false)):
+					var s_name: String = str(StratagemFireEngine.STRATAGEMS[sid]["name"])
+					_trigger_unit_cutin(u_before, "神算暴击 · %s！" % s_name, "妙算早已在吾掌中！", InkTheme.JADE)
 		_toast(str(res["msg"]))
 	elif _pending_mode.begins_with("facility:"):
 		var fk := _pending_mode.substr(9)
@@ -1160,9 +1282,29 @@ func _on_end_xun() -> void:
 	SoundEngine.play("turn")
 	SaveManager.save_slot("autosave", GameStateBuilder.serialize_for_save(state))
 	_refresh_all()
+	if _turn_summary_bar != null:
+		var hl_v: Variant = state.get("last_xun_highlights", [])
+		_turn_summary_bar.show_highlights(hl_v if hl_v is Array else [])
 	_toast("进入 %s" % GameStateBuilder.format_date(state))
 	if not state.get("active_event", {}).is_empty():
 		_show_event_dialog()
+
+func _trigger_unit_cutin(u: Dictionary, headline: String, quote: String, accent_color: Color) -> void:
+	if _cutin_overlay == null or u.is_empty():
+		return
+	var oid: String = str(u.get("officer_id", ""))
+	var off: Dictionary = state.get("officers", {}).get(oid, {})
+	if off.is_empty():
+		return
+	var fac_id: String = str(u.get("faction", ""))
+	var fac_d: Dictionary = state.get("factions", {}).get(fac_id, {})
+	var fcol: Color = Color(str(fac_d.get("color", "#5a8da8")))
+	var sk_id: String = str(off.get("skill_id", ""))
+	var sk_name: String = DataRegistry.get_skill_name(sk_id) if sk_id != "" else ""
+	if sk_name == "无":
+		sk_name = ""
+	var use_quote: String = quote if quote != "" else "全军奋勇，破敌就在今日！"
+	_cutin_overlay.show_cutin(off, fcol, sk_name, headline, use_quote, accent_color, 1.45)
 
 func _show_event_dialog() -> void:
 	if state.get("active_event", {}).is_empty():
@@ -1454,9 +1596,126 @@ func _run_capture_verify() -> void:
 		d_ev.queue_free()
 		state["active_event"] = {}
 
+	# 14. v4.4.0: RTK11 TacticCutInOverlay over Chibi fiery detonation
+	_on_start_challenge("ch-chibi")
+	StratagemFireEngine.detonate_fire_orb(52, 45, "sun-wu", state, data)
+	_map_view.center_on_hex(52, 45, 1.08)
+	_map_view.spawn_vfx("fire", Vector2i(50, 44), Vector2i(52, 45), "连环爆破!")
+	var zhouyu_off: Dictionary = {}
+	for oid_v in state["officers"].keys():
+		var off_cand: Dictionary = state["officers"][oid_v]
+		if str(off_cand.get("name", "")) == "周瑜":
+			zhouyu_off = off_cand
+			break
+	if zhouyu_off.is_empty():
+		zhouyu_off = DataRegistry.officers_by_name.get("周瑜", {})
+	var wu_col: Color = Color(str(state["factions"].get("sun-wu", {}).get("color", "#9e3328")))
+	_cutin_overlay.show_cutin(
+		zhouyu_off,
+		wu_col,
+		"火神",
+		"火神暴击 · 赤壁烈焰！",
+		"江东烈火起，曹瞒百万舟师化作灰烬！",
+		InkTheme.CINNABAR,
+		5.0
+	)
+	await capture.call("v44_14_tactic_cutin.png")
+	_cutin_overlay.hide_immediately()
+
+	# 15. v4.4.0: TurnSummaryBar + Unit HexCommandMenu (resupply / enter / destroy facility)
+	_on_start_campaign("red-cliffs-208", "sun-wu", "standard", -1)
+	var jy_v44: Dictionary = state["settlements"]["jianye"]
+	var jy_q: int = int(jy_v44["q"])
+	var jy_r: int = int(jy_v44["r"])
+	var unit_pos: Vector2i = Vector2i(-1, -1)
+	var fac_pos: Vector2i = Vector2i(-1, -1)
+	for nb in HexMath.neighbors(jy_q, jy_r):
+		var nb_t: String = MapGenerator.get_terrain(state["terrain"], nb.x, nb.y)
+		if nb_t == "mountain" or nb_t == "river":
+			continue
+		if CombatEngine._find_unit_at(nb.x, nb.y, state) == "" and CombatEngine._find_settlement_at(nb.x, nb.y, state) == "":
+			unit_pos = nb
+			break
+	if unit_pos.x < 0:
+		for nb in HexMath.neighbors(jy_q, jy_r):
+			if CombatEngine._find_unit_at(nb.x, nb.y, state) == "" and CombatEngine._find_settlement_at(nb.x, nb.y, state) == "":
+				unit_pos = nb
+				break
+	if unit_pos.x >= 0:
+		for nb2 in HexMath.neighbors(unit_pos.x, unit_pos.y):
+			var nb2_k: String = HexMath.key(nb2.x, nb2.y)
+			var nb2_t: String = MapGenerator.get_terrain(state["terrain"], nb2.x, nb2.y)
+			if nb2_t == "mountain" or nb2_t == "river":
+				continue
+			if nb2 != Vector2i(jy_q, jy_r) and CombatEngine._find_unit_at(nb2.x, nb2.y, state) == "" and CombatEngine._find_settlement_at(nb2.x, nb2.y, state) == "" and not state["facilities"].has(nb2_k):
+				fac_pos = nb2
+				break
+		if fac_pos.x < 0:
+			for nb2 in HexMath.neighbors(unit_pos.x, unit_pos.y):
+				var nb2_k: String = HexMath.key(nb2.x, nb2.y)
+				if nb2 != Vector2i(jy_q, jy_r) and CombatEngine._find_unit_at(nb2.x, nb2.y, state) == "" and CombatEngine._find_settlement_at(nb2.x, nb2.y, state) == "" and not state["facilities"].has(nb2_k):
+					fac_pos = nb2
+					break
+		var lead_oid: String = ""
+		for oid_v in state["officers"].keys():
+			var oc: Dictionary = state["officers"][oid_v]
+			if str(oc.get("faction", "")) == "sun-wu" and str(oc.get("location_id", "")) == "jianye" and str(oc.get("in_unit_id", "")) == "" and bool(oc.get("alive", true)):
+				lead_oid = str(oid_v)
+				break
+		if lead_oid == "":
+			for oid_v in state["officers"].keys():
+				var oc: Dictionary = state["officers"][oid_v]
+				if str(oc.get("faction", "")) == "sun-wu" and bool(oc.get("alive", true)):
+					lead_oid = str(oid_v)
+					break
+		var demo_uid: String = "v44_demo_wu_unit"
+		if lead_oid != "":
+			state["officers"][lead_oid]["in_unit_id"] = demo_uid
+		state["units"][demo_uid] = {
+			"id": demo_uid,
+			"faction": "sun-wu",
+			"officer_id": lead_oid,
+			"sub_officer_ids": [],
+			"branch": "spear",
+			"home_settlement_id": "jianye",
+			"troops": 7500,
+			"max_troops": 10000,
+			"spirit": 92,
+			"food": 5200,
+			"gold": 600,
+			"q": unit_pos.x,
+			"r": unit_pos.y,
+			"moved": false,
+			"acted": false,
+			"status": "",
+			"status_xuns": 0,
+			"cargo": {},
+		}
+		if fac_pos.x >= 0:
+			state["facilities"][HexMath.key(fac_pos.x, fac_pos.y)] = {
+				"kind": "arrow_tower",
+				"owner": "cao-cao",
+				"q": fac_pos.x,
+				"r": fac_pos.y,
+				"hp": 400,
+				"max_hp": 400,
+			}
+		var sample_highlights: Array = [
+			{"kind": "battle", "text": "建业前锋击退敌军探骑，斩获战果显著！", "q": unit_pos.x, "r": unit_pos.y},
+			{"kind": "build", "text": "建业市集吸收合并晋升至 Lv.3 大市！", "q": jy_q, "r": jy_r},
+			{"kind": "tech", "text": "技巧研究【火攻 · 爆药炼成】已告竣工！", "q": -1, "r": -1},
+		]
+		state["last_xun_highlights"] = sample_highlights
+		_turn_summary_bar.show_highlights(sample_highlights)
+		_map_view.center_on_hex(unit_pos.x, unit_pos.y, 1.08)
+		_select_hex(unit_pos.x, unit_pos.y, true)
+	await capture.call("v44_15_turn_summary_unit_menu.png")
+	_cmd_menu.hide_menu()
+	_turn_summary_bar.visible = false
+
 	# Verify portable save roundtrip
 	_quick_save()
 	var q_ok := not SaveManager.load_slot("quicksave").is_empty()
 	print("[VERIFY] Portable save quicksave ok=", q_ok)
-	print("[VERIFY] PHASE 1 + PHASE 2 + v4.3.0 (13 SHOTS) CAPTURES COMPLETE!")
+	print("[VERIFY] PHASE 1 + PHASE 2 + v4.3.0 + v4.4.0 (15 SHOTS) CAPTURES COMPLETE!")
 	get_tree().quit(0)
