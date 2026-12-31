@@ -573,6 +573,18 @@ describe('campaign loading concurrency', () => {
     expect(window.__SANGUO_CHEAT__!.help().length).toBeGreaterThan(10);
     expect(window.__SANGUO_CHEAT__!.shareCode()).toMatch(/^QXZ1:/);
 
+    for (const key of ['F2', '`']) {
+      await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })));
+      expect(host!.querySelector('[aria-label="秘籍增量"]')).not.toBeNull();
+      expect(host!.querySelector('.cheat-hotkey')?.textContent).toContain('再按一次关闭');
+
+      await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key, repeat: true, bubbles: true })));
+      expect(host!.querySelector('[aria-label="秘籍增量"]')).not.toBeNull();
+
+      await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })));
+      expect(host!.querySelector('[aria-label="秘籍增量"]')).toBeNull();
+    }
+
     await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true })));
     expect(host!.querySelector('[aria-label="秘籍增量"]')).not.toBeNull();
 

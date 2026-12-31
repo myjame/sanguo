@@ -125,7 +125,10 @@ export function CheatModal({ state, close, dispatch, onAchievementsChange }: Che
 
   return <Frame title="秘籍工具" subtitle="改动将写入当前单机存档。" close={close} wide className="cheat-modal">
     <div className="cheat-content">
-      <div className="cheat-intro" role="note">即时生效，无需行动点，操作会写入战报。</div>
+      <div className="cheat-intro" role="note">
+        <span>即时生效，无需行动点，操作会写入战报。</span>
+        <span className="cheat-hotkey"><kbd>F2</kbd><i>/</i><kbd>`</kbd> 再按一次关闭</span>
+      </div>
       <div className="cheat-fields">
         <label className="form-field cheat-city-select">
           <span>目标城池</span>

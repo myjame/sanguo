@@ -105,6 +105,13 @@ describe('interface text sizes', () => {
     expect(stylesheet).toContain('html.large-text .city-action-status { font-size: max(12px, 1em); }');
   });
 
+  it('keeps the cheat toggle hint visible in contrast and large-text modes', () => {
+    expect(stylesheet).toContain('.cheat-intro { display: flex; align-items: center; justify-content: space-between;');
+    expect(stylesheet).toContain('.cheat-hotkey kbd { min-width: 24px; border: 1px solid rgba(204,176,119,.52);');
+    expect(stylesheet).toContain('.high-contrast .cheat-hotkey kbd { border-color: #f2d58f; color: #fff1bd; }');
+    expect(stylesheet).toContain('html.large-text .cheat-hotkey { font-size: max(12px,1em); }');
+  });
+
   it('keeps strategic HUD labels and campaign reports readable at desktop scale', () => {
     for (const rule of [
       '.game-brand small { font-size: 9px; }',

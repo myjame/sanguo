@@ -301,6 +301,7 @@ export const GameScreen = memo(function GameScreen({
       }
       if (event.key === 'F2' || event.key === '`') {
         event.preventDefault();
+        if (event.repeat) return;
         setCheatOpen(!cheatOpen);
         return;
       }

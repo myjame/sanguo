@@ -1061,7 +1061,14 @@ html.large-text .battlefield-value { font-size: 1rem; }
   overscroll-behavior: contain;
   scroll-padding-block: 6px;
 }
-.cheat-intro { border-left: 2px solid #b99a62; margin: 12px 0; padding: 9px 11px; color: #b6ae9b; background: rgba(202,172,111,.06); font-size: 12px; }
+.cheat-intro { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-left: 2px solid #b99a62; margin: 12px 0; padding: 9px 11px; color: #b6ae9b; background: rgba(202,172,111,.06); font-size: 12px; }
+.cheat-hotkey { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; color: #d6c7a8; font-size: 10px; white-space: nowrap; }
+.cheat-hotkey kbd { min-width: 24px; border: 1px solid rgba(204,176,119,.52); border-radius: 2px; padding: 3px 6px; color: #f0dfb8; font: 11px ui-monospace,monospace; text-align: center; background: rgba(15,18,17,.54); }
+.cheat-hotkey i { color: #a99b80; font-style: normal; }
+.high-contrast .cheat-hotkey { color: #fff1bd; }
+.high-contrast .cheat-hotkey kbd { border-color: #f2d58f; color: #fff1bd; }
+html.large-text .cheat-hotkey { font-size: max(12px,1em); }
+html.large-text .cheat-hotkey kbd { font-size: max(12px,1em); }
 .cheat-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); align-items: start; gap: 10px; }
 .cheat-fields > .form-field { min-width: 0; margin: 0; }
 .cheat-city-select,
