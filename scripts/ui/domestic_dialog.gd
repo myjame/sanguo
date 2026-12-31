@@ -4,6 +4,7 @@ extends DialogBase
 ## 城池内政 4 标签页综合面板（用地吸收合并 / 城政与兵装 / 输送队派发 / 人事与名宝）
 
 signal state_changed
+signal open_onmap_build(sid: String)
 
 const EQ_LIST: Array = [
 	{"key": "spear",      "label": "锻枪",   "name": "枪",   "cost": 300, "desc": "枪兵兵装"},
@@ -103,6 +104,17 @@ func _build_tab_plots(tabs: TabContainer, s: Dictionary) -> void:
 	header_title.add_theme_font_override("font", InkTheme.get_font())
 	var header_hint := DialogBase.add_info(vbox, "徽记说明：[币×1.5] 相邻造币厂市场增收  |  [仓×1.5] 相邻谷仓农场增产", InkTheme.GOLD, 13)
 	header_hint.add_theme_font_override("font", InkTheme.get_font())
+
+	var onmap_btn := Button.new()
+	onmap_btn.text = "🗺 切换大地图实景建造（支持悬停箭头预览吸收合并）"
+	InkTheme.style_jade_button(onmap_btn)
+	onmap_btn.pressed.connect(func():
+		SoundEngine.play("seal")
+		open_onmap_build.emit(sid)
+		closed.emit()
+		queue_free()
+	)
+	vbox.add_child(onmap_btn)
 
 	var plot_grid := GridContainer.new()
 	plot_grid.columns = 4
@@ -512,9 +524,19 @@ func _build_tab_personnel(tabs: TabContainer, s: Dictionary, owner: String, fac:
 		card.add_theme_stylebox_override("panel", InkTheme.make_panel_style(bg, InkTheme.INK_BORDER, 1, 5))
 		vbox.add_child(card)
 
+		var ch_row := HBoxContainer.new()
+		ch_row.add_theme_constant_override("separation", 10)
+		card.add_child(ch_row)
+
+		var fcol := Color(str(state["factions"].get(owner, {}).get("color", "#5a8da8")))
+		var off_p := OfficerPortrait.new(Vector2(66, 82))
+		off_p.set_officer(off, fcol, sk_name if sk_name != "无" else "")
+		ch_row.add_child(off_p)
+
 		var cv := VBoxContainer.new()
+		cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cv.add_theme_constant_override("separation", 6)
-		card.add_child(cv)
+		ch_row.add_child(cv)
 
 		var info_lbl := Label.new()
 		var status_tag: String = " [出征中]" if marching else ""

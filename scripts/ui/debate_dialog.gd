@@ -8,6 +8,8 @@ signal debate_finished
 var state: Dictionary
 var _arena: DebateArenaCanvas
 var _info: Label
+var _p_portrait: OfficerPortrait
+var _e_portrait: OfficerPortrait
 var _p_lbl: Label
 var _e_lbl: Label
 var _p_bar: ProgressBar
@@ -226,7 +228,7 @@ class DebateArenaCanvas extends Control:
 
 func _init(p_state: Dictionary) -> void:
 	state = p_state
-	super._init("文 臣 舌 战 · 纵横交锋", 800.0, 620.0)
+	super._init("文 臣 舌 战 · 纵横交锋", 840.0, 650.0)
 	_build_shell()
 	_refresh(false, "", false)
 
@@ -241,11 +243,15 @@ func _build_shell() -> void:
 	_info.add_theme_font_override("font", InkTheme.get_font())
 
 	var bars := HBoxContainer.new()
-	bars.add_theme_constant_override("separation", 18)
+	bars.add_theme_constant_override("separation", 12)
 	body_vbox.add_child(bars)
+
+	_p_portrait = OfficerPortrait.new(Vector2(76, 94))
+	bars.add_child(_p_portrait)
 
 	var lv := VBoxContainer.new()
 	lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lv.alignment = BoxContainer.ALIGNMENT_CENTER
 	bars.add_child(lv)
 	_p_lbl = DialogBase.add_info(lv, "", InkTheme.JADE, 13)
 	_p_bar = ProgressBar.new()
@@ -256,6 +262,7 @@ func _build_shell() -> void:
 
 	var rv := VBoxContainer.new()
 	rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rv.alignment = BoxContainer.ALIGNMENT_CENTER
 	bars.add_child(rv)
 	_e_lbl = DialogBase.add_info(rv, "", InkTheme.CINNABAR, 13)
 	_e_bar = ProgressBar.new()
@@ -263,6 +270,9 @@ func _build_shell() -> void:
 	_e_bar.custom_minimum_size = Vector2(0, 20)
 	_e_bar.add_theme_stylebox_override("fill", InkTheme.make_progress_style(InkTheme.CINNABAR, InkTheme.INK_DEEP, 3))
 	rv.add_child(_e_bar)
+
+	_e_portrait = OfficerPortrait.new(Vector2(76, 94))
+	bars.add_child(_e_portrait)
 
 	_log_box = RichTextLabel.new()
 	_log_box.custom_minimum_size = Vector2(0, 150)
@@ -280,6 +290,19 @@ func _refresh(trigger_wave: bool, wave_txt: String, is_special: bool) -> void:
 		return
 
 	_arena.sync_debate(d, trigger_wave, wave_txt, is_special)
+
+	var find_off := func(fname: String) -> Dictionary:
+		for oid in state["officers"].keys():
+			var o: Dictionary = state["officers"][oid]
+			if str(o.get("name", "")) == fname:
+				return o
+		return {"name": fname}
+	var p_off: Dictionary = find_off.call(str(d["player_name"]))
+	var e_off: Dictionary = find_off.call(str(d["enemy_name"]))
+	var p_col := Color(str(state["factions"].get(str(p_off.get("faction", "")), {}).get("color", "#3c6e63")))
+	var e_col := Color(str(state["factions"].get(str(e_off.get("faction", "")), {}).get("color", "#9e3328")))
+	_p_portrait.set_officer(p_off, p_col, DataRegistry.get_skill_name(str(p_off.get("skill_id", ""))))
+	_e_portrait.set_officer(e_off, e_col, DataRegistry.get_skill_name(str(e_off.get("skill_id", ""))))
 
 	_info.text = "当前话题：【%s】  |  第 %d 合  |  %s(智%d·怒%d/3) VS %s(智%d·怒%d/3)" % [
 		str(d["topic"]), int(d["round"]), str(d["player_name"]), int(d["player_int"]), int(d["player_rage"]),

@@ -1,6 +1,9 @@
 extends Control
 
-## 《群雄志》v4.1.0 主控制器（整合水墨六角格大地图、平滑行军/VFX、功勋名人堂、全部11PK交互面板与 9 图 --capture-verify 实机视觉自检）
+## 《群雄志》v4.2.0 主控制器（RTK11 PK 暗漆鎏金桌面交互体系）
+## - 悬浮层级指令菜单（HexCommandMenu）+ 选部队即显移动范围 + 移后菜单 + 右键逐级撤销
+## - 战斗悬停实时预测浮卡（CombatForecastCard）+ 多旬自动行军 + Tab 待命部队循环 + 5种地图图层
+## - 大地图活地块建造与实时空间「吸收合并」箭头预览（OnMapBuildBar）
 
 var data: Dictionary = {}
 var state: Dictionary = {}
@@ -9,29 +12,47 @@ var _title_screen: TitleScreen = null
 var _game_root: Control = null
 var _map_view: InkMapView = null
 var _minimap: MinimapView = null
+var _cmd_menu: HexCommandMenu = null
+var _forecast_card: CombatForecastCard = null
+var _build_bar: OnMapBuildBar = null
 
 var _top_date_lbl: Label = null
+var _top_fac_lbl: Label = null
+var _top_ap_bar: ProgressBar = null
 var _top_res_lbl: Label = null
-var _sel_info_lbl: Label = null
-var _log_lbl: RichTextLabel = null
-var _action_box: VBoxContainer = null
+var _patrol_units_btn: Button = null
+var _patrol_cities_btn: Button = null
+var _layer_btns: Dictionary = {}
+
+var _info_card_panel: PanelContainer = null
+var _info_portrait: OfficerPortrait = null
+var _info_text_lbl: RichTextLabel = null
+var _log_box: VBoxContainer = null
 var _toast_lbl: Label = null
-var _cheat_bar: HBoxContainer = null
+var _cheat_bar_panel: PanelContainer = null
 
 var _selected_sid: String = ""
 var _selected_uid: String = ""
-var _pending_mode: String = "" # "", "move", "attack", "tactic:<id>", "strat:<id>", "facility:<id>"
+var _pending_mode: String = "" # "", "attack:<tid>", "strat:<sid>", "facility:<kind>", "waypoint"
+var _pre_move_snapshot: Dictionary = {}
+var _pre_move_uid: String = ""
+var _tab_unit_idx: int = 0
+var _city_cycle_idx: int = 0
 var _toast_timer: float = 0.0
 var _hof_recorded: bool = false
+var _last_mouse_screen: Vector2 = Vector2(720, 430)
 
 func _ready() -> void:
 	theme = InkTheme.build_theme()
 	DataRegistry.ensure_loaded()
 	data = DataRegistry.to_bundle()
 
-	var cfg := SaveManager.load_settings()
+	var cfg: Dictionary = SaveManager.load_settings()
 	SoundEngine.enabled = bool(cfg.get("sfx_enabled", true))
 	SoundEngine.volume = float(cfg.get("sfx_volume", 0.65))
+	SoundEngine.bgm_enabled = bool(cfg.get("bgm_enabled", true))
+	SoundEngine.bgm_volume = float(cfg.get("bgm_volume", 0.28))
+	SoundEngine.update_bgm_state()
 
 	_show_title_screen()
 
@@ -44,6 +65,10 @@ func _process(delta: float) -> void:
 		if _toast_timer <= 0.0 and _toast_lbl != null:
 			_toast_lbl.visible = false
 
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_last_mouse_screen = (event as InputEventMouseMotion).position
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := event as InputEventKey
@@ -51,7 +76,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			var cur := DisplayServer.window_get_mode()
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if cur == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
 			return
-		if state.is_empty():
+		if state.is_empty() or _title_screen != null:
+			return
+		if get_viewport().gui_get_focus_owner() is LineEdit:
 			return
 		if k.keycode == KEY_F5:
 			_quick_save()
@@ -61,12 +88,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			_open_editor_cheat()
 		elif k.keycode == KEY_K and (k.ctrl_pressed or k.meta_pressed):
 			_open_command_palette()
-		elif k.keycode == KEY_Z and not (get_viewport().gui_get_focus_owner() is LineEdit):
+		elif k.keycode == KEY_TAB:
+			_cycle_idle_unit()
+			get_viewport().set_input_as_handled()
+		elif k.keycode == KEY_M:
+			_cycle_idle_city()
+		elif k.keycode == KEY_Z:
 			_undo()
 		elif k.keycode == KEY_ESCAPE:
-			_clear_pending_mode()
-			_close_top_dialog()
-		elif k.keycode == KEY_SPACE and not (get_viewport().gui_get_focus_owner() is LineEdit):
+			_handle_cancel_step()
+		elif k.keycode == KEY_SPACE:
 			_focus_home_city()
 
 func _close_top_dialog() -> bool:
@@ -93,23 +124,24 @@ func _show_title_screen() -> void:
 	_title_screen.open_settings.connect(func(): add_child(SaveLoadDialog.new("settings", data)))
 	add_child(_title_screen)
 
-func _on_start_campaign(scenario_id: String, faction_id: String, difficulty: String) -> void:
+func _on_start_campaign(scenario_id: String, faction_id: String, difficulty: String, no_lifespan_override: int = -1) -> void:
 	var custom := SaveManager.load_custom_officers()
 	state = GameStateBuilder.new_campaign(scenario_id, faction_id, difficulty, data, custom)
+	if no_lifespan_override >= 0:
+		state["no_lifespan"] = (no_lifespan_override == 1)
 	_hof_recorded = false
 	_enter_game_view()
-	_focus_home_city()
+	_focus_home_city(false)
 
 func _on_start_challenge(challenge_id: String) -> void:
 	state = GameStateBuilder.new_challenge(challenge_id, data)
 	_hof_recorded = false
 	_enter_game_view()
-	# Center on first player unit
 	for uid in state["units"].keys():
 		var u: Dictionary = state["units"][uid]
-		if u["faction"] == state["player_faction"]:
-			_map_view.center_on_hex(int(u["q"]), int(u["r"]), 1.05)
-			_select_hex(int(u["q"]), int(u["r"]))
+		if str(u["faction"]) == str(state["player_faction"]):
+			_map_view.center_on_hex(int(u["q"]), int(u["r"]), 1.08)
+			_select_hex(int(u["q"]), int(u["r"]), true)
 			break
 
 func _on_load_slot(slot: String) -> void:
@@ -120,7 +152,7 @@ func _on_load_slot(slot: String) -> void:
 	state = GameStateBuilder.restore_from_save(loaded["state"])
 	_hof_recorded = false
 	_enter_game_view()
-	_focus_home_city()
+	_focus_home_city(false)
 	_toast("已读取存档：%s" % slot)
 
 func _on_import_state(raw_state: Dictionary) -> void:
@@ -130,8 +162,18 @@ func _on_import_state(raw_state: Dictionary) -> void:
 	state = GameStateBuilder.restore_from_save(raw_state)
 	_hof_recorded = false
 	_enter_game_view()
-	_focus_home_city()
+	_focus_home_city(false)
 	_toast("已载入外部导入战局！")
+
+func _fill_full(c: Control) -> void:
+	c.anchor_left = 0.0
+	c.anchor_top = 0.0
+	c.anchor_right = 1.0
+	c.anchor_bottom = 1.0
+	c.offset_left = 0.0
+	c.offset_top = 0.0
+	c.offset_right = 0.0
+	c.offset_bottom = 0.0
 
 func _enter_game_view() -> void:
 	if _title_screen != null:
@@ -139,26 +181,37 @@ func _enter_game_view() -> void:
 		_title_screen = null
 	if _game_root != null:
 		_game_root.queue_free()
+	_clear_pre_move()
 
 	_game_root = Control.new()
-	_game_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_game_root)
+	_fill_full(_game_root)
 
-	# Fullscreen hex map
+	# 1. 全屏水墨六角格大地图
 	_map_view = InkMapView.new()
-	_map_view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_map_view.state = state
 	_map_view.data = data
 	_map_view.hex_clicked.connect(_on_hex_clicked)
 	_map_view.hex_hovered.connect(_on_hex_hovered)
 	_game_root.add_child(_map_view)
+	_fill_full(_map_view)
 
-	# Top Desktop HUD bar
+	# 2. RTK11 深墨暗漆鎏金顶栏
 	var top_bar := PanelContainer.new()
-	top_bar.anchor_right = 1.0
-	top_bar.offset_bottom = 52
-	top_bar.add_theme_stylebox_override("panel", InkTheme.make_panel_style(Color(0.95, 0.92, 0.84, 0.95), InkTheme.INK_DEEP, 2, 0))
+	var tbsb := InkTheme.make_lacquer_panel(0, 2, Color(0.10, 0.09, 0.08, 0.96))
+	tbsb.border_width_left = 0
+	tbsb.border_width_right = 0
+	tbsb.border_width_top = 0
+	tbsb.content_margin_left = 12
+	tbsb.content_margin_right = 12
+	tbsb.content_margin_top = 6
+	tbsb.content_margin_bottom = 6
+	top_bar.add_theme_stylebox_override("panel", tbsb)
 	_game_root.add_child(top_bar)
+	top_bar.anchor_left = 0.0
+	top_bar.anchor_right = 1.0
+	top_bar.offset_top = 0.0
+	top_bar.offset_bottom = 50.0
 
 	var th := HBoxContainer.new()
 	th.add_theme_constant_override("separation", 10)
@@ -166,87 +219,162 @@ func _enter_game_view() -> void:
 
 	_top_date_lbl = Label.new()
 	_top_date_lbl.add_theme_font_size_override("font_size", 15)
-	_top_date_lbl.add_theme_color_override("font_color", InkTheme.CINNABAR)
+	_top_date_lbl.add_theme_color_override("font_color", InkTheme.BRASS_LIGHT)
 	th.add_child(_top_date_lbl)
+
+	_top_fac_lbl = Label.new()
+	_top_fac_lbl.add_theme_font_size_override("font_size", 14)
+	_top_fac_lbl.add_theme_color_override("font_color", InkTheme.IVORY_TEXT)
+	th.add_child(_top_fac_lbl)
+
+	var ap_lbl := Label.new()
+	ap_lbl.text = "行动力"
+	ap_lbl.add_theme_font_size_override("font_size", 12)
+	ap_lbl.add_theme_color_override("font_color", InkTheme.MUTED_GOLD)
+	th.add_child(ap_lbl)
+
+	_top_ap_bar = ProgressBar.new()
+	_top_ap_bar.custom_minimum_size = Vector2(96, 18)
+	_top_ap_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_top_ap_bar.add_theme_stylebox_override("background", InkTheme.make_progress_style(Color("#2a241c"), InkTheme.BRASS_BORDER, 3))
+	_top_ap_bar.add_theme_stylebox_override("fill", InkTheme.make_progress_style(InkTheme.JADE, InkTheme.BRASS_LIGHT, 3))
+	_top_ap_bar.add_theme_color_override("font_color", InkTheme.IVORY_TEXT)
+	th.add_child(_top_ap_bar)
 
 	_top_res_lbl = Label.new()
 	_top_res_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_top_res_lbl.add_theme_font_size_override("font_size", 13)
+	_top_res_lbl.add_theme_color_override("font_color", InkTheme.IVORY_TEXT)
 	_top_res_lbl.clip_text = true
 	th.add_child(_top_res_lbl)
 
-	var add_top_btn := func(txt: String, fn: Callable, style: String = "normal"):
+	var add_top_btn := func(txt: String, fn: Callable, accent: bool = false):
 		var b := Button.new()
 		b.text = txt
 		b.add_theme_font_size_override("font_size", 13)
-		if style == "primary":
-			InkTheme.style_primary_button(b)
-		elif style == "jade":
-			InkTheme.style_jade_button(b)
+		if accent:
+			InkTheme.style_lacquer_accent_button(b)
+		else:
+			InkTheme.style_lacquer_button(b)
 		b.pressed.connect(fn)
 		th.add_child(b)
 
-	add_top_btn.call("检索", _open_command_palette)
-	add_top_btn.call("悔棋", _undo)
-	add_top_btn.call("技巧", _open_tech_dialog, "jade")
+	add_top_btn.call("情报", _open_command_palette)
+	add_top_btn.call("技巧", _open_tech_dialog)
 	add_top_btn.call("外交", _open_diplomacy_dialog)
 	add_top_btn.call("存档", _open_save_dialog)
 	add_top_btn.call("宝鉴", func(): add_child(SaveLoadDialog.new("codex", data)))
 	add_top_btn.call("秘籍", _open_editor_cheat)
 	add_top_btn.call("菜单", _show_title_screen)
-	add_top_btn.call("下一旬 ▶", _on_end_xun, "primary")
+	add_top_btn.call("下一旬 ▶", _on_end_xun, true)
 
-	# Left-bottom detail & contextual command panel
-	var side_p := PanelContainer.new()
-	side_p.anchor_top = 1.0
-	side_p.anchor_bottom = 1.0
-	side_p.offset_left = 12
-	side_p.offset_top = -370
-	side_p.offset_right = 330
-	side_p.offset_bottom = -12
-	side_p.add_theme_stylebox_override("panel", InkTheme.make_panel_style(Color(0.96, 0.93, 0.86, 0.94), InkTheme.INK_BORDER, 2, 6))
-	_game_root.add_child(side_p)
+	# 3. 顶栏下方左侧快捷巡检与地图图层胶囊条
+	var patrol_p := PanelContainer.new()
+	var psb := InkTheme.make_lacquer_panel(6, 1, Color(0.11, 0.10, 0.09, 0.88))
+	psb.content_margin_left = 8
+	psb.content_margin_right = 8
+	psb.content_margin_top = 4
+	psb.content_margin_bottom = 4
+	patrol_p.add_theme_stylebox_override("panel", psb)
+	_game_root.add_child(patrol_p)
+	patrol_p.offset_left = 12
+	patrol_p.offset_top = 58
 
-	var sv := VBoxContainer.new()
-	sv.add_theme_constant_override("separation", 6)
-	side_p.add_child(sv)
+	var ph := HBoxContainer.new()
+	ph.add_theme_constant_override("separation", 6)
+	patrol_p.add_child(ph)
 
-	_sel_info_lbl = Label.new()
-	_sel_info_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_sel_info_lbl.add_theme_font_size_override("font_size", 14)
-	sv.add_child(_sel_info_lbl)
+	_patrol_units_btn = Button.new()
+	_patrol_units_btn.add_theme_font_size_override("font_size", 12)
+	InkTheme.style_lacquer_button(_patrol_units_btn)
+	_patrol_units_btn.pressed.connect(_cycle_idle_unit)
+	ph.add_child(_patrol_units_btn)
 
-	sv.add_child(HSeparator.new())
-	var act_scroll := ScrollContainer.new()
-	act_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sv.add_child(act_scroll)
-	_action_box = VBoxContainer.new()
-	_action_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_action_box.add_theme_constant_override("separation", 5)
-	act_scroll.add_child(_action_box)
+	_patrol_cities_btn = Button.new()
+	_patrol_cities_btn.add_theme_font_size_override("font_size", 12)
+	InkTheme.style_lacquer_button(_patrol_cities_btn)
+	_patrol_cities_btn.pressed.connect(_cycle_idle_city)
+	ph.add_child(_patrol_cities_btn)
 
-	# Bottom-center quick unit cheat strip (2nd layer cheat)
-	var cb_panel := PanelContainer.new()
-	cb_panel.anchor_left = 0.5
-	cb_panel.anchor_right = 0.5
-	cb_panel.anchor_top = 1.0
-	cb_panel.anchor_bottom = 1.0
-	cb_panel.offset_left = -260
-	cb_panel.offset_right = 260
-	cb_panel.offset_top = -54
-	cb_panel.offset_bottom = -12
-	cb_panel.visible = false
-	_game_root.add_child(cb_panel)
-	_cheat_bar = HBoxContainer.new()
-	_cheat_bar.add_theme_constant_override("separation", 6)
-	cb_panel.add_child(_cheat_bar)
+	var sep_l := Label.new()
+	sep_l.text = " | 图层:"
+	sep_l.add_theme_font_size_override("font_size", 12)
+	sep_l.add_theme_color_override("font_color", InkTheme.MUTED_GOLD)
+	ph.add_child(sep_l)
+
+	_layer_btns.clear()
+	for pair in [["standard","标准"], ["faction","势力"], ["troops","兵力"], ["order","治安"], ["corps","军团"]]:
+		var lb := Button.new()
+		lb.text = pair[1]
+		lb.add_theme_font_size_override("font_size", 12)
+		var mode_k: String = pair[0]
+		lb.pressed.connect(func():
+			_map_view.map_layer_mode = mode_k
+			_refresh_layer_btns()
+			_map_view.queue_redraw()
+		)
+		ph.add_child(lb)
+		_layer_btns[mode_k] = lb
+	_refresh_layer_btns()
+
+	# 4. 左下角：RTK11 精炼暗漆目标情报卡（含武将肖像，无挤死滚动按钮！）
+	_info_card_panel = PanelContainer.new()
+	_info_card_panel.add_theme_stylebox_override("panel", InkTheme.make_lacquer_panel(8, 2, Color(0.11, 0.10, 0.09, 0.93)))
+	_game_root.add_child(_info_card_panel)
+	_info_card_panel.anchor_top = 1.0
+	_info_card_panel.anchor_bottom = 1.0
+	_info_card_panel.offset_left = 12
+	_info_card_panel.offset_right = 382
+	_info_card_panel.offset_top = -170
+	_info_card_panel.offset_bottom = -12
+
+	var ih := HBoxContainer.new()
+	ih.add_theme_constant_override("separation", 10)
+	_info_card_panel.add_child(ih)
+
+	_info_portrait = OfficerPortrait.new(Vector2(104, 134))
+	ih.add_child(_info_portrait)
+
+	_info_text_lbl = RichTextLabel.new()
+	_info_text_lbl.bbcode_enabled = true
+	_info_text_lbl.scroll_active = false
+	_info_text_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_info_text_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_info_text_lbl.add_theme_font_size_override("normal_font_size", 13)
+	_info_text_lbl.add_theme_color_override("default_color", InkTheme.IVORY_TEXT)
+	ih.add_child(_info_text_lbl)
+
+	# 5. 底部中央：选中部队快捷神策条（第二层作弊，仅选中部队且不在建造模式时显现）
+	_cheat_bar_panel = PanelContainer.new()
+	var cbsb := InkTheme.make_lacquer_panel(6, 1, Color(0.12, 0.10, 0.09, 0.90))
+	cbsb.content_margin_left = 8
+	cbsb.content_margin_right = 8
+	cbsb.content_margin_top = 4
+	cbsb.content_margin_bottom = 4
+	_cheat_bar_panel.add_theme_stylebox_override("panel", cbsb)
+	_cheat_bar_panel.anchor_left = 0.5
+	_cheat_bar_panel.anchor_right = 0.5
+	_cheat_bar_panel.anchor_top = 1.0
+	_cheat_bar_panel.anchor_bottom = 1.0
+	_cheat_bar_panel.offset_left = -220
+	_cheat_bar_panel.offset_right = 220
+	_cheat_bar_panel.offset_top = -48
+	_cheat_bar_panel.offset_bottom = -12
+	_cheat_bar_panel.visible = false
+	_game_root.add_child(_cheat_bar_panel)
+	var cb_h := HBoxContainer.new()
+	cb_h.add_theme_constant_override("separation", 5)
+	_cheat_bar_panel.add_child(cb_h)
 	var qc_lbl := Label.new()
 	qc_lbl.text = "神策:"
-	qc_lbl.add_theme_color_override("font_color", InkTheme.CINNABAR)
-	_cheat_bar.add_child(qc_lbl)
-	for pair in [["spirit","满气120"], ["troops","神兵+5k"], ["food","补粮3万"], ["calm","解异常"], ["stun","眩晕敌"], ["crush","破敌"]]:
+	qc_lbl.add_theme_font_size_override("font_size", 12)
+	qc_lbl.add_theme_color_override("font_color", InkTheme.BRASS_LIGHT)
+	cb_h.add_child(qc_lbl)
+	for pair in [["spirit","满气"], ["troops","+5k兵"], ["food","补粮"], ["calm","解控"], ["stun","眩晕"], ["crush","破敌"]]:
 		var qb := Button.new()
 		qb.text = pair[1]
+		qb.add_theme_font_size_override("font_size", 11)
+		InkTheme.style_lacquer_button(qb)
 		var md: String = pair[0]
 		qb.pressed.connect(func():
 			var msg := CheatEditorEngine.buff_unit(_selected_uid, md, state)
@@ -254,49 +382,101 @@ func _enter_game_view() -> void:
 			_toast(msg)
 			_refresh_all()
 		)
-		_cheat_bar.add_child(qb)
+		cb_h.add_child(qb)
 
-	# Right-bottom: log + clickable minimap
+	# 6. 底部中央：大地图活地块建造条（精确嵌入左下情报卡与右下小地图之间）
+	_build_bar = OnMapBuildBar.new()
+	_build_bar.anchor_left = 0.0
+	_build_bar.anchor_right = 1.0
+	_build_bar.anchor_top = 1.0
+	_build_bar.anchor_bottom = 1.0
+	_build_bar.offset_left = 394
+	_build_bar.offset_right = -278
+	_build_bar.offset_top = -132
+	_build_bar.offset_bottom = -12
+	_build_bar.building_picked.connect(func(kind: String):
+		_map_view.build_mode_kind = kind
+		_map_view.queue_redraw()
+	)
+	_build_bar.closed.connect(_exit_build_mode)
+	_game_root.add_child(_build_bar)
+
+	# 7. 右下角：可点击日志卷轴 + 暗漆鎏金小地图
 	var right_v := VBoxContainer.new()
 	right_v.anchor_left = 1.0
 	right_v.anchor_right = 1.0
 	right_v.anchor_top = 1.0
 	right_v.anchor_bottom = 1.0
-	right_v.offset_left = -244
+	right_v.offset_left = -266
 	right_v.offset_right = -12
-	right_v.offset_top = -310
+	right_v.offset_top = -316
 	right_v.offset_bottom = -12
 	right_v.add_theme_constant_override("separation", 6)
 	_game_root.add_child(right_v)
 
 	var log_p := PanelContainer.new()
 	log_p.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	log_p.add_theme_stylebox_override("panel", InkTheme.make_panel_style(Color(0.96, 0.93, 0.86, 0.90), InkTheme.INK_BORDER, 1, 5))
+	var lsb := InkTheme.make_lacquer_panel(6, 1, Color(0.11, 0.10, 0.09, 0.90))
+	lsb.content_margin_left = 6
+	lsb.content_margin_right = 6
+	lsb.content_margin_top = 5
+	lsb.content_margin_bottom = 5
+	log_p.add_theme_stylebox_override("panel", lsb)
 	right_v.add_child(log_p)
-	_log_lbl = RichTextLabel.new()
-	_log_lbl.add_theme_font_size_override("normal_font_size", 12)
-	log_p.add_child(_log_lbl)
+	var log_scroll := ScrollContainer.new()
+	log_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	log_p.add_child(log_scroll)
+	_log_box = VBoxContainer.new()
+	_log_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_log_box.add_theme_constant_override("separation", 2)
+	log_scroll.add_child(_log_box)
 
+	var mm_p := PanelContainer.new()
+	var mmsb := InkTheme.make_lacquer_panel(5, 2, Color(0.10, 0.09, 0.08, 0.96))
+	mmsb.content_margin_left = 3
+	mmsb.content_margin_right = 3
+	mmsb.content_margin_top = 3
+	mmsb.content_margin_bottom = 3
+	mm_p.add_theme_stylebox_override("panel", mmsb)
+	right_v.add_child(mm_p)
 	_minimap = MinimapView.new()
 	_minimap.map_view = _map_view
-	_minimap.jumped_to_hex.connect(func(q, r): _map_view.center_on_hex(q, r))
-	right_v.add_child(_minimap)
+	_minimap.jumped_to_hex.connect(func(q: int, r: int): _map_view.center_on_hex(q, r))
+	mm_p.add_child(_minimap)
 
-	# Floating toast
+	# 8. 悬浮层级指令菜单 & 实时战斗预测浮卡
+	_cmd_menu = HexCommandMenu.new()
+	_cmd_menu.visible = false
+	_cmd_menu.command_selected.connect(_on_floating_command)
+	_game_root.add_child(_cmd_menu)
+	_fill_full(_cmd_menu)
+
+	_forecast_card = CombatForecastCard.new()
+	_game_root.add_child(_forecast_card)
+
+	# 9. 顶部居中提示横幅
 	_toast_lbl = Label.new()
 	_toast_lbl.anchor_left = 0.5
 	_toast_lbl.anchor_right = 0.5
-	_toast_lbl.offset_left = -260
-	_toast_lbl.offset_right = 260
-	_toast_lbl.offset_top = 64
+	_toast_lbl.offset_left = -280
+	_toast_lbl.offset_right = 280
+	_toast_lbl.offset_top = 98
 	_toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast_lbl.add_theme_font_size_override("font_size", 16)
-	_toast_lbl.add_theme_color_override("font_color", InkTheme.PAPER_PANEL)
-	_toast_lbl.add_theme_stylebox_override("normal", InkTheme.make_panel_style(InkTheme.CINNABAR, InkTheme.INK_DEEP, 1, 5))
+	_toast_lbl.add_theme_font_size_override("font_size", 15)
+	_toast_lbl.add_theme_color_override("font_color", InkTheme.BRASS_LIGHT)
+	_toast_lbl.add_theme_stylebox_override("normal", InkTheme.make_lacquer_panel(6, 1, Color(0.56, 0.16, 0.13, 0.95)))
 	_toast_lbl.visible = false
 	_game_root.add_child(_toast_lbl)
 
 	_refresh_all()
+
+func _refresh_layer_btns() -> void:
+	for k in _layer_btns.keys():
+		var b: Button = _layer_btns[k]
+		if str(k) == _map_view.map_layer_mode:
+			InkTheme.style_lacquer_accent_button(b)
+		else:
+			InkTheme.style_lacquer_button(b)
 
 func _refresh_all() -> void:
 	if _map_view == null or state.is_empty():
@@ -311,31 +491,52 @@ func _refresh_all() -> void:
 	var season_name := GameStateBuilder.SEASON_NAMES[GameStateBuilder.get_season(int(state["month"]))]
 	var wind_name := HexMath.DIR_NAMES[clampi(int(state["wind_dir"]), 0, 5)]
 	var rank_name := str(GameStateBuilder.get_rank_info(str(fac["imperial_rank"]))["name"])
-	_top_date_lbl.text = "%s [%s · 风向:%s]" % [GameStateBuilder.format_date(state), season_name, wind_name]
+	_top_date_lbl.text = "%s · %s · 风:%s" % [GameStateBuilder.format_date(state), season_name, wind_name]
+	_top_fac_lbl.text = "%s(%s)" % [str(fac["name"]), rank_name]
+	_top_ap_bar.max_value = maxf(1.0, float(fac["max_ap"]))
+	_top_ap_bar.value = float(fac["ap"])
 	var city_cnt := 0
 	var tot_gold := 0
 	var tot_food := 0
 	for sid in state["settlements"].keys():
 		var s: Dictionary = state["settlements"][sid]
-		if s["owner"] == pf:
-			if s["kind"] == "city": city_cnt += 1
+		if str(s["owner"]) == pf:
+			if str(s["kind"]) == "city": city_cnt += 1
 			tot_gold += int(s["gold"])
 			tot_food += int(s["food"])
 	var mode_tag := "限%d旬" % int(state["challenge_limit_xuns"]) if str(state["mode"]) == "challenge" else "%d城" % city_cnt
-	_top_res_lbl.text = "%s (%s · %s)  AP:%d/%d  技巧P:%d  金:%d  粮:%d" % [
-		fac["name"], rank_name, mode_tag, int(fac["ap"]), int(fac["max_ap"]), int(fac["tp"]), tot_gold, tot_food
-	]
+	_top_res_lbl.text = "  %s  技巧P:%d  金:%d  粮:%d" % [mode_tag, int(fac["tp"]), tot_gold, tot_food]
 
-	# Recent log lines
-	var lines: PackedStringArray = []
+	# Patrol button counts
+	var idle_u: int = _get_idle_player_units().size()
+	var idle_c: int = _get_player_cities().size()
+	_patrol_units_btn.text = "待命部队 (%d) [Tab]" % idle_u
+	_patrol_cities_btn.text = "执掌都市 (%d) [M]" % idle_c
+
+	# Clickable recent logs
+	for c in _log_box.get_children():
+		c.queue_free()
 	var logs: Array = state.get("logs", [])
-	for i in range(mini(logs.size(), 8)):
-		lines.append(str(logs[i]["text"]))
-	_log_lbl.text = "\n".join(lines)
+	for i in range(mini(logs.size(), 6)):
+		var txt := str(logs[i]["text"])
+		var lb := Button.new()
+		lb.text = txt
+		lb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		lb.clip_text = false
+		lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lb.add_theme_font_size_override("font_size", 11)
+		lb.flat = true
+		lb.add_theme_color_override("font_color", InkTheme.IVORY_TEXT)
+		lb.add_theme_color_override("font_hover_color", InkTheme.BRASS_LIGHT)
+		lb.pressed.connect(func(): _jump_to_log_target(txt))
+		_log_box.add_child(lb)
 
-	_refresh_selection_panel()
+	_refresh_info_card()
+	if _cheat_bar_panel != null:
+		_cheat_bar_panel.visible = (_selected_uid != "" and state["units"].has(_selected_uid) and _map_view.build_mode_sid == "")
 
-	# Consume pending achievements emitted by core engines
+	# Achievements
 	var pending_ach: Variant = state.get("pending_achievements", [])
 	if pending_ach is Array and (pending_ach as Array).size() > 0:
 		var newly_unlocked: Array[String] = []
@@ -349,7 +550,6 @@ func _refresh_all() -> void:
 			_toast("★ 解锁功勋：%s" % "、".join(newly_unlocked))
 			SoundEngine.play("victory")
 
-	# Check outcome banner & record Hall of Fame on victory
 	var outcome := str(state.get("outcome", ""))
 	if outcome != "":
 		if not _hof_recorded:
@@ -369,127 +569,375 @@ func _refresh_all() -> void:
 		_toast(str(state.get("outcome_reason", "胜负已分！")))
 		SoundEngine.play("victory")
 
-func _refresh_selection_panel() -> void:
-	for c in _action_box.get_children():
-		c.queue_free()
-	var cb_parent := _cheat_bar.get_parent() as Control
-	cb_parent.visible = (_selected_uid != "" and state["units"].has(_selected_uid))
-
+func _refresh_info_card() -> void:
 	if _selected_uid != "" and state["units"].has(_selected_uid):
 		var u: Dictionary = state["units"][_selected_uid]
 		var oid := str(u.get("officer_id", ""))
-		var oname := str(state["officers"].get(oid, {}).get("name", "输送队"))
+		var off: Dictionary = state["officers"].get(oid, {})
+		var fcol := Color(str(state["factions"].get(str(u["faction"]), {}).get("color", "#5a8da8")))
+		var main_sk := DataRegistry.get_skill_name(str(off.get("skill_id", ""))) if oid != "" else ""
+		_info_portrait.visible = true
+		_info_portrait.set_officer(off, fcol, main_sk if main_sk != "无" else "")
 		var apt := CombatEngine.get_branch_aptitude(u, state)
-		var f_name := str(state["factions"].get(u["faction"], {}).get("name", ""))
 		var sks := SkillHooks.get_unit_skill_ids(u, state)
 		var sk_names: Array[String] = []
 		for sk in sks:
 			sk_names.append(DataRegistry.get_skill_name(sk))
-		_sel_info_lbl.text = "【部队】%s（%s）\n兵种：%s (适性%s)  特技：%s\n兵力：%d / %d  气力：%d  粮草：%d  资金：%d\n位置：(%d,%d)  状态：%s" % [
-			oname, f_name, CombatEngine.BRANCH_NAMES.get(u["branch"], u["branch"]), apt,
+		var food_xuns := int(floor(float(u["food"]) / maxf(50.0, float(u["troops"]) * 0.08)))
+		var wp_note := " [赴:%d,%d]" % [int(u["waypoint"]["q"]), int(u["waypoint"]["r"])] if u.has("waypoint") else ""
+		_info_text_lbl.text = "[color=#e5c878]%s (%s)[/color]%s\n兵种：%s [color=#f0c954]%s[/color]  气力：%d\n兵力：%d / %d\n兵粮：%d（约 %d 旬）\n特技：%s\n资金：%d  状态：%s" % [
+			str(off.get("name", "输送队")), str(state["factions"].get(str(u["faction"]), {}).get("name", "")), wp_note,
+			str(CombatEngine.BRANCH_NAMES.get(str(u["branch"]), str(u["branch"]))), apt, int(u["spirit"]),
+			int(u["troops"]), int(u["max_troops"]),
+			int(u["food"]), food_xuns,
 			"、".join(sk_names) if sk_names.size() > 0 else "无",
-			int(u["troops"]), int(u["max_troops"]), int(u["spirit"]), int(u["food"]), int(u["gold"]),
-			int(u["q"]), int(u["r"]), "异常:" + str(u["status"]) if str(u["status"]) != "" else ("已行动" if bool(u["acted"]) else "待命")
+			int(u["gold"]),
+			("[color=#ff7a66]异常:" + str(u["status"]) + "[/color]") if str(u.get("status", "")) != "" else ("已行动" if bool(u.get("acted", false)) else "[color=#7ec868]待命[/color]")
 		]
-		if str(u["faction"]) == str(state["player_faction"]) and not bool(u["acted"]):
-			_add_act_btn("移动", func(): _enter_move_mode(), "jade")
-			_add_act_btn("普通攻击", func(): _enter_attack_mode(""), "primary")
-			for tac in CombatEngine.get_available_tactics(u, state):
-				var tid := str(tac["id"])
-				var td: Dictionary = tac["data"]
-				_add_act_btn("战法 · %s (气%d)" % [td["name"], int(td["spirit"])], func(): _enter_attack_mode(tid), "primary")
-			for st_id in ["fire", "stun", "misinfo", "calm", "ambush", "discord", "lightning"]:
-				var sd: Dictionary = StratagemFireEngine.STRATAGEMS[st_id]
-				_add_act_btn("计略 · %s (气%d)" % [sd["name"], int(sd["spirit"])], func(): _enter_strat_mode(st_id))
-			for fk in ["arrow_tower", "drum_band", "camp", "fire_orb", "fire_seed", "inferno_orb", "earthwork", "stone_maze"]:
-				var fd: Dictionary = FacilityEngine.FACILITIES[fk]
-				_add_act_btn("修筑 · %s (%d金)" % [fd["name"], int(fd["cost"])], func(): _enter_facility_mode(fk))
-			_add_act_btn("阵前单挑（相邻敌军）", func(): _try_start_duel())
 		return
 
 	if _selected_sid != "" and state["settlements"].has(_selected_sid):
 		var s: Dictionary = state["settlements"][_selected_sid]
 		var owner := str(s["owner"])
+		var fcol := Color(str(state["factions"][owner]["color"])) if owner != "" and state["factions"].has(owner) else Color("#7d7567")
 		var fname := str(state["factions"][owner]["name"]) if owner != "" and state["factions"].has(owner) else "无主"
-		var kind_n := "都市" if s["kind"] == "city" else ("雄关" if s["kind"] == "pass" else "港口")
-		_sel_info_lbl.text = "【%s】%s（%s · %s）\n势力：%s  |  军团：%d\n兵力：%d  耐久：%d/%d\n金：%d  粮：%d  治安：%d  气力：%d\n%s" % [
-			kind_n, s["name"], s["region"], s["landmark_seal"], fname, int(s.get("corps_id", 1)),
+		var rep_off: Dictionary = {}
+		var garrison_names: Array[String] = []
+		for oid in state["officers"].keys():
+			var o: Dictionary = state["officers"][oid]
+			if str(o.get("location_id", "")) == _selected_sid and str(o.get("faction", "")) == owner and str(o.get("in_unit_id", "")) == "" and bool(o.get("alive", true)):
+				if rep_off.is_empty():
+					rep_off = o
+				if garrison_names.size() < 4:
+					garrison_names.append(str(o["name"]))
+		_info_portrait.visible = true
+		_info_portrait.set_officer(rep_off, fcol, "太守" if not rep_off.is_empty() else "")
+		var kind_n := "都市" if str(s["kind"]) == "city" else ("雄关" if str(s["kind"]) == "pass" else "港口")
+		_info_text_lbl.text = "[color=#e5c878]【%s】%s[/color] · %s (第%d军团)\n势力：%s  |  治安：%d\n兵力：%d  耐久：%d/%d\n金：%d  粮：%d  气力：%d\n驻将：%s" % [
+			kind_n, str(s["name"]), str(s["region"]), int(s.get("corps_id", 1)),
+			fname, int(s["public_order"]),
 			int(s["troops"]), int(s["durability"]), int(s["max_durability"]),
-			int(s["gold"]), int(s["food"]), int(s["public_order"]), int(s["spirit"]),
-			str(s.get("landmark_verse", ""))
+			int(s["gold"]), int(s["food"]), int(s["spirit"]),
+			"、".join(garrison_names) if garrison_names.size() > 0 else "无空闲将领"
 		]
-		if owner == str(state["player_faction"]):
-			if str(s["kind"]) == "city":
-				_add_act_btn("内政建设 & 吸收合并", func(): _open_domestic_dialog(_selected_sid), "jade")
-			_add_act_btn("出征编成（1主2副）", func(): _open_march_dialog(_selected_sid), "primary")
-			if str(s["kind"]) == "city":
-				_add_act_btn("快捷征兵 (300金)", func():
-					var r := DomesticEngine.recruit(_selected_sid, state, data)
-					_toast(str(r["msg"]))
-					_refresh_all()
-				)
-				_add_act_btn("快捷巡查 (100金)", func():
-					var r := DomesticEngine.patrol(_selected_sid, state, data)
-					_toast(str(r["msg"]))
-					_refresh_all()
-				)
-				_add_act_btn("快捷训练 (10AP)", func():
-					var r := DomesticEngine.train(_selected_sid, state, data)
-					_toast(str(r["msg"]))
-					_refresh_all()
-				)
 		return
 
-	_sel_info_lbl.text = "点击大地图上的都市、关隘、港口或部队以指挥。\n\n操作提示：\n• 滚轮缩放 / 右键拖拽 / WASD 平移\n• F5/F9 快存快读  |  Z 悔棋\n• Ctrl+K 检索  |  F2 神策秘籍与编辑器"
-
-func _add_act_btn(txt: String, fn: Callable, style: String = "normal") -> void:
-	var b := Button.new()
-	b.text = txt
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	if style == "primary": InkTheme.style_primary_button(b)
-	elif style == "jade": InkTheme.style_jade_button(b)
-	b.pressed.connect(fn)
-	_action_box.add_child(b)
+	_info_portrait.visible = false
+	_info_text_lbl.text = "[color=#e5c878]指挥指引[/color]\n• 左键点都市/部队：呼出层级指令菜单\n• 左键点城周地块：直接开启活地图建造与吸收合并\n• Tab 循环待命部队  |  右键逐级取消/撤销移动\n• F5/F9 快存快读  |  F2 神策编辑器  |  Ctrl+K 检索"
 
 func _on_hex_hovered(q: int, r: int) -> void:
-	if _selected_sid == "" and _selected_uid == "" and _sel_info_lbl != null:
+	if _pending_mode.begins_with("attack:") and _selected_uid != "" and state["units"].has(_selected_uid):
+		var tid := _pending_mode.substr(7)
+		var hk := HexMath.key(q, r)
+		if _map_view.attack_hexes.has(hk):
+			var fc := CombatEngine.preview_attack(_selected_uid, q, r, tid, state, data)
+			_forecast_card.show_forecast(fc, _last_mouse_screen, size)
+		else:
+			_forecast_card.visible = false
+	else:
+		_forecast_card.visible = false
+
+	if _selected_sid == "" and _selected_uid == "" and _info_text_lbl != null:
 		var t := MapGenerator.get_terrain(state["terrain"], q, r)
 		var ti: Dictionary = MapGenerator.TERRAIN_INFO.get(t, {})
-		_sel_info_lbl.text = "坐标 (%d,%d)  地形：%s  防御修正：%+d%%\n移动消耗：%d" % [
+		_info_text_lbl.text = "[color=#e5c878]地形情报 (%d,%d)[/color]\n地形：%s\n防御修正：%+d%%  |  移动消耗：%d" % [
 			q, r, str(ti.get("name", t)), int(round(float(ti.get("def_bonus", 0.0)) * 100.0)), int(ti.get("move_cost", 2))
 		]
 
 func _on_hex_clicked(q: int, r: int, button: int) -> void:
 	if button == MOUSE_BUTTON_RIGHT:
-		_clear_pending_mode()
-		_toast("已取消当前指令。")
+		_handle_cancel_step()
 		return
-	if _pending_mode != "" and _selected_uid != "":
+
+	# Live on-map building / absorb-merge mode!
+	if _map_view.build_mode_sid != "" and _map_view.build_mode_kind != "":
+		var pk := HexMath.key(q, r)
+		if state["plots"].has(pk) and str(state["plots"][pk]["settlement_id"]) == _map_view.build_mode_sid:
+			var kind := _map_view.build_mode_kind
+			var cands := DomesticEngine.get_merge_candidates(pk, kind, state)
+			GameStateBuilder.push_undo(state)
+			var r_build := DomesticEngine.build_or_merge(pk, kind, cands, state, data, false)
+			SoundEngine.play("build" if bool(r_build["ok"]) else "click")
+			if bool(r_build["ok"]):
+				_map_view.spawn_vfx("capture" if cands.size() > 0 else "slash", Vector2i(q, r), Vector2i(q, r), ("合并Lv.%d!" % int(r_build.get("target_level", 2))) if cands.size() > 0 else "兴建!")
+			_toast(str(r_build["msg"]))
+			_refresh_all()
+			return
+		_exit_build_mode()
+		return
+
+	# Executing an active aiming mode (attack / strat / facility / waypoint)
+	if _pending_mode != "" and _selected_uid != "" and state["units"].has(_selected_uid):
 		_execute_pending_action(q, r)
 		return
-	_select_hex(q, r)
 
-func _select_hex(q: int, r: int) -> void:
+	# Direct move if clicking a blue reachable hex while an unmoved player unit is selected!
+	if _selected_uid != "" and state["units"].has(_selected_uid):
+		var u: Dictionary = state["units"][_selected_uid]
+		var hk := HexMath.key(q, r)
+		if str(u["faction"]) == str(state["player_faction"]) and not bool(u["moved"]) and not bool(u["acted"]) and _map_view.reachable_hexes.has(hk) and Vector2i(q, r) != Vector2i(int(u["q"]), int(u["r"])):
+			_do_unit_move_with_post_menu(q, r)
+			return
+
+	_select_hex(q, r, true)
+
+func _select_hex(q: int, r: int, open_menu: bool = false) -> void:
 	_clear_pending_mode()
+	_cmd_menu.hide_menu()
+	_forecast_card.visible = false
 	_map_view.selected_hex = Vector2i(q, r)
 	_selected_uid = CombatEngine._find_unit_at(q, r, state)
 	_selected_sid = CombatEngine._find_settlement_at(q, r, state)
-	# If clicking a city plot tile, open that city's selection
+
+	# Clicking directly on an owned city plot tile enters live on-map build mode!
 	if _selected_sid == "" and _selected_uid == "":
 		var pk := HexMath.key(q, r)
 		if state["plots"].has(pk):
-			_selected_sid = str(state["plots"][pk]["settlement_id"])
+			var psid := str(state["plots"][pk]["settlement_id"])
+			if str(state["settlements"][psid]["owner"]) == str(state["player_faction"]):
+				_selected_sid = psid
+				_enter_build_mode(psid, "market")
+				_refresh_all()
+				return
+
 	SoundEngine.play("click")
 	_refresh_all()
 
-func _enter_move_mode() -> void:
+	var screen_pt := _map_view.world_to_screen(HexMath.hex_to_world(q, r, InkMapView.HEX_SIZE))
+	if _selected_uid != "" and state["units"].has(_selected_uid):
+		var u: Dictionary = state["units"][_selected_uid]
+		if str(u["faction"]) == str(state["player_faction"]) and not bool(u["acted"]):
+			if not bool(u["moved"]):
+				var reach := Pathfinder.compute_reachable(u, state, data)
+				_map_view.reachable_hexes = reach["costs"]
+				_map_view.queue_redraw()
+			if open_menu:
+				_open_unit_command_menu(screen_pt, false)
+	elif _selected_sid != "" and state["settlements"].has(_selected_sid):
+		var s: Dictionary = state["settlements"][_selected_sid]
+		if str(s["owner"]) == str(state["player_faction"]) and open_menu:
+			_open_settlement_command_menu(screen_pt, s)
+
+func _open_settlement_command_menu(screen_pt: Vector2, s: Dictionary) -> void:
+	var is_city: bool = (str(s["kind"]) == "city")
+	var items: Array = []
+	if is_city:
+		items.append({"label": "都市", "children": [
+			{"id": "city_onmap_build", "label": "地图建造 / 吸收合并", "accent": true},
+			{"id": "city_domestic_plots", "label": "内政总览 (4标签页)"},
+			{"id": "city_trade_buy", "label": "购粮 (200金)"},
+			{"id": "city_trade_sell", "label": "售粮 (1000粮)"},
+		]})
+		items.append({"label": "军事", "children": [
+			{"id": "city_march", "label": "出征编成 (1主2副)", "accent": true},
+			{"id": "city_recruit", "label": "征兵 (300金/20AP)"},
+			{"id": "city_train", "label": "训练 (10AP)"},
+			{"id": "city_patrol", "label": "巡查安民 (100金)"},
+			{"id": "city_equip", "label": "兵装器械生产"},
+			{"id": "city_transport", "label": "派出输送队"},
+		]})
+		items.append({"label": "人事", "children": [
+			{"id": "city_search", "label": "搜索贤才 (20AP)"},
+			{"id": "city_personnel", "label": "赏赐 / 调将 / 名宝"},
+		]})
+	else:
+		items.append({"id": "city_march", "label": "出征编成 (1主2副)", "accent": true})
+	items.append({"label": "君主 / 外交", "children": [
+		{"id": "global_tech", "label": "技巧 / PK能力研究"},
+		{"id": "global_diplomacy", "label": "外交 / 俘虏 / 军团"},
+	]})
+	_cmd_menu.show_menu(screen_pt, "【%s】指令" % str(s["name"]), items)
+
+func _open_unit_command_menu(screen_pt: Vector2, is_post_move: bool) -> void:
+	if not state["units"].has(_selected_uid):
+		return
 	var u: Dictionary = state["units"][_selected_uid]
-	_pending_mode = "move"
+	var oid := str(u.get("officer_id", ""))
+	var oname := str(state["officers"].get(oid, {}).get("name", "输送队"))
+	var tac_children: Array = []
+	for tac in CombatEngine.get_available_tactics(u, state):
+		var td: Dictionary = tac["data"]
+		tac_children.append({
+			"id": "u_tactic:" + str(tac["id"]),
+			"label": "%s (气%d)" % [str(td["name"]), int(td["spirit"])],
+			"disabled": int(u["spirit"]) < int(td["spirit"]),
+		})
+	var strat_children: Array = []
+	for st_id in ["fire", "stun", "misinfo", "calm", "ambush", "discord", "lightning"]:
+		var sd: Dictionary = StratagemFireEngine.STRATAGEMS[st_id]
+		strat_children.append({
+			"id": "u_strat:" + st_id,
+			"label": "%s (气%d)" % [str(sd["name"]), int(sd["spirit"])],
+			"disabled": int(u["spirit"]) < int(sd["spirit"]),
+		})
+	var fac_children: Array = []
+	for fk in ["arrow_tower", "drum_band", "camp", "fire_orb", "fire_seed", "inferno_orb", "earthwork", "stone_maze"]:
+		var fd: Dictionary = FacilityEngine.FACILITIES[fk]
+		fac_children.append({
+			"id": "u_fac:" + fk,
+			"label": "%s (%d金)" % [str(fd["name"]), int(fd["cost"])],
+			"disabled": int(u["gold"]) < int(fd["cost"]),
+		})
+
+	var items: Array = [{"id": "u_attack", "label": "普通攻击", "accent": true}]
+	if tac_children.size() > 0:
+		items.append({"label": "战法", "children": tac_children})
+	items.append({"label": "计略", "children": strat_children})
+	items.append({"label": "修筑", "children": fac_children})
+	items.append({"id": "u_duel", "label": "阵前单挑"})
+	if not is_post_move:
+		items.append({"id": "u_waypoint", "label": "远途自动行军"})
+	if is_post_move and _pre_move_uid == _selected_uid:
+		items.append({"id": "u_undo_move", "label": "撤销移动 (右键)"})
+	items.append({"id": "u_wait", "label": "原地待机"})
+	_cmd_menu.show_menu(screen_pt, "【%s】%s" % [oname, "移后指令" if is_post_move else "行动指令"], items)
+
+func _on_floating_command(cmd_id: String) -> void:
+	if cmd_id == "city_onmap_build":
+		_enter_build_mode(_selected_sid, "market")
+	elif cmd_id in ["city_domestic_plots", "city_equip", "city_transport", "city_personnel"]:
+		var tab_idx := 0 if cmd_id == "city_domestic_plots" else (1 if cmd_id == "city_equip" else (2 if cmd_id == "city_transport" else 3))
+		var d := DomesticDialog.new(_selected_sid, state, data)
+		d._current_tab = tab_idx
+		d._build()
+		d.state_changed.connect(_refresh_all)
+		d.open_onmap_build.connect(func(s_id: String): _enter_build_mode(s_id, "market"))
+		add_child(d)
+	elif cmd_id == "city_march":
+		_open_march_dialog(_selected_sid)
+	elif cmd_id == "city_recruit":
+		var r := DomesticEngine.recruit(_selected_sid, state, data)
+		_toast(str(r["msg"]))
+		_refresh_all()
+	elif cmd_id == "city_train":
+		var r := DomesticEngine.train(_selected_sid, state, data)
+		_toast(str(r["msg"]))
+		_refresh_all()
+	elif cmd_id == "city_patrol":
+		var r := DomesticEngine.patrol(_selected_sid, state, data)
+		_toast(str(r["msg"]))
+		_refresh_all()
+	elif cmd_id == "city_search":
+		var r := DomesticEngine.search_city(_selected_sid, state, data)
+		_toast(str(r["msg"]))
+		_refresh_all()
+	elif cmd_id == "city_trade_buy":
+		var r := DomesticEngine.trade_food(_selected_sid, true, 200, state)
+		_toast(str(r["msg"]))
+		_refresh_all()
+	elif cmd_id == "city_trade_sell":
+		var r := DomesticEngine.trade_food(_selected_sid, false, 1000, state)
+		_toast(str(r["msg"]))
+		_refresh_all()
+	elif cmd_id == "global_tech":
+		_open_tech_dialog()
+	elif cmd_id == "global_diplomacy":
+		_open_diplomacy_dialog()
+	elif cmd_id == "u_attack":
+		_enter_attack_mode("")
+	elif cmd_id.begins_with("u_tactic:"):
+		_enter_attack_mode(cmd_id.substr(9))
+	elif cmd_id.begins_with("u_strat:"):
+		_enter_strat_mode(cmd_id.substr(8))
+	elif cmd_id.begins_with("u_fac:"):
+		_enter_facility_mode(cmd_id.substr(6))
+	elif cmd_id == "u_duel":
+		_try_start_duel()
+	elif cmd_id == "u_waypoint":
+		_pending_mode = "waypoint"
+		_map_view.reachable_hexes = {}
+		_map_view.attack_hexes = {}
+		_toast("请点击任意远方目标格设定多旬自动行军（右键取消）。")
+	elif cmd_id == "u_undo_move":
+		_undo_pending_move()
+	elif cmd_id == "u_wait":
+		if state["units"].has(_selected_uid):
+			state["units"][_selected_uid]["acted"] = true
+			state["units"][_selected_uid]["moved"] = true
+		_clear_pre_move()
+		_clear_pending_mode()
+		_refresh_all()
+
+func _do_unit_move_with_post_menu(q: int, r: int) -> void:
+	var u: Dictionary = state["units"][_selected_uid]
+	_pre_move_snapshot = GameStateBuilder.serialize_for_save(state)
+	_pre_move_uid = _selected_uid
+	var from_hex := Vector2i(int(u["q"]), int(u["r"]))
 	var reach := Pathfinder.compute_reachable(u, state, data)
-	_map_view.reachable_hexes = reach["costs"]
+	var path := _reconstruct_path(reach.get("parents", {}), from_hex.x, from_hex.y, q, r)
+	var res := CombatEngine.move_unit(_selected_uid, q, r, state, data)
+	_map_view.reachable_hexes = {}
+	_toast(str(res["msg"]))
+	if bool(res["ok"]):
+		_map_view.selected_hex = Vector2i(q, r)
+		if not bool(res.get("delivered", false)) and state["units"].has(_selected_uid):
+			if path.size() >= 2:
+				_map_view.animate_unit_move(_selected_uid, path)
+			_refresh_all()
+			var sp := _map_view.world_to_screen(HexMath.hex_to_world(q, r, InkMapView.HEX_SIZE))
+			_open_unit_command_menu(sp, true)
+		else:
+			_clear_pre_move()
+			_refresh_all()
+	else:
+		_clear_pre_move()
+
+func _undo_pending_move() -> void:
+	if _pre_move_snapshot.is_empty():
+		return
+	var uid := _pre_move_uid
+	state = GameStateBuilder.restore_from_save(_pre_move_snapshot)
+	_clear_pre_move()
+	_cmd_menu.hide_menu()
+	if state["units"].has(uid):
+		var u: Dictionary = state["units"][uid]
+		_select_hex(int(u["q"]), int(u["r"]), true)
+	_toast("已撤销移动，退回原格。")
+
+func _clear_pre_move() -> void:
+	_pre_move_snapshot = {}
+	_pre_move_uid = ""
+
+func _handle_cancel_step() -> void:
+	if _close_top_dialog():
+		return
+	if _map_view.build_mode_sid != "":
+		_exit_build_mode()
+		return
+	if _pending_mode != "":
+		_clear_pending_mode()
+		_forecast_card.visible = false
+		_toast("已取消当前瞄准。")
+		return
+	if not _pre_move_snapshot.is_empty():
+		_undo_pending_move()
+		return
+	_cmd_menu.hide_menu()
+	_map_view.reachable_hexes = {}
 	_map_view.attack_hexes = {}
+	_selected_uid = ""
+	_selected_sid = ""
+	_map_view.selected_hex = Vector2i(-1, -1)
+	_refresh_all()
+
+func _enter_build_mode(sid: String, default_kind: String = "market") -> void:
+	if not state["settlements"].has(sid):
+		return
+	_cmd_menu.hide_menu()
+	_clear_pending_mode()
+	_map_view.build_mode_sid = sid
+	_map_view.build_mode_kind = default_kind
+	_build_bar.open_for_city(str(state["settlements"][sid]["name"]), default_kind)
+	if _cheat_bar_panel != null:
+		_cheat_bar_panel.visible = false
 	_map_view.queue_redraw()
-	_toast("请点击蓝色高亮格移动部队（右键取消）。")
+
+func _exit_build_mode() -> void:
+	_map_view.build_mode_sid = ""
+	_map_view.build_mode_kind = ""
+	_build_bar.visible = false
+	_map_view.queue_redraw()
+	_refresh_all()
 
 func _enter_attack_mode(tactic_id: String) -> void:
 	var u: Dictionary = state["units"][_selected_uid]
@@ -502,7 +950,7 @@ func _enter_attack_mode(tactic_id: String) -> void:
 	for h in HexMath.hexes_in_range(int(u["q"]), int(u["r"]), rng, false):
 		_map_view.attack_hexes[HexMath.key(h.x, h.y)] = true
 	_map_view.queue_redraw()
-	_toast("请点击朱红高亮格发动攻击/战法（右键取消）。")
+	_toast("悬停查看伤害预测，左键点击朱红格发动攻击（右键取消）。")
 
 func _enter_strat_mode(strat_id: String) -> void:
 	var u: Dictionary = state["units"][_selected_uid]
@@ -513,7 +961,7 @@ func _enter_strat_mode(strat_id: String) -> void:
 	for h in HexMath.hexes_in_range(int(u["q"]), int(u["r"]), rng, false):
 		_map_view.attack_hexes[HexMath.key(h.x, h.y)] = true
 	_map_view.queue_redraw()
-	_toast("请点击目标格施展计略【%s】！" % StratagemFireEngine.STRATAGEMS[strat_id]["name"])
+	_toast("请点击目标格施展计略【%s】！" % str(StratagemFireEngine.STRATAGEMS[strat_id]["name"]))
 
 func _enter_facility_mode(fac_kind: String) -> void:
 	var u: Dictionary = state["units"][_selected_uid]
@@ -523,7 +971,7 @@ func _enter_facility_mode(fac_kind: String) -> void:
 	for nb in HexMath.neighbors(int(u["q"]), int(u["r"])):
 		_map_view.reachable_hexes[HexMath.key(nb.x, nb.y)] = true
 	_map_view.queue_redraw()
-	_toast("请选择相邻空地修筑【%s】！" % FacilityEngine.FACILITIES[fac_kind]["name"])
+	_toast("请选择相邻空地修筑【%s】！" % str(FacilityEngine.FACILITIES[fac_kind]["name"]))
 
 func _reconstruct_path(parents: Dictionary, start_q: int, start_r: int, end_q: int, end_r: int) -> Array[Vector2i]:
 	var path: Array[Vector2i] = []
@@ -542,32 +990,29 @@ func _reconstruct_path(parents: Dictionary, start_q: int, start_r: int, end_q: i
 	return path
 
 func _execute_pending_action(q: int, r: int) -> void:
-	GameStateBuilder.push_undo(state)
+	_forecast_card.visible = false
 	var u_before: Dictionary = state["units"].get(_selected_uid, {})
 	var from_hex := Vector2i(int(u_before.get("q", q)), int(u_before.get("r", r)))
 	var to_hex := Vector2i(q, r)
 	var u_branch := str(u_before.get("branch", ""))
 
-	if _pending_mode == "move":
-		var reach: Dictionary = Pathfinder.compute_reachable(u_before, state, data) if not u_before.is_empty() else {"parents": {}}
-		var path := _reconstruct_path(reach.get("parents", {}), from_hex.x, from_hex.y, q, r)
-		var res := CombatEngine.move_unit(_selected_uid, q, r, state, data)
-		_toast(str(res["msg"]))
-		if bool(res["ok"]):
-			_map_view.selected_hex = Vector2i(q, r)
-			if not bool(res.get("delivered", false)) and state["units"].has(_selected_uid) and path.size() >= 2:
-				_map_view.animate_unit_move(_selected_uid, path)
-	elif _pending_mode.begins_with("attack:"):
+	if _pending_mode == "waypoint":
+		var wr := CombatEngine.set_waypoint(_selected_uid, q, r, state)
+		_toast(str(wr["msg"]))
+		_clear_pending_mode()
+		_refresh_all()
+		return
+
+	GameStateBuilder.push_undo(state)
+	if _pending_mode.begins_with("attack:"):
 		var tid := _pending_mode.substr(7)
 		var res := CombatEngine.execute_attack(_selected_uid, q, r, tid, state, data)
-		if bool(res.get("crit", false)):
-			SoundEngine.play("crit")
-		elif bool(res.get("detonated", false)):
-			SoundEngine.play("fire")
-		elif bool(res.get("captured", false)):
-			SoundEngine.play("victory")
-		else:
-			SoundEngine.play("hit")
+		if bool(res.get("ok", false)):
+			_clear_pre_move()
+		if bool(res.get("crit", false)): SoundEngine.play("crit")
+		elif bool(res.get("detonated", false)): SoundEngine.play("fire")
+		elif bool(res.get("captured", false)): SoundEngine.play("victory")
+		else: SoundEngine.play("hit")
 		if bool(res.get("ok", false)):
 			if bool(res.get("detonated", false)):
 				_map_view.spawn_vfx("fire", from_hex, to_hex, "连环引爆!")
@@ -576,8 +1021,7 @@ func _execute_pending_action(q: int, r: int) -> void:
 			else:
 				var is_arrow: bool = (u_branch == "bow") or (tid in ["bow_fire", "bow_pierce", "bow_volley", "navy_fire", "siege_volley"])
 				var dmg_val := int(res.get("damage", 0))
-				var dmg_lbl := ("-%d" % dmg_val) if dmg_val > 0 else ""
-				_map_view.spawn_vfx("arrow" if is_arrow else "slash", from_hex, to_hex, dmg_lbl)
+				_map_view.spawn_vfx("arrow" if is_arrow else "slash", from_hex, to_hex, ("-%d" % dmg_val) if dmg_val > 0 else "")
 				if tid in ["bow_fire", "navy_fire"]:
 					_map_view.spawn_vfx("fire", from_hex, to_hex, "")
 				if bool(res.get("crit", false)):
@@ -586,11 +1030,12 @@ func _execute_pending_action(q: int, r: int) -> void:
 	elif _pending_mode.begins_with("strat:"):
 		var sid := _pending_mode.substr(6)
 		var res := StratagemFireEngine.cast(_selected_uid, sid, q, r, state, data)
+		if bool(res.get("ok", false)):
+			_clear_pre_move()
 		SoundEngine.play("fire" if sid == "fire" else ("crit" if sid == "lightning" else "seal"))
 		if bool(res.get("ok", false)):
 			if sid == "fire":
-				var flbl := "连环火海!" if int(res.get("chain_count", 0)) > 0 else ("识破" if bool(res.get("resisted", false)) else "火计!")
-				_map_view.spawn_vfx("fire", from_hex, to_hex, flbl)
+				_map_view.spawn_vfx("fire", from_hex, to_hex, "连环火海!" if int(res.get("chain_count", 0)) > 0 else "火计!")
 			elif sid == "lightning":
 				_map_view.spawn_vfx("lightning", from_hex, to_hex, "鬼门落雷!")
 			elif not bool(res.get("resisted", false)) and not bool(res.get("reflected", false)):
@@ -601,6 +1046,8 @@ func _execute_pending_action(q: int, r: int) -> void:
 	elif _pending_mode.begins_with("facility:"):
 		var fk := _pending_mode.substr(9)
 		var res := FacilityEngine.build_facility(_selected_uid, fk, q, r, state)
+		if bool(res.get("ok", false)):
+			_clear_pre_move()
 		SoundEngine.play("build")
 		_toast(str(res["msg"]))
 	_clear_pending_mode()
@@ -610,7 +1057,8 @@ func _try_start_duel() -> void:
 	var u: Dictionary = state["units"][_selected_uid]
 	for nb in HexMath.neighbors(int(u["q"]), int(u["r"])):
 		var euid := CombatEngine._find_unit_at(nb.x, nb.y, state)
-		if euid != "" and state["units"][euid]["faction"] != u["faction"]:
+		if euid != "" and str(state["units"][euid]["faction"]) != str(u["faction"]):
+			_clear_pre_move()
 			DuelEngine.start_duel(_selected_uid, euid, state, data)
 			SoundEngine.play("duel")
 			var dlg := DuelDialog.new(state)
@@ -629,8 +1077,62 @@ func _clear_pending_mode() -> void:
 		_map_view.reachable_hexes = {}
 		_map_view.attack_hexes = {}
 		_map_view.queue_redraw()
+	if _forecast_card != null:
+		_forecast_card.visible = false
+
+func _get_idle_player_units() -> Array[String]:
+	var out: Array[String] = []
+	var pf := str(state["player_faction"])
+	for uid in state["units"].keys():
+		var u: Dictionary = state["units"][uid]
+		if str(u["faction"]) == pf and int(u["troops"]) > 0 and not bool(u.get("acted", false)):
+			out.append(str(uid))
+	return out
+
+func _get_player_cities() -> Array[String]:
+	var out: Array[String] = []
+	var pf := str(state["player_faction"])
+	for sid in state["settlements"].keys():
+		var s: Dictionary = state["settlements"][sid]
+		if str(s["owner"]) == pf and str(s["kind"]) == "city":
+			out.append(str(sid))
+	return out
+
+func _cycle_idle_unit() -> void:
+	var units := _get_idle_player_units()
+	if units.is_empty():
+		_toast("当前没有待命部队。")
+		return
+	_tab_unit_idx = _tab_unit_idx % units.size()
+	var uid := units[_tab_unit_idx]
+	_tab_unit_idx += 1
+	var u: Dictionary = state["units"][uid]
+	_map_view.center_on_hex(int(u["q"]), int(u["r"]), 1.05)
+	_select_hex(int(u["q"]), int(u["r"]), true)
+
+func _cycle_idle_city() -> void:
+	var cities := _get_player_cities()
+	if cities.is_empty():
+		return
+	_city_cycle_idx = _city_cycle_idx % cities.size()
+	var sid := cities[_city_cycle_idx]
+	_city_cycle_idx += 1
+	var s: Dictionary = state["settlements"][sid]
+	_map_view.center_on_hex(int(s["q"]), int(s["r"]), 0.96)
+	_select_hex(int(s["q"]), int(s["r"]), true)
+
+func _jump_to_log_target(text: String) -> void:
+	for sid in state["settlements"].keys():
+		var s: Dictionary = state["settlements"][sid]
+		if text.contains(str(s["name"])):
+			_map_view.center_on_hex(int(s["q"]), int(s["r"]), 1.0)
+			_select_hex(int(s["q"]), int(s["r"]), false)
+			return
 
 func _on_end_xun() -> void:
+	_clear_pre_move()
+	_cmd_menu.hide_menu()
+	_exit_build_mode()
 	GameStateBuilder.push_undo(state)
 	TurnEngine.end_xun(state, data, true)
 	SoundEngine.play("turn")
@@ -646,7 +1148,7 @@ func _show_event_dialog() -> void:
 	DialogBase.add_info(d.body_vbox, str(ev["description"]), InkTheme.INK_TEXT, 15)
 	for ch in ev.get("choices", []):
 		var b := Button.new()
-		b.text = "%s — %s" % [ch["label"], ch["description"]]
+		b.text = "%s — %s" % [str(ch["label"]), str(ch["description"])]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var cid := str(ch["id"])
 		b.pressed.connect(func():
@@ -657,19 +1159,12 @@ func _show_event_dialog() -> void:
 		d.body_vbox.add_child(b)
 	add_child(d)
 
-func _open_domestic_dialog(sid: String) -> void:
-	var d := DomesticDialog.new(sid, state, data)
-	d.state_changed.connect(_refresh_all)
-	add_child(d)
-
 func _open_march_dialog(sid: String) -> void:
 	var d := MarchSetupDialog.new(sid, state, data)
-	d.unit_launched.connect(func(uid):
-		_selected_uid = uid
-		_selected_sid = ""
+	d.unit_launched.connect(func(uid: String):
 		var u: Dictionary = state["units"][uid]
-		_map_view.selected_hex = Vector2i(int(u["q"]), int(u["r"]))
-		_refresh_all()
+		_map_view.center_on_hex(int(u["q"]), int(u["r"]), 1.05)
+		_select_hex(int(u["q"]), int(u["r"]), true)
 	)
 	add_child(d)
 
@@ -703,19 +1198,19 @@ func _open_editor_cheat() -> void:
 
 func _open_save_dialog() -> void:
 	var d := SaveLoadDialog.new("save", data, state)
-	d.save_requested.connect(func(slot):
+	d.save_requested.connect(func(slot: String):
 		var ok := SaveManager.save_slot(slot, GameStateBuilder.serialize_for_save(state))
 		_toast("已保存至 %s" % slot if ok else "保存失败！")
 	)
-	d.load_requested.connect(func(slot): _on_load_slot(slot))
+	d.load_requested.connect(func(slot: String): _on_load_slot(slot))
 	d.import_loaded.connect(_on_import_state)
 	add_child(d)
 
 func _open_command_palette() -> void:
 	var d := CommandPaletteDialog.new(state)
-	d.jump_to_hex.connect(func(q, r):
+	d.jump_to_hex.connect(func(q: int, r: int):
 		_map_view.center_on_hex(q, r, 1.05)
-		_select_hex(q, r)
+		_select_hex(q, r, true)
 	)
 	add_child(d)
 
@@ -733,16 +1228,17 @@ func _undo() -> void:
 		_toast("无可悔棋记录。")
 		return
 	state = prev
+	_clear_pre_move()
 	_refresh_all()
 	_toast("已悔棋回溯上一步 (Z)")
 
-func _focus_home_city() -> void:
+func _focus_home_city(open_menu: bool = false) -> void:
 	var pf := str(state["player_faction"])
 	for sid in state["settlements"].keys():
 		var s: Dictionary = state["settlements"][sid]
-		if s["owner"] == pf and s["kind"] == "city":
-			_map_view.center_on_hex(int(s["q"]), int(s["r"]), 0.92)
-			_select_hex(int(s["q"]), int(s["r"]))
+		if str(s["owner"]) == pf and str(s["kind"]) == "city":
+			_map_view.center_on_hex(int(s["q"]), int(s["r"]), 0.96)
+			_select_hex(int(s["q"]), int(s["r"]), open_menu)
 			return
 
 func _toast(msg: String) -> void:
@@ -753,7 +1249,7 @@ func _toast(msg: String) -> void:
 	_toast_timer = 3.2
 
 # ---------------------------------------------------------------------------
-# Automated visual screenshot capture (9 views) & portable save verification
+# Phase 1 实机视觉截屏验收（6 张关键画面）
 # ---------------------------------------------------------------------------
 func _run_capture_verify() -> void:
 	var shot_dir := OS.get_executable_path().get_base_dir().path_join("verify_shots")
@@ -761,169 +1257,147 @@ func _run_capture_verify() -> void:
 		shot_dir = ProjectSettings.globalize_path("res://verify_shots")
 	DirAccess.make_dir_recursive_absolute(shot_dir)
 
-	var capture := func(fname: String, wait_frames: int = 4):
-		for _i in range(wait_frames):
+	var capture := func(fname: String):
+		for _i in range(5):
 			await get_tree().process_frame
 		var img := get_viewport().get_texture().get_image()
 		if img != null:
 			img.save_png(shot_dir.path_join(fname))
-			print("[VERIFY] Saved screenshot: ", fname)
+			print("[VERIFY] Saved: ", fname)
 
-	# 1. Title screen (水墨主菜单)
-	await capture.call("01_title.png", 5)
+	# 1. RTK11 Watermark Landing Screen
+	await capture.call("p1_01_landing.png")
 
-	# 2. Upgraded ink-wash world map around Yangtze / Jianye with mint/granary aura links & Lv.3 building
+	# 2. Interactive China Map Scenario & Faction Picker (208 Red Cliffs / Shu Han)
+	_title_screen.show_view("new_game")
+	await capture.call("p1_02_scenario_map.png")
+
+	# 3. In-game World Map with Dark Lacquer HUD + Floating City Hierarchical Menu (Jianye)
 	_on_start_campaign("red-cliffs-208", "sun-wu", "standard")
-	var jianye: Dictionary = state["settlements"]["jianye"]
-	jianye["gold"] = 8000
-	var jplots: Array = jianye.get("plot_coords", [])
-	# Launch one visible Sun Wu vanguard unit near Jianye first so we know its tile and avoid covering Lv.3 plots
-	var wu_oid := DomesticEngine._pick_idle_officer("jianye", state)
-	var unit_hex_k := ""
-	if wu_oid != "":
-		var lres := CombatEngine.launch_unit("jianye", wu_oid, [], "spear", 4000, 8000, 500, state, data)
-		if bool(lres.get("ok", false)) and state["units"].has(lres["unit_id"]):
-			var lu: Dictionary = state["units"][lres["unit_id"]]
-			unit_hex_k = HexMath.key(int(lu["q"]), int(lu["r"]))
-	# Place adjacent market(Lv.3)+mint and farm(Lv.2)+granary pairs away from unit hex so golden aura links & Lv.3 star are unobstructed
-	var used_pk: Dictionary = {}
-	if unit_hex_k != "":
-		used_pk[unit_hex_k] = true
-	var pair_placed := 0
-	for pc in jplots:
-		var pk := HexMath.key(int(pc[0]), int(pc[1]))
-		if used_pk.has(pk) or not state["plots"].has(pk):
-			continue
-		for nb in HexMath.neighbors(int(pc[0]), int(pc[1])):
+	var jy: Dictionary = state["settlements"]["jianye"]
+	_map_view.center_on_hex(int(jy["q"]), int(jy["r"]), 1.05)
+	_select_hex(int(jy["q"]), int(jy["r"]), true)
+	if _cmd_menu != null:
+		_cmd_menu._open_submenu(1) # 展开军事二级子菜单
+	await capture.call("p1_03_city_menu.png")
+
+	# 4. Live On-Map Plot Building & Spatial Absorb-Merge Arrow Preview!
+	var plots: Array = jy["plot_coords"]
+	var k0 := HexMath.key(int(plots[0][0]), int(plots[0][1]))
+	var p0: Dictionary = state["plots"][k0]
+	p0["building"] = "market"
+	p0["level"] = 1
+	p0["build_xuns_left"] = 0
+	var adj_q := -1
+	var adj_r := -1
+	for nb in HexMath.neighbors(int(p0["q"]), int(p0["r"])):
+		var nk := HexMath.key(nb.x, nb.y)
+		if state["plots"].has(nk) and str(state["plots"][nk]["settlement_id"]) == "jianye":
+			state["plots"][nk]["building"] = ""
+			state["plots"][nk]["level"] = 0
+			state["plots"][nk]["build_xuns_left"] = 0
+			adj_q = nb.x
+			adj_r = nb.y
+			break
+	# Also place a mint nearby for ×1.5 preview
+	if adj_q >= 0:
+		for nb in HexMath.neighbors(adj_q, adj_r):
 			var nk := HexMath.key(nb.x, nb.y)
-			if used_pk.has(nk) or not state["plots"].has(nk):
-				continue
-			if str(state["plots"][nk]["settlement_id"]) != "jianye":
-				continue
-			if pair_placed == 0:
-				state["plots"][pk]["building"] = "market"
-				state["plots"][pk]["level"] = 3
-				state["plots"][pk]["build_xuns_left"] = 0
+			if state["plots"].has(nk) and nk != k0 and str(state["plots"][nk]["settlement_id"]) == "jianye" and str(state["plots"][nk]["building"]) == "":
 				state["plots"][nk]["building"] = "mint"
 				state["plots"][nk]["level"] = 1
 				state["plots"][nk]["build_xuns_left"] = 0
-				used_pk[pk] = true
-				used_pk[nk] = true
-				pair_placed += 1
 				break
-			elif pair_placed == 1:
-				state["plots"][pk]["building"] = "farm"
-				state["plots"][pk]["level"] = 2
-				state["plots"][pk]["build_xuns_left"] = 0
-				state["plots"][nk]["building"] = "granary"
-				state["plots"][nk]["level"] = 1
-				state["plots"][nk]["build_xuns_left"] = 0
-				used_pk[pk] = true
-				used_pk[nk] = true
-				pair_placed += 1
-				break
-		if pair_placed >= 2:
-			break
-	_select_hex(int(jianye["q"]), int(jianye["r"]))
-	_map_view.center_on_hex(int(jianye["q"]), int(jianye["r"]), 1.15)
-	_refresh_all()
-	await capture.call("02_world_map.png", 5)
+	_enter_build_mode("jianye", "market")
+	if adj_q >= 0:
+		_map_view.hovered_hex = Vector2i(adj_q, adj_r)
+	_map_view.queue_redraw()
+	await capture.call("p1_04_onmap_merge.png")
+	_exit_build_mode()
 
-	# Portable save + standalone JSON export/import roundtrip test
-	_quick_save()
-	var loaded := SaveManager.load_slot("quicksave")
-	var exp_path := SaveManager.saves_dir.path_join("verify_export_tmp.json")
-	var exp_ok := SaveManager.export_to_path(exp_path, GameStateBuilder.serialize_for_save(state))
-	var imp_raw := SaveManager.import_from_path(exp_path)
-	DirAccess.remove_absolute(exp_path)
-	print("[VERIFY] Portable save dir=", SaveManager.saves_dir, " quick_ok=", not loaded.is_empty(), " json_io_ok=", exp_ok and not imp_raw.is_empty())
+	# 5. Selected Unit with Blue Move Hexes + Combat Forecast Card over Enemy!
+	_on_start_challenge("ch-hulao")
+	var p_uid := ""
+	var e_uid := ""
+	for uid in state["units"].keys():
+		if str(state["units"][uid]["faction"]) == "shu-han" and p_uid == "":
+			p_uid = str(uid)
+		elif str(state["units"][uid]["faction"]) == "dong-zhuo" and e_uid == "":
+			e_uid = str(uid)
+	if p_uid != "" and e_uid != "":
+		var pu: Dictionary = state["units"][p_uid]
+		var eu: Dictionary = state["units"][e_uid]
+		eu["q"] = int(pu["q"]) + 1
+		eu["r"] = int(pu["r"])
+		_map_view.center_on_hex(int(pu["q"]), int(pu["r"]), 1.12)
+		_select_hex(int(pu["q"]), int(pu["r"]), false)
+		_enter_attack_mode("cav_break")
+		_map_view.hovered_hex = Vector2i(int(eu["q"]), int(eu["r"]))
+		var sp := _map_view.world_to_screen(HexMath.hex_to_world(int(eu["q"]), int(eu["r"]), InkMapView.HEX_SIZE))
+		_forecast_card.show_forecast(CombatEngine.preview_attack(p_uid, int(eu["q"]), int(eu["r"]), "cav_break", state, data), sp, size)
+		_map_view.queue_redraw()
+	await capture.call("p1_05_unit_forecast.png")
+	_clear_pending_mode()
 
-	# 3. 4-Tab Domestic / Personnel / Transport dialog (4 标签内政与人事/输送面板)
-	_open_domestic_dialog("jianye")
-	await capture.call("03_domestic_merge.png", 5)
-	_close_top_dialog()
-
-	# 4. PK 60-node chained ability research tree tab (PK 60 节点带连线锁链能力研究树标签页)
-	state["factions"]["sun-wu"]["tp"] = 2800
-	state["factions"]["sun-wu"]["unlocked_abilities"]["a1"] = 3
-	state["factions"]["sun-wu"]["unlocked_abilities"]["a2"] = 2
-	state["factions"]["sun-wu"]["unlocked_abilities"]["a3"] = 2
-	state["factions"]["sun-wu"]["active_ability"] = {"id": "a4", "xuns_left": 1}
-	var tech_dlg := TechResearchDialog.new(state, data)
-	tech_dlg.state_changed.connect(_refresh_all)
-	add_child(tech_dlg)
-	if tech_dlg._tabs != null:
-		tech_dlg._tabs.current_tab = 1
-	await capture.call("04_tech_chain.png", 5)
-	_close_top_dialog()
-
-	# 5. Challenge Chibi inferno + live arrow volley & crit VFX (赤壁火海 + 箭雨/暴击 VFX)
+	# 6. Chibi Live HUD with Portrait Card + Waypoint Route + Fire Chain VFX
 	_on_start_challenge("ch-chibi")
 	StratagemFireEngine.detonate_fire_orb(52, 45, "sun-wu", state, data)
-	_refresh_all()
-	_map_view.center_on_hex(53, 45, 1.18)
-	_map_view.spawn_vfx("arrow", Vector2i(51, 46), Vector2i(55, 44), "-1280")
-	_map_view.spawn_vfx("fire", Vector2i(51, 46), Vector2i(52, 45), "")
-	_map_view.spawn_vfx("crit", Vector2i(51, 46), Vector2i(52, 44), "火神暴击!")
-	await capture.call("05_chibi_vfx.png", 4)
-
-	# 6. Interactive Duel Arena dialog (带水墨演武场画布的单挑弹窗)
-	var e_demo_uid := ""
 	for uid in state["units"].keys():
-		if state["units"][uid]["faction"] != state["player_faction"]:
-			e_demo_uid = uid
+		if str(state["units"][uid]["faction"]) == "sun-wu":
+			CombatEngine.set_waypoint(str(uid), 49, 43, state)
+			var u: Dictionary = state["units"][uid]
+			_select_hex(int(u["q"]), int(u["r"]), false)
+			_map_view.spawn_vfx("crit", Vector2i(int(u["q"]), int(u["r"])), Vector2i(52, 45), "火神暴击!")
 			break
-	if e_demo_uid != "" and _selected_uid != "" and state["units"].has(_selected_uid):
-		var pu: Dictionary = state["units"][_selected_uid]
-		state["units"][e_demo_uid]["q"] = int(pu["q"]) + 1
-		state["units"][e_demo_uid]["r"] = int(pu["r"])
-		DuelEngine.start_duel(_selected_uid, e_demo_uid, state, data)
+	await capture.call("p1_06_chibi_hud.png")
+
+	# 7. Phase 2: Upgraded MarchSetupDialog (3 portraits + combined radar + 6-branch cards)
+	_on_start_campaign("red-cliffs-208", "sun-wu", "standard", -1)
+	var d_march := MarchSetupDialog.new("jianye", state, data)
+	add_child(d_march)
+	d_march._auto_pick_subs()
+	await capture.call("p2_07_march_setup.png")
+	d_march.queue_free()
+
+	# 8. Phase 2: Upgraded DiplomacyCorpsDialog (ruler portraits + colored relation bars)
+	var d_dip := DiplomacyCorpsDialog.new(state, data)
+	add_child(d_dip)
+	await capture.call("p2_08_diplomacy_corps.png")
+	d_dip.queue_free()
+
+	# 9. Phase 2: Upgraded DuelDialog (flanking portraits + special clash VFX)
+	_on_start_challenge("ch-hulao")
+	var d_p := ""
+	var d_e := ""
+	for uid in state["units"].keys():
+		if str(state["units"][uid]["faction"]) == "shu-han" and d_p == "":
+			d_p = str(uid)
+		elif str(state["units"][uid]["faction"]) == "dong-zhuo" and d_e == "":
+			d_e = str(uid)
+	if d_p != "" and d_e != "":
+		state["units"][d_e]["q"] = int(state["units"][d_p]["q"]) + 1
+		state["units"][d_e]["r"] = int(state["units"][d_p]["r"])
+		DuelEngine.start_duel(d_p, d_e, state, data)
+		var d_duel := DuelDialog.new(state)
+		add_child(d_duel)
 		DuelEngine.play_round("attack", state)
-		DuelEngine.play_round("spirit", state)
-		var duel_dlg := DuelDialog.new(state)
-		add_child(duel_dlg)
-		if duel_dlg._arena != null:
-			duel_dlg._arena.sync_duel(state["active_duel"], true, "必杀·烈火斩!", true)
-	await capture.call("06_duel_arena.png", 3)
-	_close_top_dialog()
+		d_duel._refresh(true, "力斩！", true)
+		await capture.call("p2_09_duel_portrait.png")
+		d_duel.queue_free()
 
-	# 7. Interactive Debate Hall dialog (带水墨议事殿画布的舌战弹窗)
-	var p_deb_oid := ""
-	var e_deb_oid := ""
-	for oid in state["officers"].keys():
-		var off: Dictionary = state["officers"][oid]
-		if str(off["name"]) == "周瑜":
-			p_deb_oid = oid
-		elif str(off["name"]) == "曹操":
-			e_deb_oid = oid
-	if p_deb_oid == "":
-		p_deb_oid = DomesticEngine._pick_idle_officer("jianye", state)
-	if e_deb_oid == "":
-		e_deb_oid = DomesticEngine._pick_idle_officer("xuchang", state)
-	if p_deb_oid != "" and e_deb_oid != "":
-		DebateEngine.start_debate(p_deb_oid, e_deb_oid, "alliance", "cao-wei", state, data)
-		DebateEngine.play_card(0, state)
-		state["active_debate"]["player_rage"] = 2
-		var deb_dlg := DebateDialog.new(state)
-		add_child(deb_dlg)
-		if deb_dlg._arena != null:
-			deb_dlg._arena.sync_debate(state["active_debate"], true, "大喝·舌战群儒!", true)
-	await capture.call("07_debate_hall.png", 3)
-	_close_top_dialog()
+	# 10. Phase 2: Upgraded SaveLoadDialog Codex Officer Inspector (portrait + radar + summary)
+	var d_codex := SaveLoadDialog.new("codex", data, state)
+	add_child(d_codex)
+	for ch in d_codex.body_vbox.get_children():
+		if ch is TabContainer:
+			(ch as TabContainer).current_tab = 3
+			break
+	await capture.call("p2_10_codex_inspector.png")
+	d_codex.queue_free()
 
-	# 8. Diplomacy (truce/surrender/reinforce) + Corps 2-4 dialog (外交劝降/停战/请援 + 第 2-4 军团管理弹窗)
-	_on_start_campaign("red-cliffs-208", "sun-wu", "standard")
-	DiplomacyCorpsEngine.set_alliance("sun-wu", "shu-han", 24, state)
-	DiplomacyCorpsEngine.create_corps(2, "sun-wu", "supply", "", ["kuaiji"], state)
-	_refresh_all()
-	_open_diplomacy_dialog()
-	await capture.call("08_diplomacy_corps.png", 5)
-	_close_top_dialog()
-
-	# 9. F2 Cheat & PK Built-in Editor dialog (F2 神策秘籍与 PK 内置编辑器)
-	_open_editor_cheat()
-	await capture.call("09_editor_cheat.png", 5)
-	_close_top_dialog()
-
-	print("[VERIFY] ALL 9 CAPTURES COMPLETE!")
+	# Verify portable save roundtrip
+	_quick_save()
+	var q_ok := not SaveManager.load_slot("quicksave").is_empty()
+	print("[VERIFY] Portable save quicksave ok=", q_ok)
+	print("[VERIFY] PHASE 1 + PHASE 2 (10 SHOTS) CAPTURES COMPLETE!")
 	get_tree().quit(0)

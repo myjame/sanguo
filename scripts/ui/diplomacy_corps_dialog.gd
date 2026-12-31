@@ -101,15 +101,38 @@ func _build_tab_diplomacy(tabs: TabContainer, pf: String) -> void:
 		card.add_theme_stylebox_override("panel", InkTheme.make_panel_style(bg, InkTheme.INK_BORDER, 1, 5))
 		dv.add_child(card)
 
+		var ch_row := HBoxContainer.new()
+		ch_row.add_theme_constant_override("separation", 12)
+		card.add_child(ch_row)
+
+		var leader_off: Dictionary = data.get("officers_by_name", {}).get(str(fac.get("leader_name", "")), {})
+		var fcol := Color(str(fac.get("color", "#5a8da8")))
+		var fp := OfficerPortrait.new(Vector2(66, 82))
+		fp.set_officer(leader_off, fcol, str(fac.get("name", "")).left(2))
+		ch_row.add_child(fp)
+
 		var cv := VBoxContainer.new()
-		cv.add_theme_constant_override("separation", 6)
-		card.add_child(cv)
+		cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cv.add_theme_constant_override("separation", 5)
+		ch_row.add_child(cv)
 
 		var lbl := Label.new()
 		lbl.text = "%s（%d城）   友好度：%d   关系：[%s]" % [str(fac["name"]), int(city_counts.get(target_fid, 0)), int(d["relation"]), treaty]
 		lbl.add_theme_font_override("font", InkTheme.get_font())
 		lbl.add_theme_color_override("font_color", InkTheme.JADE if allied else (InkTheme.GOLD if truced else InkTheme.INK_DEEP))
 		cv.add_child(lbl)
+
+		var rel_bar := ProgressBar.new()
+		rel_bar.min_value = 0
+		rel_bar.max_value = 100
+		rel_bar.value = clampi(int(d["relation"]), 0, 100)
+		rel_bar.show_percentage = false
+		rel_bar.custom_minimum_size = Vector2(0, 14)
+		var rel_val: int = int(d["relation"])
+		var fill_col: Color = InkTheme.JADE if rel_val >= 70 else (InkTheme.GOLD if rel_val >= 45 else InkTheme.CINNABAR)
+		rel_bar.add_theme_stylebox_override("background", InkTheme.make_progress_style(InkTheme.PAPER_DARK, InkTheme.INK_BORDER, 3))
+		rel_bar.add_theme_stylebox_override("fill", InkTheme.make_progress_style(fill_col, InkTheme.INK_DEEP, 3))
+		cv.add_child(rel_bar)
 
 		var row := HFlowContainer.new()
 		row.add_theme_constant_override("h_separation", 8)

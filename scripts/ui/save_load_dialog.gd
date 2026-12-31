@@ -259,18 +259,24 @@ func _build_codex() -> void:
 	for sk in data.get("skills", []):
 		DialogBase.add_info(s_v, "【%s】(%s) %s" % [str(sk["name"]), str(sk["category"]), str(sk["summary"])], InkTheme.INK_TEXT, 13)
 
-	# Sub-tab 4: 217位史实名将（带姓名搜索过滤框）
-	var o_wrap := VBoxContainer.new()
+	# Sub-tab 4: 217位史实名将（左右分栏：左侧检索列表 + 右侧暗漆鎏金名将检视器）
+	var o_wrap := HBoxContainer.new()
 	o_wrap.name = "217位史实名将"
-	o_wrap.add_theme_constant_override("separation", 8)
+	o_wrap.add_theme_constant_override("separation", 12)
 	tabs.add_child(o_wrap)
+
+	var o_left := VBoxContainer.new()
+	o_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	o_left.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	o_left.add_theme_constant_override("separation", 8)
+	o_wrap.add_child(o_left)
 
 	var search_row := HBoxContainer.new()
 	search_row.add_theme_constant_override("separation", 8)
-	o_wrap.add_child(search_row)
+	o_left.add_child(search_row)
 
 	var s_lbl := Label.new()
-	s_lbl.text = "检索名将："
+	s_lbl.text = "检索："
 	s_lbl.add_theme_font_override("font", InkTheme.get_font())
 	search_row.add_child(s_lbl)
 
@@ -289,39 +295,103 @@ func _build_codex() -> void:
 	clear_b.text = "清空"
 	search_row.add_child(clear_b)
 
-	var o_scroll := ScrollContainer.new()
-	o_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	o_wrap.add_child(o_scroll)
-	var o_v := VBoxContainer.new()
-	o_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	o_v.add_theme_constant_override("separation", 4)
-	o_scroll.add_child(o_v)
+	var off_list := ItemList.new()
+	off_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	off_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	off_list.custom_minimum_size = Vector2(380, 390)
+	o_left.add_child(off_list)
 
-	var off_rows: Array[Dictionary] = []
-	for o in data.get("officers", []):
-		var st: Dictionary = o.get("stats", {})
-		var sk_n: String = str(data.get("skills_by_id", {}).get(str(o.get("skill_id", "")), {}).get("name", "无"))
+	# 右侧暗漆鎏金名将检视器
+	var insp_p := PanelContainer.new()
+	insp_p.custom_minimum_size = Vector2(348, 0)
+	insp_p.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	insp_p.add_theme_stylebox_override("panel", InkTheme.make_lacquer_panel(8, 2, Color(0.11, 0.10, 0.09, 0.96)))
+	o_wrap.add_child(insp_p)
+
+	var insp_v := VBoxContainer.new()
+	insp_v.add_theme_constant_override("separation", 10)
+	insp_p.add_child(insp_v)
+
+	var insp_top := HBoxContainer.new()
+	insp_top.add_theme_constant_override("separation", 10)
+	insp_v.add_child(insp_top)
+
+	var insp_portrait := OfficerPortrait.new(Vector2(116, 144))
+	insp_top.add_child(insp_portrait)
+
+	var insp_radar := StatRadarView.new(Vector2(184, 144))
+	insp_top.add_child(insp_radar)
+
+	var insp_lbl := RichTextLabel.new()
+	insp_lbl.bbcode_enabled = true
+	insp_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	insp_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	insp_lbl.add_theme_font_size_override("normal_font_size", 14)
+	insp_lbl.add_theme_color_override("default_color", InkTheme.IVORY_TEXT)
+	insp_v.add_child(insp_lbl)
+
+	var all_officers: Array = data.get("officers", [])
+	var skills_by_id: Dictionary = data.get("skills_by_id", {})
+	var facs_by_id: Dictionary = data.get("factions_by_id", {})
+
+	var show_officer := func(o: Dictionary):
+		if o.is_empty():
+			insp_portrait.clear_officer()
+			insp_radar.set_stats({}, {})
+			insp_lbl.text = "未选择武将"
+			return
+		var sk_id: String = str(o.get("skill_id", ""))
+		var sk_def: Dictionary = skills_by_id.get(sk_id, {})
+		var sk_n: String = str(sk_def.get("name", "无"))
+		var sk_sum: String = str(sk_def.get("summary", "无特殊效果"))
+		var dfac_id: String = str(o.get("default_faction", "unaffiliated"))
+		var fdef: Dictionary = facs_by_id.get(dfac_id, {})
+		var fcol := Color(str(fdef.get("color", "#5a8da8")))
+		var fname: String = str(fdef.get("name", "在野"))
 		var courtesy: String = str(o.get("courtesy_name", ""))
-		var txt: String = "%s%s  统%d 武%d 智%d 政%d 魅%d  [%s]" % [
-			str(o["name"]), ("（字" + courtesy + "）" if courtesy != "" else ""),
-			int(st.get("leadership", 0)), int(st.get("might", 0)), int(st.get("intellect", 0)),
-			int(st.get("politics", 0)), int(st.get("charisma", 0)), sk_n
+		insp_portrait.set_officer(o, fcol, sk_n if sk_n != "无" else "")
+		insp_radar.set_stats(o.get("stats", {}), o.get("aptitudes", {}))
+		insp_lbl.text = "[color=#e5c878][font_size=18]%s[/font_size][/color]%s\n生卒：%d — %d 年  |  相性：%d\n默认归属：%s\n唯一特技：[color=#f0c954]【%s】[/color]\n[color=#d9cba8]%s[/color]" % [
+			str(o.get("name", "")),
+			("（字" + courtesy + "）" if courtesy != "" else ""),
+			int(o.get("born", 0)), int(o.get("died", 0)),
+			int(o.get("affinity_value", 75)),
+			fname,
+			sk_n,
+			sk_sum
 		]
-		var l: Label = DialogBase.add_info(o_v, txt, InkTheme.INK_TEXT, 13)
-		var key_str: String = (str(o["name"]) + "|" + courtesy + "|" + sk_n).to_lower()
-		off_rows.append({"label": l, "key": key_str})
+
+	off_list.item_selected.connect(func(idx: int):
+		var meta: Variant = off_list.get_item_metadata(idx)
+		if meta is Dictionary:
+			show_officer.call(meta as Dictionary)
+	)
 
 	var apply_filter := func(q: String):
 		_officer_search_text = q
 		var kw: String = q.strip_edges().to_lower()
+		off_list.clear()
 		var matched: int = 0
-		for rec in off_rows:
-			var show_it: bool = (kw == "" or str(rec["key"]).contains(kw))
-			var lbl_node: Label = rec["label"]
-			lbl_node.visible = show_it
-			if show_it:
-				matched += 1
-		count_lbl.text = "显示 %d / %d" % [matched, off_rows.size()]
+		for o in all_officers:
+			var st: Dictionary = o.get("stats", {})
+			var sk_n: String = str(skills_by_id.get(str(o.get("skill_id", "")), {}).get("name", "无"))
+			var courtesy: String = str(o.get("courtesy_name", ""))
+			var key_str: String = (str(o["name"]) + "|" + courtesy + "|" + sk_n).to_lower()
+			if kw != "" and not key_str.contains(kw):
+				continue
+			var row_txt: String = "%s%s  统%d 武%d 智%d  [%s]" % [
+				str(o["name"]), ("·" + courtesy if courtesy != "" else ""),
+				int(st.get("leadership", 0)), int(st.get("might", 0)), int(st.get("intellect", 0)), sk_n
+			]
+			off_list.add_item(row_txt)
+			off_list.set_item_metadata(matched, o)
+			matched += 1
+		count_lbl.text = "%d / %d" % [matched, all_officers.size()]
+		if matched > 0:
+			off_list.select(0)
+			show_officer.call(off_list.get_item_metadata(0))
+		else:
+			show_officer.call({})
 
 	search_edit.text_changed.connect(func(v: String): apply_filter.call(v))
 	clear_b.pressed.connect(func():
@@ -358,4 +428,34 @@ func _build_settings() -> void:
 		SaveManager.save_settings(cfg)
 	)
 	body_vbox.add_child(vol)
+
+	body_vbox.add_child(HSeparator.new())
+	var cb_bgm := CheckBox.new()
+	cb_bgm.text = "启用柔和古风背景音乐（五声音阶古筝循环）"
+	cb_bgm.button_pressed = bool(cfg.get("bgm_enabled", true))
+	cb_bgm.toggled.connect(func(v: bool):
+		cfg["bgm_enabled"] = v
+		SoundEngine.bgm_enabled = v
+		SoundEngine.update_bgm_state()
+		SaveManager.save_settings(cfg)
+	)
+	body_vbox.add_child(cb_bgm)
+
+	var bvol_lbl := Label.new()
+	bvol_lbl.add_theme_font_override("font", InkTheme.get_font())
+	bvol_lbl.text = "背景音乐音量：%d%%" % int(round(float(cfg.get("bgm_volume", 0.28)) * 100.0))
+	body_vbox.add_child(bvol_lbl)
+	var bvol := HSlider.new()
+	bvol.min_value = 0.0
+	bvol.max_value = 1.0
+	bvol.step = 0.04
+	bvol.value = float(cfg.get("bgm_volume", 0.28))
+	bvol.value_changed.connect(func(v: float):
+		cfg["bgm_volume"] = v
+		SoundEngine.bgm_volume = v
+		bvol_lbl.text = "背景音乐音量：%d%%" % int(round(v * 100.0))
+		SoundEngine.update_bgm_state()
+		SaveManager.save_settings(cfg)
+	)
+	body_vbox.add_child(bvol)
 	DialogBase.add_info(body_vbox, "渲染后端：Godot 4.8 GL Compatibility  |  便携目录：%s" % SaveManager.saves_dir, InkTheme.INK_MUTED, 13)

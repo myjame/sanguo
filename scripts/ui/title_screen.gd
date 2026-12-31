@@ -1,9 +1,12 @@
 class_name TitleScreen
 extends Control
 
-## 水墨卷轴主菜单（9史实剧本 / 继续存档 / 决战称霸8关 / 自建武将 / 群英宝鉴 / 退出）
+## RTK11 PK 风格三段式水墨卷轴主界面：
+## 1) landing: 全屏流动水墨远山 + 竖排暗漆鎏金菜单
+## 2) new_game: 9大剧本 + 交互式中国版图点城选势力 + 君主肖像/五维雷达
+## 3) challenge: 8关 PK 决战称霸双将对阵选关页
 
-signal start_campaign(scenario_id: String, faction_id: String, difficulty: String)
+signal start_campaign(scenario_id: String, faction_id: String, difficulty: String, no_lifespan_override: int)
 signal start_challenge(challenge_id: String)
 signal continue_save(slot: String)
 signal open_custom_heroes
@@ -11,11 +14,16 @@ signal open_codex
 signal open_settings
 
 var data: Dictionary = {}
-var _scenario_idx: int = 5 # Default: 208 赤壁风云
-var _faction_opt: OptionButton
-var _diff_opt: OptionButton
-var _sc_desc: Label
-var _sc_list: ItemList
+var _view_mode: String = "landing" # "landing" | "new_game" | "challenge"
+var _content_root: Control = null
+var _scenario_idx: int = 5 # 208 赤壁风云
+var _selected_faction: String = "shu-han"
+var _selected_difficulty: String = "standard"
+var _no_lifespan_override: int = -1 # -1=按剧本默认, 0=强制开启寿命, 1=强制无寿命
+var _selected_challenge_idx: int = 0
+var _terrain_cache: PackedStringArray = PackedStringArray()
+var _anim_t: float = 0.0
+var _art_bg: Control = null
 
 func _ready() -> void:
 	anchor_left = 0.0
@@ -26,7 +34,15 @@ func _ready() -> void:
 	offset_top = 0.0
 	offset_right = 0.0
 	offset_bottom = 0.0
-	_build_ui()
+	if data.has("settlements"):
+		_terrain_cache = MapGenerator.generate_terrain(data["settlements"])
+	_build_shell()
+	show_view("landing")
+
+func _process(delta: float) -> void:
+	_anim_t += delta
+	if _art_bg != null and is_instance_valid(_art_bg):
+		_art_bg.queue_redraw()
 
 func _fill_parent(c: Control) -> void:
 	c.anchor_left = 0.0
@@ -38,217 +54,669 @@ func _fill_parent(c: Control) -> void:
 	c.offset_right = 0.0
 	c.offset_bottom = 0.0
 
-func _build_ui() -> void:
-	# Ink wash parchment background with shader
+func _build_shell() -> void:
 	var bg := ColorRect.new()
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/ink_wash.gdshader")
 	mat.set_shader_parameter("season_tint", Color(0.93, 0.89, 0.79, 1.0))
-	mat.set_shader_parameter("vignette_strength", 0.25)
+	mat.set_shader_parameter("vignette_strength", 0.28)
 	bg.material = mat
 	add_child(bg)
 	_fill_parent(bg)
 
-	# Decorative mountain silhouette drawn via custom Control
-	var art := Control.new()
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	art.draw.connect(func():
-		var w := art.size.x
-		var h := art.size.y
-		art.draw_colored_polygon(PackedVector2Array([
-			Vector2(0, h), Vector2(0, h * 0.62), Vector2(w * 0.14, h * 0.44), Vector2(w * 0.30, h * 0.68),
-			Vector2(w * 0.48, h * 0.42), Vector2(w * 0.68, h * 0.66), Vector2(w * 0.86, h * 0.48), Vector2(w, h * 0.60), Vector2(w, h)
-		]), Color(0.32, 0.37, 0.34, 0.16))
-		art.draw_colored_polygon(PackedVector2Array([
-			Vector2(0, h), Vector2(0, h * 0.76), Vector2(w * 0.22, h * 0.58), Vector2(w * 0.44, h * 0.78),
-			Vector2(w * 0.64, h * 0.55), Vector2(w * 0.88, h * 0.74), Vector2(w, h * 0.66), Vector2(w, h)
-		]), Color(0.22, 0.26, 0.24, 0.18))
-		# Vermilion sun seal
-		art.draw_circle(Vector2(w * 0.82, h * 0.20), 46.0, Color(0.62, 0.20, 0.16, 0.18))
-	)
-	add_child(art)
-	_fill_parent(art)
+	_art_bg = Control.new()
+	_art_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_art_bg.draw.connect(_draw_ink_backdrop)
+	add_child(_art_bg)
+	_fill_parent(_art_bg)
 
+	_content_root = Control.new()
+	add_child(_content_root)
+	_fill_parent(_content_root)
+
+func _draw_ink_backdrop() -> void:
+	var w: float = _art_bg.size.x
+	var h: float = _art_bg.size.y
+	if w < 10.0 or h < 10.0:
+		return
+	var drift: float = sin(_anim_t * 0.35) * 18.0
+	# 朱砂旭日
+	_art_bg.draw_circle(Vector2(w * 0.28, h * 0.24), minf(w, h) * 0.11, Color(0.62, 0.20, 0.16, 0.22))
+	_art_bg.draw_arc(Vector2(w * 0.28, h * 0.24), minf(w, h) * 0.118, 0.0, TAU, 48, Color(0.72, 0.58, 0.31, 0.24), 1.5)
+	# 三层青绿水墨远山
+	_art_bg.draw_colored_polygon(PackedVector2Array([
+		Vector2(0, h), Vector2(0, h * 0.58), Vector2(w * 0.12, h * 0.42), Vector2(w * 0.26, h * 0.62),
+		Vector2(w * 0.42, h * 0.38), Vector2(w * 0.60, h * 0.60), Vector2(w * 0.78, h * 0.44), Vector2(w * 0.92, h * 0.54),
+		Vector2(w, h * 0.50), Vector2(w, h)
+	]), Color(0.28, 0.36, 0.34, 0.16))
+	_art_bg.draw_colored_polygon(PackedVector2Array([
+		Vector2(0, h), Vector2(0, h * 0.70), Vector2(w * 0.18, h * 0.52), Vector2(w * 0.35, h * 0.72),
+		Vector2(w * 0.52, h * 0.49), Vector2(w * 0.72, h * 0.68), Vector2(w * 0.88, h * 0.56), Vector2(w, h * 0.66), Vector2(w, h)
+	]), Color(0.20, 0.26, 0.24, 0.20))
+	_art_bg.draw_colored_polygon(PackedVector2Array([
+		Vector2(0, h), Vector2(0, h * 0.82), Vector2(w * 0.24, h * 0.68), Vector2(w * 0.48, h * 0.84),
+		Vector2(w * 0.70, h * 0.66), Vector2(w * 0.90, h * 0.80), Vector2(w, h * 0.76), Vector2(w, h)
+	]), Color(0.14, 0.16, 0.15, 0.22))
+	# 飘墨云雾带
+	_art_bg.draw_rect(Rect2(w * 0.05 + drift, h * 0.62, w * 0.38, 22), Color(0.96, 0.93, 0.86, 0.16))
+	_art_bg.draw_rect(Rect2(w * 0.46 - drift * 0.8, h * 0.54, w * 0.36, 18), Color(0.96, 0.93, 0.86, 0.13))
+
+func show_view(mode: String) -> void:
+	_view_mode = mode
+	for c in _content_root.get_children():
+		c.queue_free()
+	if mode == "landing":
+		_build_landing()
+	elif mode == "new_game":
+		_sync_default_faction_for_scenario()
+		_build_new_game()
+	elif mode == "challenge":
+		_build_challenge()
+
+# ---------------------------------------------------------------------------
+# 视图 1：RTK11 水墨卷轴主界面（landing）
+# ---------------------------------------------------------------------------
+func _build_landing() -> void:
 	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 48)
-	margin.add_theme_constant_override("margin_right", 48)
-	margin.add_theme_constant_override("margin_top", 30)
-	margin.add_theme_constant_override("margin_bottom", 24)
-	add_child(margin)
+	margin.add_theme_constant_override("margin_left", 72)
+	margin.add_theme_constant_override("margin_right", 84)
+	margin.add_theme_constant_override("margin_top", 56)
+	margin.add_theme_constant_override("margin_bottom", 40)
+	_content_root.add_child(margin)
 	_fill_parent(margin)
 
-	var root_v := VBoxContainer.new()
-	root_v.add_theme_constant_override("separation", 18)
-	margin.add_child(root_v)
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 48)
+	margin.add_child(hbox)
 
-	# Title Banner
-	var top := HBoxContainer.new()
-	root_v.add_child(top)
-	var title_v := VBoxContainer.new()
-	title_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(title_v)
-	var main_title := Label.new()
-	main_title.text = "群 雄 志 · 三 国 策 略 战 役"
-	main_title.add_theme_font_size_override("font_size", 44)
-	main_title.add_theme_color_override("font_color", InkTheme.INK_DEEP)
-	title_v.add_child(main_title)
-	var sub := Label.new()
-	sub.text = "v4.1.0 Godot 4 原生离线桌面版  |  全面对标《三国志11 威力加强版》  |  96×64 六角格无缝舆图 · 吸收合并 · 单挑舌战 · 连环火海"
-	sub.add_theme_font_size_override("font_size", 15)
-	sub.add_theme_color_override("font_color", InkTheme.CINNABAR)
-	title_v.add_child(sub)
+	# 左侧宏大书法标题与印鉴
+	var left_v := VBoxContainer.new()
+	left_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	left_v.add_theme_constant_override("separation", 18)
+	hbox.add_child(left_v)
 
-	var seal_panel := PanelContainer.new()
-	seal_panel.add_theme_stylebox_override("panel", InkTheme.make_panel_style(InkTheme.CINNABAR, InkTheme.INK_DEEP, 2, 4))
-	top.add_child(seal_panel)
-	var seal_lbl := Label.new()
-	seal_lbl.text = "便携单机\n典藏版"
-	seal_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	seal_lbl.add_theme_color_override("font_color", InkTheme.PAPER_PANEL)
-	seal_lbl.add_theme_font_size_override("font_size", 16)
-	seal_panel.add_child(seal_lbl)
+	var seal_row := HBoxContainer.new()
+	seal_row.add_theme_constant_override("separation", 12)
+	left_v.add_child(seal_row)
+	var seal_p := PanelContainer.new()
+	var ssb := StyleBoxFlat.new()
+	ssb.bg_color = InkTheme.CINNABAR
+	ssb.border_color = InkTheme.BRASS_LIGHT
+	ssb.set_border_width_all(2)
+	ssb.set_corner_radius_all(4)
+	ssb.content_margin_left = 10
+	ssb.content_margin_right = 10
+	ssb.content_margin_top = 4
+	ssb.content_margin_bottom = 4
+	seal_p.add_theme_stylebox_override("panel", ssb)
+	seal_row.add_child(seal_p)
+	var seal_l := Label.new()
+	seal_l.text = "威力加强典藏版 · v4.2"
+	seal_l.add_theme_color_override("font_color", InkTheme.IVORY_TEXT)
+	seal_l.add_theme_font_size_override("font_size", 15)
+	seal_p.add_child(seal_l)
 
-	# Main 2-column content
-	var cols := HBoxContainer.new()
-	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cols.add_theme_constant_override("separation", 22)
-	root_v.add_child(cols)
+	var title := Label.new()
+	title.text = "群 雄 志"
+	title.add_theme_font_size_override("font_size", 86)
+	title.add_theme_color_override("font_color", InkTheme.INK_DEEP)
+	left_v.add_child(title)
 
-	# Left: Scenario & Faction Selector
-	var left_p := PanelContainer.new()
-	left_p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_p.size_flags_stretch_ratio = 1.4
-	cols.add_child(left_p)
-	var lv := VBoxContainer.new()
-	lv.add_theme_constant_override("separation", 10)
-	left_p.add_child(lv)
+	var sub_title := Label.new()
+	sub_title.text = "三 国 策 略 战 役"
+	sub_title.add_theme_font_size_override("font_size", 32)
+	sub_title.add_theme_color_override("font_color", InkTheme.CINNABAR)
+	left_v.add_child(sub_title)
 
-	DialogBase.add_info(lv, "一、选择历史剧本（共 9 个剧本，含 251 英雄集结）", InkTheme.INK_DEEP, 18)
-	_sc_list = ItemList.new()
-	_sc_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_sc_list.custom_minimum_size = Vector2(0, 340)
-	for sc in data.get("scenarios", []):
-		var tag := " [无寿命限制]" if bool(sc.get("no_lifespan", false)) else ""
-		_sc_list.add_item("%d年 · %s%s" % [int(sc["year"]), str(sc["name"]), tag])
-	_sc_list.select(_scenario_idx)
-	_sc_list.item_selected.connect(_on_scenario_selected)
-	lv.add_child(_sc_list)
+	var tagline := Label.new()
+	tagline.text = "对标《三国志11 威力加强版》  ·  原生离线便携桌面客户端\n96×64 无缝六角格中国舆图  |  吸收合并  |  单挑舌战  |  连环火海"
+	tagline.add_theme_font_size_override("font_size", 17)
+	tagline.add_theme_color_override("font_color", Color("#473d31"))
+	left_v.add_child(tagline)
 
-	_sc_desc = DialogBase.add_info(lv, "", InkTheme.INK_MUTED, 14)
+	# 右侧 RTK11 经典竖排暗漆鎏金菜单卡片
+	var menu_p := PanelContainer.new()
+	menu_p.custom_minimum_size = Vector2(360, 0)
+	menu_p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var msb := InkTheme.make_lacquer_panel(10, 2, Color(0.11, 0.10, 0.09, 0.90))
+	msb.content_margin_left = 24
+	msb.content_margin_right = 24
+	msb.content_margin_top = 24
+	msb.content_margin_bottom = 22
+	menu_p.add_theme_stylebox_override("panel", msb)
+	hbox.add_child(menu_p)
 
-	var opt_row := HBoxContainer.new()
-	opt_row.add_theme_constant_override("separation", 12)
-	lv.add_child(opt_row)
-	opt_row.add_child(_make_lbl("执掌势力："))
-	_faction_opt = OptionButton.new()
-	_faction_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	opt_row.add_child(_faction_opt)
-	opt_row.add_child(_make_lbl("难度："))
-	_diff_opt = OptionButton.new()
-	_diff_opt.add_item("初级（轻松）", 0)
-	_diff_opt.add_item("上级（标准）", 1)
-	_diff_opt.add_item("超级（挑战）", 2)
-	_diff_opt.select(1)
-	opt_row.add_child(_diff_opt)
+	var mv := VBoxContainer.new()
+	mv.add_theme_constant_override("separation", 12)
+	menu_p.add_child(mv)
 
-	var start_btn := Button.new()
-	start_btn.text = "起 兵 逐 鹿（开始新战役）"
-	start_btn.custom_minimum_size = Vector2(0, 46)
-	start_btn.add_theme_font_size_override("font_size", 19)
-	InkTheme.style_primary_button(start_btn)
-	start_btn.pressed.connect(func():
-		var sc: Dictionary = data["scenarios"][_scenario_idx]
-		var fid := str(_faction_opt.get_item_metadata(_faction_opt.selected))
-		var diffs := ["easy", "standard", "super"]
-		SoundEngine.play("seal")
-		start_campaign.emit(str(sc["id"]), fid, diffs[_diff_opt.selected])
-	)
-	lv.add_child(start_btn)
+	var mhead := Label.new()
+	mhead.text = "— 霸 业 启 程 —"
+	mhead.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mhead.add_theme_font_size_override("font_size", 18)
+	mhead.add_theme_color_override("font_color", InkTheme.BRASS_LIGHT)
+	mv.add_child(mhead)
 
-	# Right: Continue / PK Challenges / Tools
-	var right_p := PanelContainer.new()
-	right_p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_p.size_flags_stretch_ratio = 1.0
-	cols.add_child(right_p)
-	var rv := VBoxContainer.new()
-	rv.add_theme_constant_override("separation", 8)
-	right_p.add_child(rv)
+	var add_mbtn := func(txt: String, sub: String, primary: bool, disabled_flag: bool, fn: Callable):
+		var b := Button.new()
+		b.text = txt if sub == "" else "%s\n%s" % [txt, sub]
+		b.custom_minimum_size = Vector2(0, 56 if sub != "" else 44)
+		b.add_theme_font_size_override("font_size", 17 if primary else 15)
+		b.disabled = disabled_flag
+		if primary:
+			InkTheme.style_lacquer_accent_button(b)
+		else:
+			InkTheme.style_lacquer_button(b)
+		b.pressed.connect(fn)
+		mv.add_child(b)
 
 	var latest := SaveManager.get_latest_save_slot()
-	var cont_btn := Button.new()
-	cont_btn.text = "继续上次战局（%s）" % (latest if latest != "" else "暂无存档")
-	cont_btn.disabled = (latest == "")
-	cont_btn.custom_minimum_size = Vector2(0, 42)
-	InkTheme.style_jade_button(cont_btn)
-	cont_btn.pressed.connect(func():
+	var latest_sub := "暂无本地存档"
+	if latest != "":
+		for info in SaveManager.list_slots():
+			if str(info.get("slot", "")) == latest and not bool(info.get("empty", false)):
+				var fname := str(data.get("factions_by_id", {}).get(str(info.get("player_faction", "")), {}).get("name", str(info.get("player_faction", ""))))
+				latest_sub = "%s · %d年%d月 · %s" % [str(info.get("scenario_name", "")), int(info.get("year", 0)), int(info.get("month", 0)), fname]
+				break
+
+	add_mbtn.call("新  游  戏", "9 大历史剧本 · 版图点城选势力", true, false, func():
+		SoundEngine.play("seal")
+		show_view("new_game")
+	)
+	add_mbtn.call("继  续  战  局", latest_sub, false, latest == "", func():
 		SoundEngine.play("seal")
 		continue_save.emit(latest)
 	)
-	rv.add_child(cont_btn)
+	add_mbtn.call("决  战  称  霸", "8 关经典名战微操挑战", false, false, func():
+		SoundEngine.play("march")
+		show_view("challenge")
+	)
+	add_mbtn.call("新 武 将 登 录", "", false, false, func():
+		SoundEngine.play("click")
+		open_custom_heroes.emit()
+	)
+	add_mbtn.call("群英宝鉴 · 功勋殿", "", false, false, func():
+		SoundEngine.play("click")
+		open_codex.emit()
+	)
+	add_mbtn.call("系  统  设  置", "", false, false, func():
+		SoundEngine.play("click")
+		open_settings.emit()
+	)
+	add_mbtn.call("退  出  游  戏", "", false, false, func():
+		get_tree().quit()
+	)
 
-	rv.add_child(HSeparator.new())
-	DialogBase.add_info(rv, "二、PK 决战称霸模式（8 关独立战役微操挑战）", InkTheme.INK_DEEP, 16)
-	var ch_scroll := ScrollContainer.new()
-	ch_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	ch_scroll.custom_minimum_size = Vector2(0, 300)
-	rv.add_child(ch_scroll)
-	var ch_v := VBoxContainer.new()
-	ch_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ch_v.add_theme_constant_override("separation", 5)
-	ch_scroll.add_child(ch_v)
-	for ch in data.get("challenges", []):
-		var cb := Button.new()
-		cb.text = "%s %s（限%d旬）" % [str(ch["difficulty"]), str(ch["name"]), int(ch["limit_xuns"])]
-		cb.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		cb.tooltip_text = str(ch["objective"])
-		var cid := str(ch["id"])
-		cb.pressed.connect(func():
-			SoundEngine.play("march")
-			start_challenge.emit(cid)
+	var foot := Label.new()
+	foot.text = "便携存档目录：%s" % SaveManager.saves_dir
+	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	foot.add_theme_font_size_override("font_size", 11)
+	foot.add_theme_color_override("font_color", InkTheme.MUTED_GOLD)
+	mv.add_child(foot)
+
+# ---------------------------------------------------------------------------
+# 视图 2：RTK11 剧本与交互式中国版图选势力页（new_game）
+# ---------------------------------------------------------------------------
+func _sync_default_faction_for_scenario() -> void:
+	var scenarios: Array = data.get("scenarios", [])
+	if scenarios.is_empty():
+		return
+	_scenario_idx = clampi(_scenario_idx, 0, scenarios.size() - 1)
+	var sc: Dictionary = scenarios[_scenario_idx]
+	var afs: Array = sc.get("active_factions", [])
+	if not afs.has(_selected_faction) and afs.size() > 0:
+		_selected_faction = "shu-han" if afs.has("shu-han") else ("cao-wei" if afs.has("cao-wei") else str(afs[0]))
+
+func _build_new_game() -> void:
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 18)
+	_content_root.add_child(margin)
+	_fill_parent(margin)
+
+	var root_v := VBoxContainer.new()
+	root_v.add_theme_constant_override("separation", 12)
+	margin.add_child(root_v)
+
+	# 暗漆顶栏
+	var bar := PanelContainer.new()
+	bar.add_theme_stylebox_override("panel", InkTheme.make_lacquer_panel(6, 2))
+	root_v.add_child(bar)
+	var bh := HBoxContainer.new()
+	bar.add_child(bh)
+	var bt := Label.new()
+	bt.text = "选择历史剧本与执掌势力  （直接点击中国版图上任意都市即可切换势力！）"
+	bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bt.add_theme_font_size_override("font_size", 19)
+	bt.add_theme_color_override("font_color", InkTheme.BRASS_LIGHT)
+	bh.add_child(bt)
+	var back_b := Button.new()
+	back_b.text = "← 返回主菜单"
+	InkTheme.style_lacquer_button(back_b)
+	back_b.pressed.connect(func():
+		SoundEngine.play("click")
+		show_view("landing")
+	)
+	bh.add_child(back_b)
+
+	# 三栏主体
+	var cols := HBoxContainer.new()
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cols.add_theme_constant_override("separation", 14)
+	root_v.add_child(cols)
+
+	# 左栏：9 剧本竖排卡片
+	var left_p := PanelContainer.new()
+	left_p.custom_minimum_size = Vector2(265, 0)
+	left_p.add_theme_stylebox_override("panel", InkTheme.make_lacquer_panel(6, 2))
+	cols.add_child(left_p)
+	var l_scroll := ScrollContainer.new()
+	l_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_p.add_child(l_scroll)
+	var lv := VBoxContainer.new()
+	lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lv.add_theme_constant_override("separation", 6)
+	l_scroll.add_child(lv)
+	var lh := Label.new()
+	lh.text = "九大历史剧本"
+	lh.add_theme_color_override("font_color", InkTheme.BRASS_LIGHT)
+	lh.add_theme_font_size_override("font_size", 16)
+	lv.add_child(lh)
+
+	var scenarios: Array = data.get("scenarios", [])
+	for i in range(scenarios.size()):
+		var sc: Dictionary = scenarios[i]
+		var tag := " [无寿命]" if bool(sc.get("no_lifespan", false)) else ""
+		var sb_btn := Button.new()
+		sb_btn.text = "%d年 · %s%s" % [int(sc["year"]), str(sc["name"]), tag]
+		sb_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		sb_btn.custom_minimum_size = Vector2(0, 44)
+		if i == _scenario_idx:
+			InkTheme.style_lacquer_accent_button(sb_btn)
+		else:
+			InkTheme.style_lacquer_button(sb_btn)
+		var captured_i: int = i
+		sb_btn.pressed.connect(func():
+			_scenario_idx = captured_i
+			_no_lifespan_override = -1
+			_sync_default_faction_for_scenario()
+			SoundEngine.play("click")
+			_build_new_game_refresh()
 		)
-		ch_v.add_child(cb)
+		lv.add_child(sb_btn)
 
-	rv.add_child(HSeparator.new())
-	var tools := GridContainer.new()
-	tools.columns = 2
-	tools.add_theme_constant_override("h_separation", 8)
-	tools.add_theme_constant_override("v_separation", 8)
-	rv.add_child(tools)
-	var b_hero := Button.new()
-	b_hero.text = "自建新武将"
-	b_hero.pressed.connect(func(): open_custom_heroes.emit())
-	tools.add_child(b_hero)
-	var b_codex := Button.new()
-	b_codex.text = "群英宝鉴/功勋"
-	b_codex.pressed.connect(func(): open_codex.emit())
-	tools.add_child(b_codex)
-	var b_set := Button.new()
-	b_set.text = "系统设置"
-	b_set.pressed.connect(func(): open_settings.emit())
-	tools.add_child(b_set)
-	var b_quit := Button.new()
-	b_quit.text = "退出桌面端"
-	b_quit.pressed.connect(func(): get_tree().quit())
-	tools.add_child(b_quit)
+	var cur_sc: Dictionary = scenarios[_scenario_idx]
 
-	DialogBase.add_info(root_v, "便携存档路径：%s" % SaveManager.saves_dir, InkTheme.INK_MUTED, 13)
-	_on_scenario_selected(_scenario_idx)
+	# 中栏：交互式中国版图预览画布
+	var mid_p := PanelContainer.new()
+	mid_p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid_p.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mid_p.add_theme_stylebox_override("panel", InkTheme.make_lacquer_panel(6, 2, Color(0.14, 0.13, 0.11, 0.94)))
+	cols.add_child(mid_p)
+	var mid_v := VBoxContainer.new()
+	mid_v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mid_v.add_theme_constant_override("separation", 6)
+	mid_p.add_child(mid_v)
 
-func _on_scenario_selected(idx: int) -> void:
-	_scenario_idx = idx
-	var sc: Dictionary = data["scenarios"][idx]
-	_sc_desc.text = "%s\n目标：%s" % [str(sc["description"]), str(sc["objective"])]
-	_faction_opt.clear()
-	var i := 0
-	for fid in sc.get("active_factions", []):
-		var fname := str(data["factions_by_id"].get(fid, {}).get("name", fid))
-		_faction_opt.add_item(fname, i)
-		_faction_opt.set_item_metadata(i, str(fid))
-		i += 1
-	if _faction_opt.item_count > 0:
-		_faction_opt.select(0)
+	var sc_banner := Label.new()
+	sc_banner.text = "【%d年 · %s】 %s" % [int(cur_sc["year"]), str(cur_sc["name"]), str(cur_sc["description"])]
+	sc_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sc_banner.add_theme_color_override("font_color", InkTheme.IVORY_TEXT)
+	sc_banner.add_theme_font_size_override("font_size", 13)
+	mid_v.add_child(sc_banner)
 
-func _make_lbl(txt: String) -> Label:
-	var l := Label.new()
-	l.text = txt
-	return l
+	var map_ctrl := _ChinaPickerMap.new()
+	map_ctrl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_ctrl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	map_ctrl.custom_minimum_size = Vector2(460, 380)
+	map_ctrl.setup(data, _terrain_cache, cur_sc, _selected_faction)
+	map_ctrl.faction_picked.connect(func(fid: String):
+		_selected_faction = fid
+		SoundEngine.play("click")
+		_build_new_game_refresh()
+	)
+	mid_v.add_child(map_ctrl)
+
+	# 底部势力快捷切换条
+	var fac_strip := HFlowContainer.new()
+	fac_strip.add_theme_constant_override("h_separation", 6)
+	fac_strip.add_theme_constant_override("v_separation", 5)
+	mid_v.add_child(fac_strip)
+	for fid in cur_sc.get("active_factions", []):
+		var fdef: Dictionary = data["factions_by_id"].get(str(fid), {})
+		var fb := Button.new()
+		fb.text = str(fdef.get("name", fid))
+		fb.add_theme_font_size_override("font_size", 12)
+		if str(fid) == _selected_faction:
+			InkTheme.style_lacquer_accent_button(fb)
+		else:
+			InkTheme.style_lacquer_button(fb)
+		var cfid: String = str(fid)
+		fb.pressed.connect(func():
+			_selected_faction = cfid
+			SoundEngine.play("click")
+			_build_new_game_refresh()
+		)
+		fac_strip.add_child(fb)
+
+	# 右栏：君主肖像 + 五维雷达 + 势力详情 + 起兵按钮
+	var right_p := PanelContainer.new()
+	right_p.custom_minimum_size = Vector2(345, 0)
+	right_p.add_theme_stylebox_override("panel", InkTheme.make_lacquer_panel(6, 2))
+	cols.add_child(right_p)
+	var rv := VBoxContainer.new()
+	rv.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rv.add_theme_constant_override("separation", 10)
+	right_p.add_child(rv)
+
+	var fdef: Dictionary = data["factions_by_id"].get(_selected_faction, {})
+	var fcol := Color(str(fdef.get("color", "#5a8da8")))
+	var leader_name: String = str(cur_sc.get("leaders", {}).get(_selected_faction, fdef.get("leader", "")))
+	var leader_off: Dictionary = data["officers_by_name"].get(leader_name, {})
+	var leader_sk: String = str(data["skills_by_id"].get(str(leader_off.get("skill_id", "")), {}).get("name", ""))
+
+	var head_l := Label.new()
+	head_l.text = "%s  「%s」" % [str(fdef.get("name", _selected_faction)), str(fdef.get("epithet", ""))]
+	head_l.add_theme_font_size_override("font_size", 20)
+	head_l.add_theme_color_override("font_color", InkTheme.BRASS_LIGHT)
+	rv.add_child(head_l)
+
+	var pr_row := HBoxContainer.new()
+	pr_row.add_theme_constant_override("separation", 10)
+	rv.add_child(pr_row)
+	var portrait := OfficerPortrait.new(Vector2(118, 146))
+	portrait.set_officer(leader_off, fcol, leader_sk)
+	pr_row.add_child(portrait)
+
+	var radar := StatRadarView.new(Vector2(180, 146))
+	radar.set_stats(leader_off.get("stats", {}), leader_off.get("aptitudes", {}))
+	pr_row.add_child(radar)
+
+	# 计算该势力城数、将领数与代表名将
+	var holdings: Array = cur_sc.get("holdings", {}).get(_selected_faction, [])
+	var city_names: Array[String] = []
+	var tot_troops: int = 0
+	for cid in holdings:
+		var sd: Dictionary = data["settlements_by_id"].get(str(cid), {})
+		if not sd.is_empty():
+			city_names.append(str(sd["name"]))
+			tot_troops += int(sd.get("base_troops", 0))
+	var ov: Dictionary = cur_sc.get("officer_overrides", {})
+	var fac_offs: Array = []
+	for o in data["officers"]:
+		var on: String = str(o["name"])
+		var ofac: String = str(ov.get(on, o.get("default_faction", "")))
+		if ofac == _selected_faction:
+			fac_offs.append(o)
+	fac_offs.sort_custom(func(a, b):
+		var sa: int = int(a["stats"]["leadership"]) + int(a["stats"]["might"]) + int(a["stats"]["intellect"])
+		var sb: int = int(b["stats"]["leadership"]) + int(b["stats"]["might"]) + int(b["stats"]["intellect"])
+		return sa > sb
+	)
+	var rep_names: Array[String] = []
+	for i in range(mini(6, fac_offs.size())):
+		rep_names.append(str(fac_offs[i]["name"]))
+
+	var stat_lbl := Label.new()
+	stat_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stat_lbl.text = "君主：%s  |  城池：%d 座  |  兵力：约 %d\n领地：%s\n名将（%d人）：%s" % [
+		leader_name, holdings.size(), tot_troops,
+		"、".join(city_names.slice(0, mini(6, city_names.size()))) + (" 等" if city_names.size() > 6 else ""),
+		fac_offs.size(), "、".join(rep_names) if rep_names.size() > 0 else "待招揽"
+	]
+	stat_lbl.add_theme_font_size_override("font_size", 13)
+	stat_lbl.add_theme_color_override("font_color", InkTheme.IVORY_TEXT)
+	rv.add_child(stat_lbl)
+
+	var diff_row := HBoxContainer.new()
+	diff_row.add_theme_constant_override("separation", 6)
+	rv.add_child(diff_row)
+	for pair in [["easy", "初级"], ["standard", "上级"], ["super", "超级"]]:
+		var db := Button.new()
+		db.text = pair[1]
+		db.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if _selected_difficulty == pair[0]:
+			InkTheme.style_lacquer_accent_button(db)
+		else:
+			InkTheme.style_lacquer_button(db)
+		var cd: String = pair[0]
+		db.pressed.connect(func():
+			_selected_difficulty = cd
+			_build_new_game_refresh()
+		)
+		diff_row.add_child(db)
+
+	var life_cb := CheckBox.new()
+	life_cb.text = "无寿命限制（名将永不老死）"
+	life_cb.button_pressed = (bool(cur_sc.get("no_lifespan", false)) if _no_lifespan_override == -1 else (_no_lifespan_override == 1))
+	InkTheme.style_lacquer_checkbox(life_cb)
+	life_cb.toggled.connect(func(v: bool): _no_lifespan_override = 1 if v else 0)
+	rv.add_child(life_cb)
+
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rv.add_child(spacer)
+
+	var go_b := Button.new()
+	go_b.text = "起 兵 逐 鹿（开始战役）"
+	go_b.custom_minimum_size = Vector2(0, 52)
+	go_b.add_theme_font_size_override("font_size", 19)
+	InkTheme.style_lacquer_accent_button(go_b)
+	go_b.pressed.connect(func():
+		SoundEngine.play("march")
+		start_campaign.emit(str(cur_sc["id"]), _selected_faction, _selected_difficulty, _no_lifespan_override)
+	)
+	rv.add_child(go_b)
+
+func _build_new_game_refresh() -> void:
+	show_view("new_game")
+
+# ---------------------------------------------------------------------------
+# 视图 3：PK 决战称霸双将对阵选关页（challenge）
+# ---------------------------------------------------------------------------
+func _build_challenge() -> void:
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 36)
+	margin.add_theme_constant_override("margin_right", 36)
+	margin.add_theme_constant_override("margin_top", 24)
+	margin.add_theme_constant_override("margin_bottom", 24)
+	_content_root.add_child(margin)
+	_fill_parent(margin)
+
+	var root_v := VBoxContainer.new()
+	root_v.add_theme_constant_override("separation", 14)
+	margin.add_child(root_v)
+
+	var bar := PanelContainer.new()
+	bar.add_theme_stylebox_override("panel", InkTheme.make_lacquer_panel(6, 2))
+	root_v.add_child(bar)
+	var bh := HBoxContainer.new()
+	bar.add_child(bh)
+	var bt := Label.new()
+	bt.text = "PK 决战称霸模式（8 关经典战役微操挑战）"
+	bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bt.add_theme_font_size_override("font_size", 21)
+	bt.add_theme_color_override("font_color", InkTheme.BRASS_LIGHT)
+	bh.add_child(bt)
+	var back_b := Button.new()
+	back_b.text = "← 返回主菜单"
+	InkTheme.style_lacquer_button(back_b)
+	back_b.pressed.connect(func(): show_view("landing"))
+	bh.add_child(back_b)
+
+	var cols := HBoxContainer.new()
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cols.add_theme_constant_override("separation", 18)
+	root_v.add_child(cols)
+
+	var challenges: Array = data.get("challenges", [])
+	var lp := PanelContainer.new()
+	lp.custom_minimum_size = Vector2(360, 0)
+	lp.add_theme_stylebox_override("panel", InkTheme.make_lacquer_panel(6, 2))
+	cols.add_child(lp)
+	var lv := VBoxContainer.new()
+	lv.add_theme_constant_override("separation", 8)
+	lp.add_child(lv)
+	for i in range(challenges.size()):
+		var ch: Dictionary = challenges[i]
+		var cb := Button.new()
+		cb.text = "%s  %s  （限 %d 旬）" % [str(ch["difficulty"]), str(ch["name"]), int(ch["limit_xuns"])]
+		cb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		cb.custom_minimum_size = Vector2(0, 48)
+		if i == _selected_challenge_idx:
+			InkTheme.style_lacquer_accent_button(cb)
+		else:
+			InkTheme.style_lacquer_button(cb)
+		var ci: int = i
+		cb.pressed.connect(func():
+			_selected_challenge_idx = ci
+			SoundEngine.play("click")
+			show_view("challenge")
+		)
+		lv.add_child(cb)
+
+	var ch: Dictionary = challenges[clampi(_selected_challenge_idx, 0, challenges.size() - 1)]
+	var rp := PanelContainer.new()
+	rp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rp.add_theme_stylebox_override("panel", InkTheme.make_lacquer_panel(8, 2))
+	cols.add_child(rp)
+	var rv := VBoxContainer.new()
+	rv.add_theme_constant_override("separation", 16)
+	rp.add_child(rv)
+
+	var ct := Label.new()
+	ct.text = "%s · %d年  %s" % [str(ch["name"]), int(ch["year"]), str(ch["difficulty"])]
+	ct.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ct.add_theme_font_size_override("font_size", 28)
+	ct.add_theme_color_override("font_color", InkTheme.BRASS_LIGHT)
+	rv.add_child(ct)
+
+	var p_units: Array = ch.get("player_units", [])
+	var e_units: Array = ch.get("enemy_units", [])
+	var p_name := str(p_units[0]["officer"]) if p_units.size() > 0 else ""
+	var e_name := str(e_units[0]["officer"]) if e_units.size() > 0 else ""
+	var p_off: Dictionary = data["officers_by_name"].get(p_name, {})
+	var e_off: Dictionary = data["officers_by_name"].get(e_name, {})
+	var p_col := Color(str(data["factions_by_id"].get(str(ch["player_faction"]), {}).get("color", "#4fa597")))
+	var e_col := Color(str(data["factions_by_id"].get(str(ch["enemy_faction"]), {}).get("color", "#b83e31")))
+
+	var vs_row := HBoxContainer.new()
+	vs_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	vs_row.add_theme_constant_override("separation", 36)
+	rv.add_child(vs_row)
+	var pp := OfficerPortrait.new(Vector2(150, 186))
+	pp.set_officer(p_off, p_col, str(data["skills_by_id"].get(str(p_off.get("skill_id", "")), {}).get("name", "")))
+	vs_row.add_child(pp)
+	var vs_l := Label.new()
+	vs_l.text = "VS"
+	vs_l.add_theme_font_size_override("font_size", 38)
+	vs_l.add_theme_color_override("font_color", InkTheme.CINNABAR_HOV)
+	vs_row.add_child(vs_l)
+	var ep := OfficerPortrait.new(Vector2(150, 186))
+	ep.set_officer(e_off, e_col, str(data["skills_by_id"].get(str(e_off.get("skill_id", "")), {}).get("name", "")))
+	vs_row.add_child(ep)
+
+	var obj_l := Label.new()
+	obj_l.text = "胜利目标：%s\n限定旬数：%d 旬  |  我方出战：%d 队  |  敌方守军：%d 队  |  预置设施：%d 处" % [
+		str(ch["objective"]), int(ch["limit_xuns"]), p_units.size(), e_units.size(), ch.get("facilities", []).size()
+	]
+	obj_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	obj_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	obj_l.add_theme_color_override("font_color", InkTheme.IVORY_TEXT)
+	obj_l.add_theme_font_size_override("font_size", 16)
+	rv.add_child(obj_l)
+
+	var go_c := Button.new()
+	go_c.text = "立  即  出  战"
+	go_c.custom_minimum_size = Vector2(0, 54)
+	go_c.add_theme_font_size_override("font_size", 20)
+	InkTheme.style_lacquer_accent_button(go_c)
+	var ch_id := str(ch["id"])
+	go_c.pressed.connect(func():
+		SoundEngine.play("march")
+		start_challenge.emit(ch_id)
+	)
+	rv.add_child(go_c)
+
+# ---------------------------------------------------------------------------
+# 内部交互式中国版图选势力画布
+# ---------------------------------------------------------------------------
+class _ChinaPickerMap extends Control:
+	signal faction_picked(faction_id: String)
+
+	var _data: Dictionary = {}
+	var _terrain: PackedStringArray = PackedStringArray()
+	var _scenario: Dictionary = {}
+	var _selected_fac: String = ""
+	var _owner_map: Dictionary = {}
+	var _city_pts: Array = []
+
+	func setup(p_data: Dictionary, p_terrain: PackedStringArray, p_sc: Dictionary, p_fac: String) -> void:
+		_data = p_data
+		_terrain = p_terrain
+		_scenario = p_sc
+		_selected_fac = p_fac
+		_owner_map.clear()
+		for fid in p_sc.get("holdings", {}).keys():
+			for cid in p_sc["holdings"][fid]:
+				_owner_map[str(cid)] = str(fid)
+		queue_redraw()
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				var best_fac := ""
+				var best_d := 26.0
+				for cp in _city_pts:
+					var d: float = mb.position.distance_to(cp["pos"])
+					if d < best_d and str(cp["owner"]) != "":
+						best_d = d
+						best_fac = str(cp["owner"])
+				if best_fac != "":
+					faction_picked.emit(best_fac)
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w < 20.0 or h < 20.0 or _terrain.is_empty():
+			return
+		var font := InkTheme.get_font()
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#ddd1b6"), true)
+		var sx: float = w / float(HexMath.MAP_W)
+		var sy: float = h / float(HexMath.MAP_H)
+		for r in range(0, HexMath.MAP_H, 2):
+			for q in range(0, HexMath.MAP_W, 2):
+				var t: String = _terrain[r * HexMath.MAP_W + q]
+				var col := Color("#b8c29d")
+				if t == "river": col = Color("#5b8a99")
+				elif t == "mountain": col = Color("#747569")
+				elif t == "forest": col = Color("#6f8d65")
+				elif t == "sand": col = Color("#d7c294")
+				elif t == "road": col = Color("#d3c6a3")
+				draw_rect(Rect2(float(q) * sx, float(r) * sy, sx * 2.1, sy * 2.1), col)
+
+		_city_pts.clear()
+		var facs: Dictionary = _data.get("factions_by_id", {})
+		for s in _data.get("settlements", []):
+			if str(s["kind"]) != "city":
+				continue
+			var sid: String = str(s["id"])
+			var owner: String = str(_owner_map.get(sid, ""))
+			var pos := Vector2((float(s["q"]) + 0.5) * sx, (float(s["r"]) + 0.5) * sy)
+			_city_pts.append({"pos": pos, "owner": owner, "name": str(s["name"])})
+			var is_sel: bool = (owner != "" and owner == _selected_fac)
+			var col := Color(str(facs[owner]["color"])) if owner != "" and facs.has(owner) else Color("#7d7567")
+			if is_sel:
+				draw_circle(pos, 11.5, Color(0.95, 0.80, 0.32, 0.55))
+				draw_arc(pos, 12.0, 0.0, TAU, 16, InkTheme.BRASS_LIGHT, 2.0)
+			draw_circle(pos, 6.2 if is_sel else 4.8, col)
+			draw_arc(pos, 6.2 if is_sel else 4.8, 0.0, TAU, 12, Color("#1e1a16"), 1.3)
+			var cn: String = str(s["name"])
+			if is_sel or str(s["size"]) == "large":
+				draw_string_outline(font, pos + Vector2(-12, -8), cn, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color("#15110d"))
+				draw_string(font, pos + Vector2(-12, -8), cn, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#fff7d6") if is_sel else Color("#f2e8d2"))
+		draw_rect(Rect2(Vector2.ZERO, size), InkTheme.BRASS_BORDER, false, 2.0)

@@ -166,6 +166,42 @@ static func end_xun(state: Dictionary, data: Dictionary, run_ai: bool = true) ->
 	for dead_id in starving_dead:
 		CombatEngine._destroy_unit(dead_id, state, "", false)
 
+	# 6b. Multi-xun automatic waypoint marching for player units (halts near enemy or on arrival)
+	var wp_uids: Array = state["units"].keys().duplicate()
+	for uid in wp_uids:
+		if not state["units"].has(uid):
+			continue
+		var u: Dictionary = state["units"][uid]
+		if str(u.get("faction", "")) != str(state.get("player_faction", "")):
+			continue
+		if not u.has("waypoint") or not (u["waypoint"] is Dictionary):
+			continue
+		if str(u.get("status", "")) != "" or bool(u.get("moved", false)):
+			continue
+		var wp: Dictionary = u["waypoint"]
+		var wq: int = int(wp.get("q", -1))
+		var wr: int = int(wp.get("r", -1))
+		if HexMath.distance(int(u["q"]), int(u["r"]), wq, wr) <= 0:
+			u.erase("waypoint")
+			continue
+		var near_enemy: bool = false
+		for euid in state["units"].keys():
+			var eu: Dictionary = state["units"][euid]
+			if str(eu["faction"]) != str(u["faction"]) and int(eu["troops"]) > 0 and not Pathfinder._is_allied(str(u["faction"]), str(eu["faction"]), state):
+				if HexMath.distance(int(u["q"]), int(u["r"]), int(eu["q"]), int(eu["r"])) <= 2:
+					near_enemy = true
+					break
+		if near_enemy:
+			u.erase("waypoint")
+			continue
+		var nxt := Pathfinder.find_step_toward(u, wq, wr, state, data)
+		if nxt != Vector2i(int(u["q"]), int(u["r"])):
+			CombatEngine.move_unit(str(uid), nxt.x, nxt.y, state, data)
+			if state["units"].has(uid) and HexMath.distance(int(state["units"][uid]["q"]), int(state["units"][uid]["r"]), wq, wr) <= 0:
+				state["units"][uid].erase("waypoint")
+		else:
+			u.erase("waypoint")
+
 	# 7. Process field facilities & wind-driven fire spread
 	FacilityEngine.process_facilities_xun(state, data)
 	StratagemFireEngine.process_fires_xun(state, data)

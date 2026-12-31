@@ -8,6 +8,8 @@ signal duel_finished
 var state: Dictionary
 var _arena: DuelArenaCanvas
 var _info: Label
+var _atk_portrait: OfficerPortrait
+var _def_portrait: OfficerPortrait
 var _atk_lbl: Label
 var _def_lbl: Label
 var _atk_bar: ProgressBar
@@ -287,7 +289,7 @@ class DuelArenaCanvas extends Control:
 
 func _init(p_state: Dictionary) -> void:
 	state = p_state
-	super._init("阵 前 单 挑 · 武将对决", 780.0, 620.0)
+	super._init("阵 前 单 挑 · 武将对决", 820.0, 650.0)
 	_build_shell()
 	_refresh(false, "", false)
 
@@ -302,11 +304,15 @@ func _build_shell() -> void:
 	_info.add_theme_font_override("font", InkTheme.get_font())
 
 	var bars := HBoxContainer.new()
-	bars.add_theme_constant_override("separation", 18)
+	bars.add_theme_constant_override("separation", 12)
 	body_vbox.add_child(bars)
+
+	_atk_portrait = OfficerPortrait.new(Vector2(76, 94))
+	bars.add_child(_atk_portrait)
 
 	var lv := VBoxContainer.new()
 	lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lv.alignment = BoxContainer.ALIGNMENT_CENTER
 	bars.add_child(lv)
 	_atk_lbl = DialogBase.add_info(lv, "", InkTheme.JADE, 14)
 	_atk_bar = ProgressBar.new()
@@ -317,6 +323,7 @@ func _build_shell() -> void:
 
 	var rv := VBoxContainer.new()
 	rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rv.alignment = BoxContainer.ALIGNMENT_CENTER
 	bars.add_child(rv)
 	_def_lbl = DialogBase.add_info(rv, "", InkTheme.CINNABAR, 14)
 	_def_bar = ProgressBar.new()
@@ -324,6 +331,9 @@ func _build_shell() -> void:
 	_def_bar.custom_minimum_size = Vector2(0, 20)
 	_def_bar.add_theme_stylebox_override("fill", InkTheme.make_progress_style(InkTheme.CINNABAR, InkTheme.INK_DEEP, 3))
 	rv.add_child(_def_bar)
+
+	_def_portrait = OfficerPortrait.new(Vector2(76, 94))
+	bars.add_child(_def_portrait)
 
 	_log_box = RichTextLabel.new()
 	_log_box.custom_minimum_size = Vector2(0, 150)
@@ -343,6 +353,21 @@ func _refresh(trigger_anim: bool, move_text: String, is_special: bool) -> void:
 	var df: Dictionary = d["def_team"][int(d["def_idx"])]
 
 	_arena.sync_duel(d, trigger_anim, move_text, is_special)
+
+	var find_off := func(fid: String, fname: String) -> Dictionary:
+		if fid != "" and state["officers"].has(fid):
+			return state["officers"][fid]
+		for oid in state["officers"].keys():
+			var o: Dictionary = state["officers"][oid]
+			if str(o.get("name", "")) == fname:
+				return o
+		return {"name": fname}
+	var a_off: Dictionary = find_off.call(str(af.get("id", "")), str(af["name"]))
+	var d_off: Dictionary = find_off.call(str(df.get("id", "")), str(df["name"]))
+	var a_col := Color(str(state["factions"].get(str(a_off.get("faction", "")), {}).get("color", "#3c6e63")))
+	var d_col := Color(str(state["factions"].get(str(d_off.get("faction", "")), {}).get("color", "#9e3328")))
+	_atk_portrait.set_officer(a_off, a_col, DataRegistry.get_skill_name(str(a_off.get("skill_id", ""))))
+	_def_portrait.set_officer(d_off, d_col, DataRegistry.get_skill_name(str(d_off.get("skill_id", ""))))
 
 	_info.text = "第 %d 回合  |  我方：%s (武%d·斗志%d/3)  VS  敌方：%s (武%d·斗志%d/3)" % [
 		int(d["round"]), str(af["name"]), int(af["might"]), int(d["atk_spirit"]),

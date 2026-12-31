@@ -88,6 +88,18 @@ func _build() -> void:
 		o_opt.set_item_metadata(i, str(offs[i]["id"]))
 	ov.add_child(o_opt)
 
+	var o_prev_p := PanelContainer.new()
+	o_prev_p.add_theme_stylebox_override("panel", InkTheme.make_lacquer_panel(6, 2, Color(0.11, 0.10, 0.09, 0.95)))
+	ov.add_child(o_prev_p)
+	var o_prev_h := HBoxContainer.new()
+	o_prev_h.alignment = BoxContainer.ALIGNMENT_CENTER
+	o_prev_h.add_theme_constant_override("separation", 18)
+	o_prev_p.add_child(o_prev_h)
+	var o_portrait := OfficerPortrait.new(Vector2(92, 114))
+	o_prev_h.add_child(o_portrait)
+	var o_radar := StatRadarView.new(Vector2(166, 114))
+	o_prev_h.add_child(o_radar)
+
 	var spins: Dictionary = {}
 	var og := GridContainer.new()
 	og.columns = 4
@@ -107,6 +119,25 @@ func _build() -> void:
 		og.add_child(sp)
 		spins[pair[0]] = sp
 
+	var refresh_o_preview := func():
+		if o_opt.item_count == 0 or o_opt.selected < 0:
+			return
+		var oid := str(o_opt.get_item_metadata(o_opt.selected))
+		if not state["officers"].has(oid):
+			return
+		var off: Dictionary = state["officers"][oid]
+		var fcol := Color(str(state["factions"].get(str(off.get("faction", "")), {}).get("color", "#5a8da8")))
+		var sk_n := str(data.get("skills_by_id", {}).get(str(off.get("skill_id", "")), {}).get("name", ""))
+		var live_stats := {
+			"leadership": int(spins["leadership"].value),
+			"might": int(spins["might"].value),
+			"intellect": int(spins["intellect"].value),
+			"politics": int(spins["politics"].value),
+			"charisma": int(spins["charisma"].value),
+		}
+		o_portrait.set_officer(off, fcol, sk_n if sk_n != "无" else "")
+		o_radar.set_stats(live_stats, off.get("aptitudes", {}))
+
 	var sync_officer_spins := func(idx: int):
 		if o_opt.item_count == 0 or idx < 0:
 			return
@@ -118,6 +149,10 @@ func _build() -> void:
 		for k in ["leadership", "might", "intellect", "politics", "charisma"]:
 			spins[k].value = int(st.get(k, 50))
 		spins["loyalty"].value = int(off.get("loyalty", 80))
+		refresh_o_preview.call()
+
+	for k in ["leadership", "might", "intellect", "politics", "charisma"]:
+		(spins[k] as SpinBox).value_changed.connect(func(_v): refresh_o_preview.call())
 
 	o_opt.item_selected.connect(sync_officer_spins)
 	sync_officer_spins.call(0)

@@ -661,3 +661,122 @@ static func _unit_name(u: Dictionary, state: Dictionary) -> String:
 
 static func dist_adjacent(a: Dictionary, b: Dictionary) -> bool:
 	return HexMath.distance(int(a["q"]), int(a["r"]), int(b["q"]), int(b["r"])) == 1
+
+static func set_waypoint(uid: String, q: int, r: int, state: Dictionary) -> Dictionary:
+	if not state["units"].has(uid):
+		return {"ok": false, "msg": "部队不存在。"}
+	if not HexMath.in_bounds(q, r):
+		return {"ok": false, "msg": "目标坐标越界。"}
+	state["units"][uid]["waypoint"] = {"q": q, "r": r}
+	return {"ok": true, "msg": "已设定远途行军目标 (%d,%d)，每旬将自动进军。" % [q, r]}
+
+static func clear_waypoint(uid: String, state: Dictionary) -> void:
+	if state["units"].has(uid):
+		state["units"][uid].erase("waypoint")
+
+static func preview_attack(atk_uid: String, target_q: int, target_r: int, tactic_id: String, state: Dictionary, data: Dictionary) -> Dictionary:
+	if not state["units"].has(atk_uid):
+		return {"valid": false}
+	var atk: Dictionary = state["units"][atk_uid]
+	var is_tactic: bool = (tactic_id != "" and TACTICS.has(tactic_id))
+	var td: Dictionary = TACTICS[tactic_id] if is_tactic else {}
+	var def_uid: String = _find_unit_at(target_q, target_r, state)
+	var def_sid: String = _find_settlement_at(target_q, target_r, state)
+	var atk_branch: String = str(atk["branch"])
+	var apt: String = get_branch_aptitude(atk, state)
+	var ah: Dictionary = SkillHooks.get_unit_hooks(atk, state, data)
+	var a_might: int = SkillHooks.get_unit_stat(atk, "might", state, data)
+	var a_lead: int = SkillHooks.get_unit_stat(atk, "leadership", state, data)
+	var fac: Dictionary = state["factions"].get(str(atk["faction"]), {})
+	var atechs: Array = fac.get("unlocked_techs", [])
+
+	if def_uid != "":
+		var def: Dictionary = state["units"][def_uid]
+		if str(def["faction"]) == str(atk["faction"]):
+			return {"valid": false}
+		var def_branch: String = str(def["branch"])
+		var dh: Dictionary = SkillHooks.get_unit_hooks(def, state, data)
+		var d_might: int = SkillHooks.get_unit_stat(def, "might", state, data)
+		var d_lead: int = SkillHooks.get_unit_stat(def, "leadership", state, data)
+		var counter_mult: float = get_counter_mult(atk_branch, def_branch)
+		var base: float = sqrt(float(atk["troops"])) * (float(a_lead) * 0.16 + float(a_might) * 0.14) * float(APTITUDE_MULT[apt])
+		base *= (0.72 + 0.004 * float(atk["spirit"])) * counter_mult
+		base *= (1.0 + float(ah.get("attack_bonus", 0.0)) + float(ah.get("branch_bonus", {}).get(atk_branch, 0.0)))
+		if atk_branch == "navy":
+			base *= (1.0 + float(ah.get("navy_attack_bonus", 0.0)))
+		if is_tactic:
+			base *= float(td.get("mult", 1.25))
+		if atechs.has(atk_branch + "_1"):
+			base *= 1.15
+		if atechs.has(atk_branch + "_4"):
+			base *= 1.15
+		var terrain: String = MapGenerator.get_terrain(state["terrain"], target_q, target_r)
+		var def_bonus: float = float(MapGenerator.TERRAIN_INFO.get(terrain, {}).get("def_bonus", 0.0))
+		var def_factor: float = clampf(1.0 + (float(d_lead) - 70.0) * 0.004 + def_bonus, 0.72, 1.50)
+		base /= def_factor
+		base *= float(dh.get("dmg_taken_mult", 1.0)) * float(dh.get("phys_dmg_mult", 1.0))
+		var dfac_techs: Array = state["factions"].get(str(def["faction"]), {}).get("unlocked_techs", [])
+		if def_branch == "halberd" and (atk_branch == "bow" or (is_tactic and tactic_id in ["bow_fire", "bow_pierce", "bow_volley"])) and dfac_techs.has("halberd_2"):
+			base *= 0.70
+		if def_branch == "halberd" and dfac_techs.has("halberd_3"):
+			base *= 0.75
+		var crit: bool = false
+		if bool(ah.get("all_crit", false)): crit = true
+		elif bool(ah.get("crit_if_might_higher", false)) and a_might > d_might: crit = true
+		elif not is_tactic and bool(ah.get("normal_attack_crit", false)): crit = true
+		elif is_tactic and ah.get("crit_branches", []).has(atk_branch): crit = true
+		elif is_tactic and ah.get("crit_branch_might", []).has(atk_branch) and a_might > d_might: crit = true
+		if crit:
+			base *= 1.38
+		var est_dmg: int = maxi(60, int(round(base)))
+		var est_counter: int = 0
+		var forest_qixi: bool = (is_tactic and atk_branch == "spear" and atechs.has("spear_3") and MapGenerator.get_terrain(state["terrain"], int(atk["q"]), int(atk["r"])) == "forest")
+		if not is_tactic and dist_adjacent(atk, def) and str(def.get("status", "")) == "" and not forest_qixi:
+			est_counter = clampi(int(round(sqrt(float(def["troops"])) * float(d_lead) * 0.09)), 40, 600)
+		elif not is_tactic and def_branch == "bow" and dfac_techs.has("bow_2") and str(def.get("status", "")) == "":
+			est_counter = clampi(int(round(sqrt(float(def["troops"])) * float(d_lead) * 0.05)), 25, 320)
+		var eff_note := ""
+		if is_tactic:
+			match str(td.get("effect", "")):
+				"push1": eff_note = "击退1格·撞障增伤"
+				"push2": eff_note = "击退2格·撞障增伤"
+				"stun": eff_note = "高概率眩晕1~2旬"
+				"pull1": eff_note = "拉近削气"
+				"cleave3": eff_note = "前方3格横扫"
+				"aoe6": eff_note = "周围6格旋风"
+				"ignite": eff_note = "远程点火"
+				"pierce2": eff_note = "直线贯穿2格"
+				"volley_aoe": eff_note = "范围7格乱射"
+				"advance": eff_note = "破敌进占"
+				"injure": eff_note = "突破伤将"
+				"pili_aoe": eff_note = "攻城投石(霹雳溅射)" if atechs.has("invent_4") else "远距攻城"
+		var counter_lbl := ""
+		if counter_mult > 1.01:
+			counter_lbl = "%s克%s ×%.2f" % [str(BRANCH_NAMES.get(atk_branch, "")), str(BRANCH_NAMES.get(def_branch, "")), counter_mult]
+		return {
+			"valid": true, "target_kind": "unit",
+			"attacker_name": _unit_name(atk, state), "defender_name": _unit_name(def, state),
+			"tactic_name": str(td.get("name", "普通攻击")) if is_tactic else "普通攻击",
+			"aptitude": apt, "est_damage": est_dmg, "est_counter": est_counter, "est_dur_damage": 0,
+			"crit": crit, "counter_label": counter_lbl, "effect_note": eff_note,
+		}
+	elif def_sid != "":
+		var s: Dictionary = state["settlements"][def_sid]
+		if str(s["owner"]) == str(atk["faction"]):
+			return {"valid": false}
+		var siege_mult: float = 1.0 + float(ah.get("siege_bonus", 0.0))
+		if atk_branch == "siege": siege_mult *= 1.85
+		if atechs.has("drill_4"): siege_mult *= 1.25
+		var troop_dmg: int = int(round(sqrt(float(atk["troops"])) * (float(a_lead) * 0.14 + float(a_might) * 0.10) * float(APTITUDE_MULT[apt]) * (float(td.get("mult", 1.0)) if is_tactic else 1.0)))
+		var dur_dmg: int = int(round(float(troop_dmg) * 0.55 * siege_mult))
+		if is_tactic and str(td.get("effect", "")) == "dur_heavy":
+			dur_dmg = int(round(float(dur_dmg) * 1.9))
+		var c_dmg: int = clampi(int(round(sqrt(float(s["troops"])) * 6.0)), 60, 700)
+		return {
+			"valid": true, "target_kind": "settlement",
+			"attacker_name": _unit_name(atk, state), "defender_name": str(s["name"]),
+			"tactic_name": str(td.get("name", "攻城")) if is_tactic else "攻城普攻",
+			"aptitude": apt, "est_damage": troop_dmg, "est_counter": c_dmg, "est_dur_damage": dur_dmg,
+			"crit": false, "counter_label": "攻城器械 ×1.85" if atk_branch == "siege" else "", "effect_note": "摧毁城防或守军即可夺城",
+		}
+	return {"valid": false}

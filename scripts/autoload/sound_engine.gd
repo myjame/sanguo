@@ -4,7 +4,10 @@ extends Node
 
 var enabled: bool = true
 var volume: float = 0.65
+var bgm_enabled: bool = true
+var bgm_volume: float = 0.28
 var _players: Array[AudioStreamPlayer] = []
+var _bgm_player: AudioStreamPlayer = null
 var _streams: Dictionary = {}
 var _is_headless: bool = false
 
@@ -20,6 +23,57 @@ func _ready() -> void:
 		add_child(p)
 		_players.append(p)
 	_build_streams()
+	_bgm_player = AudioStreamPlayer.new()
+	_bgm_player.bus = "Master"
+	_bgm_player.stream = _synth_bgm_loop()
+	add_child(_bgm_player)
+	update_bgm_state()
+
+func update_bgm_state() -> void:
+	if _is_headless or _bgm_player == null:
+		return
+	if bgm_enabled and bgm_volume > 0.01:
+		_bgm_player.volume_db = linear_to_db(clampf(bgm_volume, 0.01, 1.0))
+		if not _bgm_player.playing:
+			_bgm_player.play()
+	else:
+		_bgm_player.stop()
+
+func _synth_bgm_loop() -> AudioStreamWAV:
+	# 16秒柔和五声音阶（C宫商角徵羽）古筝琶音 + 低音箫垫循环
+	var dur: float = 16.0
+	var n: int = int(SAMPLE_RATE * dur)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var notes: Array[float] = [
+		261.63, 293.66, 329.63, 392.00, 440.00, 392.00, 329.63, 293.66,
+		261.63, 329.63, 392.00, 523.25, 440.00, 392.00, 329.63, 261.63,
+		293.66, 392.00, 440.00, 523.25, 587.33, 440.00, 392.00, 329.63,
+		261.63, 293.66, 329.63, 392.00, 329.63, 293.66, 261.63, 220.00,
+	]
+	var step_sec: float = dur / float(notes.size())
+	var step_n: int = int(SAMPLE_RATE * step_sec)
+	for idx in range(notes.size()):
+		var freq: float = notes[idx]
+		var start_i: int = idx * step_n
+		var pluck_len: int = mini(int(SAMPLE_RATE * 1.4), n - start_i)
+		for j in range(pluck_len):
+			var t: float = float(j) / float(SAMPLE_RATE)
+			var env: float = minf(1.0, t * 55.0) * exp(-t * 2.6)
+			var s: float = (sin(TAU * freq * t) * 0.65 + sin(TAU * freq * 2.0 * t) * 0.22 + sin(TAU * freq * 3.0 * t) * 0.08) * env * 0.22
+			var wi: int = (start_i + j) % n
+			out[wi] += s
+	# 柔和低音长鸣衬底
+	for i in range(n):
+		var t: float = float(i) / float(SAMPLE_RATE)
+		var breath: float = 0.7 + 0.3 * sin(TAU * t / dur * 2.0)
+		var drone: float = (sin(TAU * 130.81 * t) * 0.55 + sin(TAU * 196.00 * t) * 0.30) * 0.06 * breath
+		out[i] = clampf(out[i] + drone, -0.95, 0.95)
+	var wav := _make_wav(out)
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = n
+	return wav
 
 func _build_streams() -> void:
 	_streams["click"] = _synth_pluck(587.33, 0.08, 0.25)       # D5 宣纸轻叩

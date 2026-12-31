@@ -210,6 +210,8 @@ func load_settings() -> Dictionary:
 	var defaults := {
 		"sfx_enabled": true,
 		"sfx_volume": 0.65,
+		"bgm_enabled": true,
+		"bgm_volume": 0.28,
 		"scroll_speed": 1.0,
 		"show_grid": true,
 		"show_plot_hints": true,

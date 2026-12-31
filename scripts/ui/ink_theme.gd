@@ -20,6 +20,14 @@ const GOLD_HOV      := Color("#cc9f45")
 const AMBER_BG      := Color("#f3e3bd")
 const SHADOW_COLOR  := Color(0.08, 0.06, 0.04, 0.28)
 
+# RTK11 PK 暗漆鎏金桌面 HUD 调色板
+const LACQUER_BG    := Color(0.11, 0.10, 0.09, 0.94)
+const LACQUER_CARD  := Color(0.15, 0.13, 0.11, 0.96)
+const BRASS_BORDER  := Color("#b8944f")
+const BRASS_LIGHT   := Color("#e5c878")
+const IVORY_TEXT    := Color("#f2ead7")
+const MUTED_GOLD    := Color("#b4a68b")
+
 static var _cached_font: SystemFont = null
 static var _cached_theme: Theme = null
 
@@ -187,3 +195,73 @@ static func style_bonus_plot_button(btn: Button) -> void:
 	btn.add_theme_color_override("font_color", INK_DEEP)
 	btn.add_theme_color_override("font_hover_color", INK_DEEP)
 	btn.add_theme_color_override("font_pressed_color", INK_DEEP)
+
+static func make_lacquer_panel(radius: int = 6, border_w: int = 2, bg: Color = LACQUER_BG) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = BRASS_BORDER
+	sb.set_border_width_all(border_w)
+	sb.set_corner_radius_all(radius)
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
+	sb.shadow_size = 10
+	sb.shadow_offset = Vector2(0, 3)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	return sb
+
+static func style_lacquer_button(btn: Button) -> void:
+	btn.add_theme_font_override("font", get_font())
+	btn.add_theme_stylebox_override("normal", make_button_style(LACQUER_CARD, Color("#7d6437")))
+	btn.add_theme_stylebox_override("hover", make_button_style(Color("#2d261d"), BRASS_LIGHT))
+	btn.add_theme_stylebox_override("pressed", make_button_style(Color("#3a3023"), BRASS_LIGHT))
+	btn.add_theme_stylebox_override("disabled", make_button_style(Color(0.14, 0.13, 0.12, 0.72), Color("#4f4739")))
+	btn.add_theme_color_override("font_color", IVORY_TEXT)
+	btn.add_theme_color_override("font_hover_color", BRASS_LIGHT)
+	btn.add_theme_color_override("font_pressed_color", BRASS_LIGHT)
+	btn.add_theme_color_override("font_disabled_color", Color("#a69d8e"))
+
+static func style_lacquer_accent_button(btn: Button) -> void:
+	btn.add_theme_font_override("font", get_font())
+	btn.add_theme_stylebox_override("normal", make_button_style(CINNABAR, BRASS_BORDER))
+	btn.add_theme_stylebox_override("hover", make_button_style(CINNABAR_HOV, BRASS_LIGHT))
+	btn.add_theme_stylebox_override("pressed", make_button_style(Color("#7f251c"), BRASS_LIGHT))
+	btn.add_theme_stylebox_override("disabled", make_button_style(Color("#4c322e"), Color("#6e5548")))
+	btn.add_theme_color_override("font_color", IVORY_TEXT)
+	btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	btn.add_theme_color_override("font_pressed_color", BRASS_LIGHT)
+	btn.add_theme_color_override("font_disabled_color", Color("#9a8b82"))
+
+static func style_lacquer_checkbox(cb: CheckBox) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.14, 0.12, 0.10, 0.65)
+	sb.border_color = Color("#6e5b38")
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	var hov_sb := sb.duplicate() as StyleBoxFlat
+	hov_sb.bg_color = Color(0.20, 0.17, 0.13, 0.85)
+	hov_sb.border_color = BRASS_LIGHT
+	cb.add_theme_font_override("font", get_font())
+	cb.add_theme_stylebox_override("normal", sb)
+	cb.add_theme_stylebox_override("hover", hov_sb)
+	cb.add_theme_stylebox_override("pressed", sb)
+	cb.add_theme_stylebox_override("hover_pressed", hov_sb)
+	cb.add_theme_stylebox_override("focus", hov_sb)
+	cb.add_theme_stylebox_override("disabled", sb)
+	cb.add_theme_color_override("font_color", IVORY_TEXT)
+	cb.add_theme_color_override("font_hover_color", BRASS_LIGHT)
+	cb.add_theme_color_override("font_pressed_color", IVORY_TEXT)
+	cb.add_theme_color_override("font_hover_pressed_color", BRASS_LIGHT)
+	cb.add_theme_color_override("font_disabled_color", Color("#a69d8e"))
+
+static func make_aptitude_color(rank: String) -> Color:
+	match rank:
+		"S": return Color("#f0c954")
+		"A": return Color("#dc5542")
+		"B": return Color("#4fa597")
+		_:   return Color("#9d9586")

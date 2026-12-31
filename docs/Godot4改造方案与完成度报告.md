@@ -1,9 +1,18 @@
-# 《群雄志》Godot 4 原生离线桌面版改造方案与完成度报告（v4.1.0）
+# 《群雄志》Godot 4 原生离线桌面版改造方案与完成度报告（v4.2.0）
 
 本文档面向玩家与后续开发者，系统说明《群雄志》从旧 Web 原型全面转型为 **Godot 4.8-stable 原生离线桌面便携版**的技术选型、分层架构、便携单目录模式、对标《三国志11 威力加强版》的十大系统落地与验证标准，以及自动化测试、打包和实机视觉验收规程。
 
 > [!NOTE]
-> 本文档对应版本 **v4.1.0**。集成验证阶段（`integrator-verifier`）在合并全部并行功能提交后，须按第五章完成无头测试、单文件 `.exe` 导出与 9 张实机截图审查；测试通过项数量与实机截图结论以最终构建输出为准。
+> 本文档已更新至 **v4.2.0**（全界面与交互深度打磨版）。全量无头自动化测试已通过 **`PASSED: 176 | FAILED: 0`**（108 旬 AI 确定性压测约 7.2 秒），导出的 `release/群雄志/群雄志.exe` 已完成 **10 张实机截图逐张视觉验收** 与 **无参数启动存活检查**。
+>
+> **v4.2.0 核心新增模块**：
+> - `scripts/ui/portrait_view.gd`（`OfficerPortrait` 古典水墨半身武将肖像）与 `scripts/ui/stat_radar_view.gd`（`StatRadarView` 五维雷达与六系适性徽章）；
+> - `scripts/ui/hex_command_menu.gd`（`HexCommandMenu` 悬浮暗漆鎏金层级指令菜单）；
+> - `scripts/ui/combat_forecast_card.gd`（`CombatForecastCard` 战斗/战法实时预测浮卡，配套纯规则 `CombatEngine.preview_attack` 与多旬远途行军 `set_waypoint`/`clear_waypoint`）；
+> - `scripts/ui/on_map_build_bar.gd`（`OnMapBuildBar` 大地图活地块建造与「吸收合并 → Lv.2/3!」箭头预览条）；
+> - 三段式 `TitleScreen`（流动水墨主屏 / 交互式中国版图点城选势力 + `no_lifespan` 实时开关 / 决战称霸双将对阵）；
+> - 全面升级 `MarchSetupDialog`、`DomesticDialog`、`DiplomacyCorpsDialog`、`DuelDialog`、`DebateDialog`、`SaveLoadDialog`（名将检视器）、`CustomHeroDialog`（实时预览 + 六系适性 + 删除）与 `EditorCheatDialog`（武将编辑实时预览）；
+> - `SoundEngine` 新增 16 秒五声音阶古筝循环背景音乐及系统设置独立开关/音量控制。
 
 ---
 

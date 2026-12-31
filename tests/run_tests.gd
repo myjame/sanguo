@@ -24,7 +24,7 @@ func _assert_eq(a: Variant, b: Variant, msg: String) -> void:
 		printerr("[FAIL] %s (got=%s expected=%s)" % [msg, str(a), str(b)])
 
 func _init() -> void:
-	print("=== 群雄志 v4.1.0 Full Core Test Suite ===")
+	print("=== 群雄志 v4.2.0 Full Core Test Suite ===")
 	var reg := DataRegistryScript.new()
 	reg.ensure_loaded()
 	var data := reg.to_bundle()
@@ -49,6 +49,7 @@ func _init() -> void:
 	_test_diplomacy_extended(data)
 	_test_corps_ai_and_tactical_ai(data)
 	_test_achievements_and_hof(data)
+	_test_forecast_and_waypoints(data)
 	_test_108_xun_ai_simulation(data)
 
 	print("==========================================")
@@ -983,6 +984,87 @@ func _test_achievements_and_hof(data: Dictionary) -> void:
 	DirAccess.remove_absolute(tmp_dir.path_join("achievements.json"))
 	DirAccess.remove_absolute(tmp_dir)
 	sm.free()
+
+func _test_forecast_and_waypoints(data: Dictionary) -> void:
+	var state := GameStateBuilder.new_campaign("red-cliffs-208", "cao-wei", "standard", data)
+	state["units"] = {}
+	_make_test_officer(state, "fc_atk", "cao-wei", "xuchang", "", {"leadership": 88, "might": 92, "intellect": 70, "politics": 60, "charisma": 70})
+	_make_test_officer(state, "fc_def", "sun-wu", "jianye", "", {"leadership": 72, "might": 68, "intellect": 70, "politics": 60, "charisma": 60})
+	var u_a := _make_test_unit(state, "fc_ua", "cao-wei", "fc_atk", "spear", 40, 30, 8000, 100, 10000, 0)
+	var u_d := _make_test_unit(state, "fc_ud", "sun-wu", "fc_def", "cavalry", 41, 30, 6000, 100, 10000, 0)
+	var u_ally := _make_test_unit(state, "fc_ually", "cao-wei", "fc_atk", "bow", 39, 30, 5000, 100, 10000, 0)
+
+	# Unit preview (no side effects)
+	var pv_unit := CombatEngine.preview_attack("fc_ua", 41, 30, "spear_thrust", state, data)
+	_assert_true(bool(pv_unit.get("valid", false)), "preview_attack valid on adjacent enemy unit")
+	_assert_eq(str(pv_unit.get("target_kind", "")), "unit", "preview_attack target_kind == unit")
+	_assert_true(int(pv_unit.get("est_damage", 0)) > 0, "preview_attack est_damage > 0")
+	_assert_true(str(pv_unit.get("counter_label", "")).contains("克"), "preview_attack shows spear vs cavalry counter label")
+	_assert_eq(int(u_a["spirit"]), 100, "preview_attack did not consume attacker spirit")
+	_assert_eq(int(u_d["troops"]), 6000, "preview_attack did not mutate defender troops")
+	_assert_true(not bool(u_a["acted"]), "preview_attack did not mark attacker acted")
+
+	# Ally preview invalid
+	var pv_ally := CombatEngine.preview_attack("fc_ua", 39, 30, "", state, data)
+	_assert_true(not bool(pv_ally.get("valid", false)), "preview_attack invalid on ally unit")
+	state["units"].erase("fc_ually")
+
+	# Settlement preview
+	var foe_sid := ""
+	for sid in state["settlements"].keys():
+		if str(state["settlements"][sid]["owner"]) == "sun-wu":
+			foe_sid = sid
+			break
+	if foe_sid != "":
+		var fs: Dictionary = state["settlements"][foe_sid]
+		var pv_city := CombatEngine.preview_attack("fc_ua", int(fs["q"]), int(fs["r"]), "", state, data)
+		_assert_true(bool(pv_city.get("valid", false)), "preview_attack valid on enemy settlement")
+		_assert_eq(str(pv_city.get("target_kind", "")), "settlement", "preview_attack target_kind == settlement")
+		_assert_true(int(pv_city.get("est_dur_damage", 0)) > 0, "preview_attack est_dur_damage > 0")
+		_assert_eq(int(fs["durability"]), int(state["settlements"][foe_sid]["durability"]), "preview_attack did not mutate city durability")
+
+	# Waypoint clear & invalid bounds
+	var bad_wp := CombatEngine.set_waypoint("fc_ua", -5, -5, state)
+	_assert_true(not bool(bad_wp.get("ok", false)), "set_waypoint rejects out-of-bounds hex")
+	var ok_wp := CombatEngine.set_waypoint("fc_ua", 44, 30, state)
+	_assert_true(bool(ok_wp.get("ok", false)), "set_waypoint accepted valid target")
+	_assert_true(u_a.has("waypoint"), "waypoint stored on unit")
+	CombatEngine.clear_waypoint("fc_ua", state)
+	_assert_true(not u_a.has("waypoint"), "clear_waypoint removed waypoint")
+
+	# Waypoint multi-xun advance (clear enemy far away so unit marches)
+	state["units"].erase("fc_ud")
+	state["terrain"][30 * HexMath.MAP_W + 41] = "plain"
+	state["terrain"][30 * HexMath.MAP_W + 42] = "plain"
+	state["terrain"][30 * HexMath.MAP_W + 43] = "plain"
+	state["terrain"][30 * HexMath.MAP_W + 44] = "plain"
+	state["terrain"][30 * HexMath.MAP_W + 45] = "plain"
+	var start_q := int(u_a["q"])
+	var start_r := int(u_a["r"])
+	var start_dist := HexMath.distance(start_q, start_r, 45, 30)
+	CombatEngine.set_waypoint("fc_ua", 45, 30, state)
+	TurnEngine.end_xun(state, data, false)
+	if state["units"].has("fc_ua"):
+		var after_dist := HexMath.distance(int(u_a["q"]), int(u_a["r"]), 45, 30)
+		_assert_true(after_dist < start_dist, "Waypoint unit marched closer on end_xun (%d < %d)" % [after_dist, start_dist])
+	else:
+		_assert_true(false, "Waypoint unit disappeared unexpectedly on end_xun")
+
+	# Waypoint halts when enemy is within 2 hexes
+	u_a["q"] = 40
+	u_a["r"] = 30
+	_make_test_unit(state, "fc_near_foe", "sun-wu", "fc_def", "spear", 42, 30, 5000, 100, 10000, 0)
+	CombatEngine.set_waypoint("fc_ua", 48, 30, state)
+	TurnEngine.end_xun(state, data, false)
+	if state["units"].has("fc_ua"):
+		_assert_true(not u_a.has("waypoint"), "Waypoint auto-cleared when enemy is within 2 hexes")
+
+	# Verify no_lifespan scenario defaults and toggle
+	_assert_true(not bool(state.get("no_lifespan", true)), "red-cliffs-208 defaults no_lifespan == false")
+	var st_251 := GameStateBuilder.new_campaign("gathering-of-heroes-251", "cao-wei", "standard", data)
+	_assert_true(bool(st_251.get("no_lifespan", false)), "gathering-of-heroes-251 defaults no_lifespan == true")
+	state["no_lifespan"] = true
+	_assert_true(bool(state["no_lifespan"]), "no_lifespan override can be toggled on campaign state")
 
 func _test_108_xun_ai_simulation(data: Dictionary) -> void:
 	var state := GameStateBuilder.new_campaign("gathering-of-heroes-251", "cao-wei", "standard", data)

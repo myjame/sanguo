@@ -25,31 +25,66 @@ func _init(title_text: String = "", width: float = 820.0, height: float = 560.0)
 
 	panel = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(width, height)
-	panel.add_theme_stylebox_override("panel", InkTheme.make_panel_style(InkTheme.PAPER_PANEL, InkTheme.INK_DEEP, 2, 8))
+	var outer_sb := InkTheme.make_panel_style(InkTheme.PAPER_PANEL, InkTheme.BRASS_BORDER, 2, 8)
+	outer_sb.content_margin_left = 0
+	outer_sb.content_margin_right = 0
+	outer_sb.content_margin_top = 0
+	outer_sb.content_margin_bottom = 0
+	panel.add_theme_stylebox_override("panel", outer_sb)
 	_center.add_child(panel)
 
 	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 10)
+	outer.add_theme_constant_override("separation", 0)
 	panel.add_child(outer)
 
+	# RTK11 深墨暗漆鎏金标题栏
+	var header_bar := PanelContainer.new()
+	var hsb := StyleBoxFlat.new()
+	hsb.bg_color = InkTheme.LACQUER_BG
+	hsb.border_color = InkTheme.BRASS_BORDER
+	hsb.border_width_bottom = 2
+	hsb.corner_radius_top_left = 6
+	hsb.corner_radius_top_right = 6
+	hsb.content_margin_left = 14
+	hsb.content_margin_right = 14
+	hsb.content_margin_top = 10
+	hsb.content_margin_bottom = 10
+	header_bar.add_theme_stylebox_override("panel", hsb)
+	outer.add_child(header_bar)
+
 	var header := HBoxContainer.new()
-	outer.add_child(header)
+	header.add_theme_constant_override("separation", 10)
+	header_bar.add_child(header)
+
+	var seal_box := PanelContainer.new()
+	var seal_sb := StyleBoxFlat.new()
+	seal_sb.bg_color = InkTheme.CINNABAR
+	seal_sb.border_color = InkTheme.BRASS_LIGHT
+	seal_sb.set_border_width_all(1)
+	seal_sb.set_corner_radius_all(3)
+	seal_sb.content_margin_left = 6
+	seal_sb.content_margin_right = 6
+	seal_sb.content_margin_top = 2
+	seal_sb.content_margin_bottom = 2
+	seal_box.add_theme_stylebox_override("panel", seal_sb)
+	header.add_child(seal_box)
 
 	var seal := Label.new()
 	seal.text = "印"
-	seal.add_theme_color_override("font_color", InkTheme.CINNABAR)
-	seal.add_theme_font_size_override("font_size", 18)
-	header.add_child(seal)
+	seal.add_theme_color_override("font_color", InkTheme.IVORY_TEXT)
+	seal.add_theme_font_size_override("font_size", 16)
+	seal_box.add_child(seal)
 
 	title_label = Label.new()
 	title_label.text = title_text
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_label.add_theme_font_size_override("font_size", 22)
-	title_label.add_theme_color_override("font_color", InkTheme.INK_DEEP)
+	title_label.add_theme_font_size_override("font_size", 21)
+	title_label.add_theme_color_override("font_color", InkTheme.BRASS_LIGHT)
 	header.add_child(title_label)
 
 	var close_btn := Button.new()
 	close_btn.text = "关闭 (Esc)"
+	InkTheme.style_lacquer_button(close_btn)
 	close_btn.pressed.connect(func():
 		SoundEngine.play("click")
 		closed.emit()
@@ -57,19 +92,36 @@ func _init(title_text: String = "", width: float = 820.0, height: float = 560.0)
 	)
 	header.add_child(close_btn)
 
-	var sep := HSeparator.new()
-	outer.add_child(sep)
+	# 宣纸正文容器
+	var body_margin := MarginContainer.new()
+	body_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_margin.add_theme_constant_override("margin_left", 14)
+	body_margin.add_theme_constant_override("margin_right", 14)
+	body_margin.add_theme_constant_override("margin_top", 10)
+	body_margin.add_theme_constant_override("margin_bottom", 12)
+	outer.add_child(body_margin)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	outer.add_child(scroll)
+	body_margin.add_child(scroll)
 
 	body_vbox = VBoxContainer.new()
 	body_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body_vbox.add_theme_constant_override("separation", 8)
 	scroll.add_child(body_vbox)
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			if panel != null and not panel.get_global_rect().has_point(mb.global_position):
+				SoundEngine.play("click")
+				closed.emit()
+				queue_free()
+				accept_event()
 
 static func add_info(parent: Node, text: String, col: Color = InkTheme.INK_TEXT, font_sz: int = 15) -> Label:
 	var l := Label.new()

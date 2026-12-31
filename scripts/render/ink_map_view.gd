@@ -24,6 +24,11 @@ var reachable_hexes: Dictionary = {}
 var attack_hexes: Dictionary = {}
 var highlight_plots: Array[Vector2i] = []
 
+# Phase 1 RTK11 enhancements: map overlay layers & live on-map build/absorb-merge preview
+var map_layer_mode: String = "standard" # "standard" | "faction" | "troops" | "order" | "corps"
+var build_mode_sid: String = ""
+var build_mode_kind: String = ""
+
 var _hex_poly: PackedVector2Array = HexMath.build_hex_polygon(HEX_SIZE + 0.6)
 var _hex_outline: PackedVector2Array = HexMath.build_hex_polygon(HEX_SIZE)
 var _hex_inner: PackedVector2Array = HexMath.build_hex_polygon(HEX_SIZE * 0.82)
@@ -779,6 +784,13 @@ func _draw() -> void:
 		if attack_hexes.has(hkey) and hovered_hex != selected_hex:
 			_draw_attack_preview(selected_hex, hovered_hex)
 
+	# 8b. Phase 1: map layer overlays, waypoint lines, and live on-map build/absorb-merge preview
+	if map_layer_mode != "standard":
+		_draw_map_layer_overlays(font, q_min, q_max, r_min, r_max)
+	_draw_waypoint_routes(font)
+	if build_mode_sid != "" and build_mode_kind != "":
+		_draw_build_mode_preview(font)
+
 	# 9. World-space particles
 	for p in _particles:
 		var c: Color = p["color"]
@@ -1024,6 +1036,153 @@ func _draw_domestic_links(plots: Dictionary, q_lo: int, q_hi: int, r_lo: int, r_
 				# Glowing midpoint diamond node signifying ×1.5 boost
 				var mid := pc.lerp(nc, 0.5)
 				_draw_star4(mid, 4.2, Color("#fff3a6"), Color("#b87c18"))
+
+# --- Phase 1: Map Layers, Waypoint Routes & Live On-Map Absorb-Merge Preview ---
+
+func _draw_map_layer_overlays(font: Font, q_min: int, q_max: int, r_min: int, r_max: int) -> void:
+	for sid in state["settlements"].keys():
+		var s: Dictionary = state["settlements"][sid]
+		var sq: int = int(s["q"])
+		var sr: int = int(s["r"])
+		if sq < q_min - 2 or sq > q_max + 2 or sr < r_min - 2 or sr > r_max + 2:
+			continue
+		var sc := HexMath.hex_to_world(sq, sr, HEX_SIZE)
+		var owner := str(s["owner"])
+		var overlay_col := Color(0.5, 0.5, 0.5, 0.25)
+		var badge_txt := ""
+		match map_layer_mode:
+			"faction":
+				if owner != "" and state["factions"].has(owner):
+					var fc := Color(str(state["factions"][owner]["color"]))
+					overlay_col = Color(fc.r, fc.g, fc.b, 0.36)
+					badge_txt = str(state["factions"][owner]["name"]).left(2)
+			"troops":
+				var tr: int = int(s["troops"])
+				if tr >= 18000: overlay_col = Color(0.85, 0.22, 0.16, 0.42)
+				elif tr >= 10000: overlay_col = Color(0.90, 0.62, 0.18, 0.36)
+				else: overlay_col = Color(0.28, 0.62, 0.56, 0.34)
+				badge_txt = "%.1fk" % (float(tr) / 1000.0)
+			"order":
+				var ord: int = int(s["public_order"])
+				if ord < 40: overlay_col = Color(0.88, 0.18, 0.16, 0.48)
+				elif ord < 70: overlay_col = Color(0.88, 0.68, 0.20, 0.38)
+				else: overlay_col = Color(0.28, 0.72, 0.42, 0.34)
+				badge_txt = "治%d" % ord
+			"corps":
+				var cid: int = int(s.get("corps_id", 1))
+				var ccols := [Color("#d9b452"), Color("#5696ba"), Color("#68a862"), Color("#b85d8e")]
+				var cc: Color = ccols[clampi(cid - 1, 0, 3)]
+				overlay_col = Color(cc.r, cc.g, cc.b, 0.38)
+				badge_txt = "军%d" % cid
+		draw_circle(sc, 38.0 if str(s["kind"]) == "city" else 26.0, overlay_col)
+		if badge_txt != "":
+			var bw: float = font.get_string_size(badge_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			draw_rect(Rect2(sc + Vector2(-bw * 0.5 - 4, -42), Vector2(bw + 8, 16)), Color(0.10, 0.08, 0.07, 0.88), true)
+			draw_string(font, sc + Vector2(-bw * 0.5, -29), badge_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f7e5a8"))
+
+func _draw_waypoint_routes(font: Font) -> void:
+	for uid in state.get("units", {}).keys():
+		var u: Dictionary = state["units"][uid]
+		if not u.has("waypoint") or not (u["waypoint"] is Dictionary):
+			continue
+		var wp: Dictionary = u["waypoint"]
+		var fp := HexMath.hex_to_world(int(u["q"]), int(u["r"]), HEX_SIZE)
+		var tp := HexMath.hex_to_world(int(wp.get("q", u["q"])), int(wp.get("r", u["r"])), HEX_SIZE)
+		if fp.distance_to(tp) < 4.0:
+			continue
+		draw_dashed_line(fp, tp, Color(0.95, 0.80, 0.34, 0.85), 2.4, 8.0)
+		draw_circle(tp, 7.5, Color(0.95, 0.80, 0.34, 0.50))
+		draw_arc(tp, 8.0, 0.0, TAU, 16, InkTheme.BRASS_LIGHT, 1.8)
+		draw_string(font, tp + Vector2(-10, -10), "赴", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#fff2b2"))
+
+func _draw_build_mode_preview(font: Font) -> void:
+	if not state["settlements"].has(build_mode_sid):
+		return
+	var s: Dictionary = state["settlements"][build_mode_sid]
+	var pulse: float = 0.65 + 0.35 * sin(_anim_t * 6.0)
+	var out_pts := PackedVector2Array()
+	out_pts.resize(7)
+	var fill_pts := PackedVector2Array()
+	fill_pts.resize(6)
+	for pc in s.get("plot_coords", []):
+		var pq: int = int(pc[0])
+		var pr: int = int(pc[1])
+		var pk: String = HexMath.key(pq, pr)
+		var p: Dictionary = state["plots"].get(pk, {})
+		var center := HexMath.hex_to_world(pq, pr, HEX_SIZE)
+		var can_build: bool = (str(p.get("building", "")) == "") or (str(p.get("building", "")) == build_mode_kind and DomesticEngine.MERGEABLE_BUILDINGS.has(build_mode_kind))
+		for i in range(6):
+			fill_pts[i] = center + _hex_outline[i] * 0.90
+			out_pts[i] = center + _hex_outline[i] * 0.90
+		out_pts[6] = out_pts[0]
+		if can_build:
+			draw_colored_polygon(fill_pts, Color(0.24, 0.72, 0.54, 0.22))
+			draw_polyline(out_pts, Color(0.32, 0.86, 0.64, 0.78), 2.0)
+
+	# Hover live preview: absorb-merge arrows & mint/granary ×1.5 aura lines!
+	if hovered_hex.x < 0:
+		return
+	var hk: String = HexMath.key(hovered_hex.x, hovered_hex.y)
+	if not state["plots"].has(hk):
+		return
+	var hp: Dictionary = state["plots"][hk]
+	if str(hp["settlement_id"]) != build_mode_sid:
+		return
+	var h_pos := HexMath.hex_to_world(hovered_hex.x, hovered_hex.y, HEX_SIZE)
+	var bdef: Dictionary = DomesticEngine.BUILDINGS.get(build_mode_kind, {})
+
+	# 1. 先绘制造币厂/谷仓 ×1.5 光环虚线与不透明徽记（底层）
+	if build_mode_kind in ["mint", "granary", "market", "farm"]:
+		var match_kind := "market" if build_mode_kind == "mint" else ("farm" if build_mode_kind == "granary" else ("mint" if build_mode_kind == "market" else "granary"))
+		for nb in HexMath.neighbors(hovered_hex.x, hovered_hex.y):
+			var nk: String = HexMath.key(nb.x, nb.y)
+			if state["plots"].has(nk) and str(state["plots"][nk].get("building", "")) == match_kind:
+				var n_pos := HexMath.hex_to_world(nb.x, nb.y, HEX_SIZE)
+				draw_dashed_line(h_pos, n_pos, Color(1.0, 0.88, 0.35, 0.95), 2.8, 6.0)
+				var mid := h_pos.lerp(n_pos, 0.5)
+				draw_rect(Rect2(mid + Vector2(-18, -9), Vector2(36, 16)), Color(0.11, 0.09, 0.07, 0.92), true)
+				draw_rect(Rect2(mid + Vector2(-18, -9), Vector2(36, 16)), Color("#f0c954"), false, 1.0)
+				draw_string(font, mid + Vector2(-14, 3), "×1.5", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#ffe87a"))
+
+	# 2. 绘制相邻同类设施「吸收合并」金色箭头与「腾空」标签
+	var cands: Array[String] = DomesticEngine.get_merge_candidates(hk, build_mode_kind, state)
+	var cur_same: bool = (str(hp.get("building", "")) == build_mode_kind)
+	var base_lv: int = int(hp.get("level", 1)) if cur_same else 1
+	var target_lv: int = mini(3, base_lv + mini(2, cands.size()))
+
+	if cands.size() > 0:
+		for i in range(mini(2, cands.size())):
+			var ck: String = cands[i]
+			var cp: Dictionary = state["plots"][ck]
+			var c_pos := HexMath.hex_to_world(int(cp["q"]), int(cp["r"]), HEX_SIZE)
+			draw_line(c_pos, h_pos, Color(0.98, 0.80, 0.24, pulse), 4.6)
+			var dir := (h_pos - c_pos).normalized()
+			var perp := Vector2(-dir.y, dir.x)
+			var tip := h_pos - dir * 10.0
+			draw_colored_polygon(PackedVector2Array([tip, tip - dir * 11.0 + perp * 6.0, tip - dir * 11.0 - perp * 6.0]), Color("#ffe478"))
+			draw_rect(Rect2(c_pos + Vector2(-16, -28), Vector2(32, 16)), Color(0.11, 0.09, 0.07, 0.94), true)
+			draw_rect(Rect2(c_pos + Vector2(-16, -28), Vector2(32, 16)), Color("#e5c878"), false, 1.0)
+			draw_string(font, c_pos + Vector2(-12, -16), "腾空", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#ffe478"))
+		# 3. 最顶层绘制抬高后的「吸收合并 → Lv.X!」横幅与指示三角
+		var banner := "吸收合并 → Lv.%d!" % target_lv
+		var bw: float = font.get_string_size(banner, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 14.0
+		var brect := Rect2(h_pos + Vector2(-bw * 0.5, -54), Vector2(bw, 22))
+		draw_rect(brect, Color(0.12, 0.08, 0.07, 0.96), true)
+		draw_rect(brect, Color("#9e3328"), true)
+		draw_rect(brect, Color("#f0c954"), false, 1.8)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(h_pos.x - 5.0, h_pos.y - 32.0),
+			Vector2(h_pos.x + 5.0, h_pos.y - 32.0),
+			Vector2(h_pos.x, h_pos.y - 26.0),
+		]), Color("#f0c954"))
+		draw_string(font, h_pos + Vector2(-bw * 0.5 + 7, -38), banner, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#fff8d6"))
+	else:
+		var lbl := "建造 %s" % str(bdef.get("name", build_mode_kind))
+		var lw: float = font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 12.0
+		var lrect := Rect2(h_pos + Vector2(-lw * 0.5, -48), Vector2(lw, 20))
+		draw_rect(lrect, Color(0.11, 0.10, 0.08, 0.94), true)
+		draw_rect(lrect, Color("#b8944f"), false, 1.2)
+		draw_string(font, h_pos + Vector2(-lw * 0.5 + 6, -34), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f2ead7"))
 
 # --- 3D Ink-Wash Settlements (Cities, Passes, Ports) ---
 
