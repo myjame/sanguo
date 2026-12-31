@@ -1,6 +1,6 @@
 extends SceneTree
 
-## 全量无头自动化测试套件（v4.1.0：覆盖全部 14 项新接通特技、5 项新接通技巧、名宝/建筑光环/贼兵/外交/军团/AI/功勋/便携IO 与 108 旬多势力压测）
+## 全量无头自动化测试套件（v4.3.0：覆盖军师进言/登庸/俘虏处置/都市计略/结义赐婚、全 68 特技/32 技巧、名宝/建筑光环/贼兵/外交/军团/AI/功勋/便携IO 与 108 旬多势力压测）
 ## 运行: Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/run_tests.gd
 
 const DataRegistryScript = preload("res://scripts/autoload/data_registry.gd")
@@ -130,7 +130,7 @@ func _test_data_integrity(data: Dictionary) -> void:
 	_assert_eq(data["techs"].size(), 32, "32 RTK11 techs loaded")
 	_assert_eq(data["ability_research"].size(), 60, "60 PK ability research nodes loaded")
 	_assert_eq(data["treasures"].size(), 16, "16 treasures loaded")
-	_assert_eq(data["historical_events"].size(), 17, "17 historical events loaded")
+	_assert_eq(data["historical_events"].size(), 22, "22 historical events loaded")
 	_assert_eq(data["achievements"].size(), 14, "14 achievements loaded")
 
 func _test_hex_math() -> void:

@@ -11,21 +11,24 @@ const PLOT_DEFS: Array = [
 		"name": "流言",
 		"cost": 200,
 		"card_text": "流言 · 200金\n动摇治安与敌将忠诚",
-		"desc": "散播谣言动摇目标敌城民心与守将忠诚，若忠诚低落则可遣使登庸招揽。",
+		"desc": "散播谣言动摇目标敌城民心与守将忠诚（治安 -18、城内敌将忠诚 -10），若忠诚降至 90 以下可遣使登庸招揽。",
+		"effect_line": "治安 -18  |  城内守将忠诚 -10  |  消耗 200金 / 20AP",
 	},
 	{
 		"id": "drive_tiger",
 		"name": "驱虎吞狼",
 		"cost": 400,
-		"card_text": "驱虎吞狼 · 400金\n诱使敌城太守离心独立",
-		"desc": "离间目标敌城太守与其主君，若成事则削弱敌城控制力并大幅降低敌将忠诚。",
+		"card_text": "驱虎吞狼 · 400金\n动摇守将·损耗守军气力",
+		"desc": "离间目标敌城守将与其主君，成事则令守将离心、守军溃散（守将忠诚 -16、守军兵力 -10%、守军气力 -12）。",
+		"effect_line": "守将忠诚 -16  |  守军 -10%  |  气力 -12  |  消耗 400金 / 20AP",
 	},
 	{
 		"id": "two_tigers",
 		"name": "二虎竞食",
 		"cost": 400,
 		"card_text": "二虎竞食 · 400金\n离间两方诸侯自相残杀",
-		"desc": "挑拨目标敌城势力与另一方诸侯的关系，令敌对双方好感骤降、互生嫌隙。",
+		"desc": "挑拨目标敌城势力与另一方诸侯的关系，令敌对双方好感骤降 -25 并立即破除停战协定。",
+		"effect_line": "两方诸侯好感 -25  |  破除停战  |  消耗 400金 / 20AP",
 	},
 ]
 
@@ -44,6 +47,7 @@ var _desc_lbl: Label
 var _target_opt: OptionButton
 var _second_row: HBoxContainer
 var _second_opt: OptionButton
+var _intel_rtl: RichTextLabel
 var _exec_btn: Button
 
 func _init(p_sid: String, p_state: Dictionary, p_data: Dictionary, p_default_kind: String = "rumor") -> void:
@@ -204,6 +208,23 @@ func _build() -> void:
 
 	_rebuild_second_factions(pf)
 
+	# 暗漆情报卡：预期战果与目标敌城详况
+	var intel_card := PanelContainer.new()
+	intel_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	intel_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	intel_card.add_theme_stylebox_override("panel", InkTheme.make_lacquer_panel(6, 2, InkTheme.LACQUER_CARD))
+	body_vbox.add_child(intel_card)
+
+	_intel_rtl = RichTextLabel.new()
+	_intel_rtl.bbcode_enabled = true
+	_intel_rtl.scroll_active = false
+	_intel_rtl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_intel_rtl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_intel_rtl.add_theme_font_override("normal_font", InkTheme.get_font())
+	_intel_rtl.add_theme_font_size_override("normal_font_size", 14)
+	_intel_rtl.add_theme_color_override("default_color", InkTheme.IVORY_TEXT)
+	intel_card.add_child(_intel_rtl)
+
 	# 底部主按钮
 	var act_row := HBoxContainer.new()
 	act_row.alignment = BoxContainer.ALIGNMENT_END
@@ -270,15 +291,43 @@ func _refresh_advice() -> void:
 	if _target_sid == "":
 		_exec_btn.disabled = true
 		_advisor_banner.show_advice(AdvisorEngine.advise_rate(pf, 0.0, str(pd["name"]), state, data), pf_col)
+		_refresh_intel_card({}, pd)
 		return
 
 	var needs_second_missing: bool = (_plot_kind == "two_tigers" and _second_fid == "")
 	_exec_btn.disabled = (int(s.get("gold", 0)) < cost or int(fac.get("ap", 0)) < 20 or needs_second_missing)
 
 	var true_rate: float = AdvisorEngine.calc_city_plot_rate(sid, _target_sid, _plot_kind, state, data)
-	var t_name: String = str(state.get("settlements", {}).get(_target_sid, {}).get("name", _target_sid))
+	var ts: Dictionary = state.get("settlements", {}).get(_target_sid, {})
+	var t_name: String = str(ts.get("name", _target_sid))
 	var advice: Dictionary = AdvisorEngine.advise_rate(pf, true_rate, "对%s施展%s" % [t_name, str(pd["name"])], state, data)
 	_advisor_banner.show_advice(advice, pf_col)
+	_refresh_intel_card(ts, pd)
+
+func _refresh_intel_card(ts: Dictionary, pd: Dictionary) -> void:
+	if _intel_rtl == null:
+		return
+	if ts.is_empty():
+		_intel_rtl.text = "[color=#e5c878]当前暂无可选敌方都市[/color]"
+		return
+	var t_ow: String = str(ts.get("owner", ""))
+	var t_fname: String = str(state.get("factions", {}).get(t_ow, {}).get("name", t_ow))
+	var has_sh: bool = DomesticEngine.count_building_power(sid, "strategy_hall", state) > 0
+	var sh_txt: String = "[color=#8dd3a5]已建计略府（成功率 +12%）[/color]" if has_sh else "[color=#b5a894]未建计略府（建造后成功率 +12%）[/color]"
+	var officers_here: Array[String] = []
+	for oid_v in state.get("officers", {}).keys():
+		var off: Dictionary = state["officers"][oid_v]
+		if bool(off.get("alive", true)) and str(off.get("captured_by", "")) == "" and str(off.get("location_id", "")) == _target_sid and str(off.get("faction", "")) == t_ow:
+			officers_here.append("%s(忠%d/智%d)" % [str(off.get("name", oid_v)), int(off.get("loyalty", 0)), int(off.get("stats", {}).get("intellect", 0))])
+	var off_line: String = "、".join(officers_here.slice(0, 6)) if not officers_here.is_empty() else "无驻城将领"
+	if officers_here.size() > 6:
+		off_line += " 等%d人" % officers_here.size()
+	_intel_rtl.text = "[color=#e5c878]预期战果：[/color]%s\n[color=#e5c878]目标情报：[/color]%s（%s） |  兵力 %d  |  治安 %d  |  气力 %d\n[color=#e5c878]驻城敌将：[/color]%s\n[color=#e5c878]城池加成：[/color]%s" % [
+		str(pd.get("effect_line", "")),
+		str(ts.get("name", _target_sid)), t_fname,
+		int(ts.get("troops", 0)), int(ts.get("public_order", 0)), int(ts.get("spirit", 0)),
+		off_line, sh_txt
+	]
 
 func _on_exec_pressed() -> void:
 	if _target_sid == "":

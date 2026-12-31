@@ -273,10 +273,12 @@ func _refresh_detail_and_advice() -> void:
 	_portrait.set_officer(off, f_col, sk_name if sk_name != "无" else "")
 	_radar.set_stats(st, apt)
 
+	var loy_aff_raw: String = str(off.get("loyalty_affinity", "normal"))
+	var loy_aff_cn: String = "重义" if loy_aff_raw == "high" else ("轻义" if loy_aff_raw == "low" else "寻常")
 	var title_line: String = off_name + (("（字%s）" % c_name) if c_name != "" else "") + cap_tag
 	_detail_rtl.text = "[color=#e5c878]%s[/color]\n归属：%s  |  所在：%s  |  忠诚：%s\n生卒：%d–%d 年  |  义理：%s\n特技：[color=#f0c954]【%s】[/color] %s\n五维：统%d / 武%d / 智%d / 政%d / 魅%d" % [
 		title_line, f_name, loc_name, loy_str,
-		born_y, died_y, str(off.get("loyalty_affinity", "normal")),
+		born_y, died_y, loy_aff_cn,
 		sk_name, sk_desc,
 		int(st.get("leadership", 0)), int(st.get("might", 0)),
 		int(st.get("intellect", 0)), int(st.get("politics", 0)), int(st.get("charisma", 0))

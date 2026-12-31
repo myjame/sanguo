@@ -1,11 +1,17 @@
-# 《群雄志》Godot 4 原生离线桌面版改造方案与完成度报告（v4.2.0）
+# 《群雄志》Godot 4 原生离线桌面版改造方案与完成度报告（v4.3.0）
 
 本文档面向玩家与后续开发者，系统说明《群雄志》从旧 Web 原型全面转型为 **Godot 4.8-stable 原生离线桌面便携版**的技术选型、分层架构、便携单目录模式、对标《三国志11 威力加强版》的十大系统落地与验证标准，以及自动化测试、打包和实机视觉验收规程。
 
 > [!NOTE]
-> 本文档已更新至 **v4.2.0**（全界面与交互深度打磨版）。全量无头自动化测试已通过 **`PASSED: 176 | FAILED: 0`**（108 旬 AI 确定性压测约 7.2 秒），导出的 `release/群雄志/群雄志.exe` 已完成 **10 张实机截图逐张视觉验收** 与 **无参数启动存活检查**。
+> 本文档已更新至 **v4.3.0**（军师进言、登庸俘虏处置、都市计略与双将史实事件版）。全量无头自动化测试已通过 **`PASSED: 246 | FAILED: 0`**（108 旬 AI 确定性压测约 5~7 秒），导出的 `release/群雄志/群雄志.exe` 已完成 **13 张实机截图逐张视觉验收** 与 **无参数启动存活检查**。
 >
-> **v4.2.0 核心新增模块**：
+> **v4.3.0 核心新增模块**：
+> - `scripts/core/advisor_engine.gd`（`AdvisorEngine` 军师委任/自动兜底、四档文言进言与 `智力≥100` 100% 精准估算、登庸与都市计略成功率计算）；
+> - `scripts/core/domestic_engine.gd` 新增 `employ_officer`（登庸在野/俘虏/低忠敌将）、`dispose_captive`（俘虏释放 +12 好感 / 处决 -25 好感）、`city_plot`（流言/驱虎吞狼/二虎竞食）与 `form_sworn_bond`（义兄弟结义 +15 忠 / 赐婚结缘 +20 忠）；
+> - `scripts/ui/advisor_banner.gd`（`AdvisorBanner` 暗漆鎏金军师进言条）、`scripts/ui/employ_dialog.gd`（`EmployDialog` 三类筛选登庸弹窗）、`scripts/ui/city_plot_dialog.gd`（`CityPlotDialog` 都市计略三策弹窗）与 `scripts/ui/event_dialog.gd`（`EventDialog` 暗漆双将肖像史实事件卷轴）；
+> - 升级 `DiplomacyCorpsDialog`（顶部军师建言 + 我方关押俘虏三态处置）、`DomesticDialog`（Tab 4 军师任命与结义/赐婚面板）、城市悬浮指令菜单（人事→登庸、一级「计略」菜单）与 **22 项双将史实事件**（校准 17 项旧事件 + 新增桃园结义/三顾茅庐/火烧博望/舌战群儒/白衣渡江共 66 个抉择）。
+>
+> **v4.2.0 既有核心模块**：
 > - `scripts/ui/portrait_view.gd`（`OfficerPortrait` 古典水墨半身武将肖像）与 `scripts/ui/stat_radar_view.gd`（`StatRadarView` 五维雷达与六系适性徽章）；
 > - `scripts/ui/hex_command_menu.gd`（`HexCommandMenu` 悬浮暗漆鎏金层级指令菜单）；
 > - `scripts/ui/combat_forecast_card.gd`（`CombatForecastCard` 战斗/战法实时预测浮卡，配套纯规则 `CombatEngine.preview_attack` 与多旬远途行军 `set_waypoint`/`clear_waypoint`）；
@@ -118,7 +124,7 @@ flowchart TD
 | `data/achievements.json` | 86 | 14 项功勋定义（图标字、名称、达成条件） |
 | `data/challenges.json` | 637 | 8 关 **决战称霸** 独立战术关卡配置 |
 | `data/factions.json` | 164 | 18 个史实势力初始颜色、相性、首领定义 |
-| `data/historical_events.json` | 563 | 17 个历史剧情事件及多分支选项 |
+| `data/historical_events.json` | 816 | 22 个史实事件（66 项抉择，均配双名将 `featured_officers` 与精确数值字段） |
 | `data/officers.json` | 7441 | 217 位史实武将五维、六系适性、唯一特技、亲爱/厌恶/金兰/夫妻关系网 |
 | `data/scenarios.json` | 1074 | 9 大历史剧本（184~221 史实 + 251 英雄集结无寿命全员集结） |
 | `data/settlements.json` | 3228 | 64 座据点（42 都市 + 10 雄关 + 12 港口）及 524 格城周内政用地坐标 |
@@ -281,7 +287,7 @@ powershell -ExecutionPolicy Bypass -File scripts/build_release.ps1
 
 该脚本自动依次执行：无头导入与测试门禁 → 清空并重建 `release/群雄志/` → 使用 `export_presets.cfg` 导出内嵌 PCK 的 `release/群雄志/群雄志.exe` → 复制全部 `docs/*.md` 至 `release/群雄志/docs/` → 生成 `README.txt` 并列出便携目录文件清单。
 
-### 5.3 实机视觉验收（`--capture-verify` 9 张截图标准）
+### 5.3 实机视觉验收（`--capture-verify` 13 张截图标准）
 
 导出完成后执行：
 
@@ -289,19 +295,23 @@ powershell -ExecutionPolicy Bypass -File scripts/build_release.ps1
 .\release\群雄志\群雄志.exe --capture-verify
 ```
 
-程序将在 `release/群雄志/verify_shots/` 自动生成并保存以下 9 张实机截图供人工或自动化逐张复核：
+程序将在 `release/群雄志/verify_shots/` 自动生成并保存以下 13 张实机截图供人工或自动化逐张复核：
 
 | 序号 | 文件名 | 验收要点 |
 | :---: | :--- | :--- |
-| 1 | `01_title.png` | 水墨主菜单中文清晰无方块、9 大剧本与 8 关 **决战称霸** 入口布局完整无越界 |
-| 2 | `02_world_map.png` | `96×64` 大地图四季山水、立体城郭、造币厂/谷仓金色光环连线清晰可读 |
-| 3 | `03_domestic_merge.png` | 4 标签内政弹窗（「用地与吸收合并」「城政与兵装」「输送队派发」「人事与名宝」）无坍缩裁切 |
-| 4 | `04_tech_chain.png` | **PK能力研究** 4 系 60 节点锁链连线清晰、授印名额与奖励详情可读 |
-| 5 | `05_chibi_vfx.png` | 赤壁连环火海 + 箭雨/火焰/暴击粒子 VFX 渲染正常 |
-| 6 | `06_duel_arena.png` | 单挑弹窗水墨演武场画布、骑马剪影、血条/斗志珠与招式闪光完整 |
-| 7 | `07_debate_hall.png` | 舌战弹窗议事殿画布、竹简长案、话题灯笼与狂怒气场清晰 |
-| 8 | `08_diplomacy_corps.png` | 外交停战/劝降/请援按钮及第 2~4 军团方针/目标城/归属城勾选界面完整 |
-| 9 | `09_editor_cheat.png` | `F2` 神策秘籍、PK 内置全能编辑器与命令控制台排版无越界 |
+| 1 | `p1_01_landing.png` | 水墨卷轴主屏、暗漆鎏金菜单与中文字体清晰无方块 |
+| 2 | `p1_02_scenario_map.png` | 交互式中国版图点城选势力、君主肖像、五维雷达与寿命开关完整 |
+| 3 | `p1_03_city_menu.png` | 暗漆 HUD + 都市悬浮层级指令菜单（含人事→登庸、计略一级入口） |
+| 4 | `p1_04_onmap_merge.png` | 大地图实景建造、「吸收合并 → Lv.2/3!」箭头与造币/谷仓光环虚线 |
+| 5 | `p1_05_unit_forecast.png` | 选中部队蓝色移动格与实时战斗/战法伤害预测浮卡 |
+| 6 | `p1_06_chibi_hud.png` | 赤壁连环火海、行军航点与暴击粒子 VFX |
+| 7 | `p2_07_march_setup.png` | 1 主 2 副三将肖像出征编成台、合成雷达与六系兵种卡片 |
+| 8 | `p2_08_diplomacy_corps.png` | 军师外交建言条、诸侯关系卡、我方俘虏三态处置与 2–4 军团委任 |
+| 9 | `p2_09_duel_portrait.png` | 演武场单挑弹窗两侧名将肖像、血条/斗志珠与交锋特效 |
+| 10 | `p2_10_codex_inspector.png` | 群英宝鉴名将检视器（肖像、五维雷达与特技摘要） |
+| 11 | `v43_11_employ_advisor.png` | 登庸贤才弹窗：暗漆鎏金军师进言条、三类筛选与候选人肖像/雷达 |
+| 12 | `v43_12_city_plot.png` | 都市计略弹窗：军师进言条、流言/驱虎吞狼/二虎竞食三策卡片与目标选择 |
+| 13 | `v43_13_event_scroll.png` | 史诗双将事件卷轴弹窗：双名将画轴、宣纸正文与精确数值标签抉择按钮 |
 
 验收结束后需额外验证：
 

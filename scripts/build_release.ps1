@@ -27,7 +27,7 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "=== Step 3: Assemble Single-Directory Portable Bundle ==="
 Copy-Item "docs\*.md" "$outDir\docs\" -Force
 $readmeTxt = @"
-《群雄志 · 三国策略战役 v4.1.0》（Godot 4 原生离线桌面便携版）
+《群雄志 · 三国策略战役 v4.3.0》（Godot 4 原生离线桌面便携版）
 ================================================================
 
 1. 直接双击本目录下的【群雄志.exe】即可离线游玩，无需安装任何运行环境、无需浏览器、无需联网。

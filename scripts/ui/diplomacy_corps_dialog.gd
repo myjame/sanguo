@@ -25,7 +25,7 @@ var _draft_policy: Dictionary = {}
 func _init(p_state: Dictionary, p_data: Dictionary) -> void:
 	state = p_state
 	data = p_data
-	super._init("外交纵横 · 俘虏赎回 · 多军团委任", 960.0, 640.0)
+	super._init("外交纵横 · 俘虏处置 · 多军团委任", 960.0, 640.0)
 	_build()
 
 func _set_status(msg: String, ok: bool = true) -> void:

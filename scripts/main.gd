@@ -1441,8 +1441,13 @@ func _run_capture_verify() -> void:
 	var ev_list_v: Variant = data.get("historical_events", data.get("events", []))
 	var ev_list: Array = ev_list_v if ev_list_v is Array else []
 	if ev_list.size() > 0:
-		var ev0: Dictionary = ev_list[0]
-		state["active_event"] = ev0.duplicate(true)
+		var ev_pick: Dictionary = ev_list[0]
+		for ev_cand_v in ev_list:
+			var ev_cand: Dictionary = ev_cand_v
+			if str(ev_cand.get("title", "")) == "舌战群儒":
+				ev_pick = ev_cand
+				break
+		state["active_event"] = ev_pick.duplicate(true)
 		var d_ev := EventDialog.new(state, data)
 		add_child(d_ev)
 		await capture.call("v43_13_event_scroll.png")

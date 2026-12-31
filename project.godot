@@ -7,7 +7,7 @@ config_version=5
 
 config/name="群雄志"
 config/description="中国传统水墨风格三国大战略战棋游戏——全面对标《三国志11 威力加强版》，纯离线便携桌面客户端。"
-config/version="4.0.0"
+config/version="4.3.0"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icon.svg"
