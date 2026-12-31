@@ -99,11 +99,10 @@ func _build_tab_plots(tabs: TabContainer, s: Dictionary) -> void:
 	if _selected_plot_key == "" and plot_coords.size() > 0:
 		_selected_plot_key = HexMath.key(int(plot_coords[0][0]), int(plot_coords[0][1]))
 
-	var header_row := HBoxContainer.new()
-	header_row.add_theme_constant_override("separation", 12)
-	vbox.add_child(header_row)
-	DialogBase.add_info(header_row, "城周内政用地格（共 %d 格）" % plot_coords.size(), InkTheme.INK_DEEP, 16)
-	DialogBase.add_info(header_row, "徽记说明：[币×1.5] 相邻造币厂市场增收  |  [仓×1.5] 相邻谷仓农场增产", InkTheme.GOLD, 13)
+	var header_title := DialogBase.add_info(vbox, "城周内政用地格（共 %d 格）" % plot_coords.size(), InkTheme.INK_DEEP, 16)
+	header_title.add_theme_font_override("font", InkTheme.get_font())
+	var header_hint := DialogBase.add_info(vbox, "徽记说明：[币×1.5] 相邻造币厂市场增收  |  [仓×1.5] 相邻谷仓农场增产", InkTheme.GOLD, 13)
+	header_hint.add_theme_font_override("font", InkTheme.get_font())
 
 	var plot_grid := GridContainer.new()
 	plot_grid.columns = 4

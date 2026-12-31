@@ -189,15 +189,45 @@ class DuelArenaCanvas extends Control:
 			var pulse: float = 0.16 + 0.08 * sin(anim_time * 7.0)
 			draw_circle(p.call(0, -40), 42.0, Color(accent.r, accent.g, accent.b, pulse))
 
-		# Warhorse silhouette (tail, legs, torso, neck, head)
-		var horse := PackedVector2Array([
-			p.call(-26, -24), p.call(-38, -14), p.call(-34, -2), p.call(-26, -20),
-			p.call(-20, -2), p.call(-14, -2), p.call(-16, -20),
-			p.call(8, -20), p.call(14, -2), p.call(20, -2), p.call(18, -22),
-			p.call(26, -34), p.call(36, -32), p.call(38, -26), p.call(28, -24),
-			p.call(20, -30), p.call(10, -32), p.call(-22, -32),
+		# Warhorse silhouette split into convex parts (no self-intersection)
+		var horse_col := Color("#2a241f")
+		var horse_far_col := Color("#3a322b")
+		var horse_tail := PackedVector2Array([
+			p.call(-24, -29), p.call(-37, -20), p.call(-36, -8), p.call(-27, -21),
 		])
-		draw_colored_polygon(horse, Color("#2a241f"))
+		draw_colored_polygon(horse_tail, horse_col)
+		# Far legs
+		draw_colored_polygon(PackedVector2Array([
+			p.call(-21, -19), p.call(-16, -19), p.call(-22, -2), p.call(-26, -2),
+		]), horse_far_col)
+		draw_colored_polygon(PackedVector2Array([
+			p.call(8, -19), p.call(13, -19), p.call(18, -2), p.call(13, -2),
+		]), horse_far_col)
+		# Torso
+		draw_colored_polygon(PackedVector2Array([
+			p.call(-24, -31), p.call(18, -31), p.call(20, -18), p.call(-24, -18),
+		]), horse_col)
+		# Near legs
+		draw_colored_polygon(PackedVector2Array([
+			p.call(-15, -19), p.call(-10, -19), p.call(-9, -2), p.call(-14, -2),
+		]), horse_col)
+		draw_colored_polygon(PackedVector2Array([
+			p.call(14, -19), p.call(19, -19), p.call(26, -2), p.call(21, -2),
+		]), horse_col)
+		# Neck, head, ear
+		draw_colored_polygon(PackedVector2Array([
+			p.call(10, -30), p.call(22, -44), p.call(29, -40), p.call(19, -20),
+		]), horse_col)
+		draw_colored_polygon(PackedVector2Array([
+			p.call(21, -45), p.call(37, -37), p.call(35, -30), p.call(19, -36),
+		]), horse_col)
+		draw_colored_polygon(PackedVector2Array([
+			p.call(20, -44), p.call(23, -50), p.call(26, -43),
+		]), horse_col)
+		# Saddle blanket accent
+		draw_colored_polygon(PackedVector2Array([
+			p.call(-11, -32), p.call(8, -32), p.call(9, -23), p.call(-11, -23),
+		]), Color(accent.r, accent.g, accent.b, 0.85))
 
 		# Flowing cape
 		var sway: float = sin(anim_time * 5.0 + facing) * 3.0
