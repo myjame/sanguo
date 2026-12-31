@@ -93,7 +93,7 @@ func _build_ui() -> void:
 	main_title.add_theme_color_override("font_color", InkTheme.INK_DEEP)
 	title_v.add_child(main_title)
 	var sub := Label.new()
-	sub.text = "v4.0.0 Godot 4 原生离线桌面版  |  全面对标《三国志11 威力加强版》  |  96×64 六角格无缝舆图 · 吸收合并 · 单挑舌战 · 连环火海"
+	sub.text = "v4.1.0 Godot 4 原生离线桌面版  |  全面对标《三国志11 威力加强版》  |  96×64 六角格无缝舆图 · 吸收合并 · 单挑舌战 · 连环火海"
 	sub.add_theme_font_size_override("font_size", 15)
 	sub.add_theme_color_override("font_color", InkTheme.CINNABAR)
 	title_v.add_child(sub)

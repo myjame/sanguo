@@ -1,6 +1,6 @@
 extends SceneTree
 
-## 全量无头自动化测试套件（含 108 旬多势力 AI 确定性压测）
+## 全量无头自动化测试套件（v4.1.0：覆盖全部 14 项新接通特技、5 项新接通技巧、名宝/建筑光环/贼兵/外交/军团/AI/功勋/便携IO 与 108 旬多势力压测）
 ## 运行: Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/run_tests.gd
 
 const DataRegistryScript = preload("res://scripts/autoload/data_registry.gd")
@@ -24,7 +24,7 @@ func _assert_eq(a: Variant, b: Variant, msg: String) -> void:
 		printerr("[FAIL] %s (got=%s expected=%s)" % [msg, str(a), str(b)])
 
 func _init() -> void:
-	print("=== 群雄志 v4.0.0 Core Test Suite ===")
+	print("=== 群雄志 v4.1.0 Full Core Test Suite ===")
 	var reg := DataRegistryScript.new()
 	reg.ensure_loaded()
 	var data := reg.to_bundle()
@@ -41,12 +41,82 @@ func _init() -> void:
 	_test_diplomacy_and_corps(data)
 	_test_challenges(data)
 	_test_editor_and_cheats(data)
-	_test_portable_save(data)
+	_test_portable_save_and_json_io(data)
+	_test_new_14_skills(data)
+	_test_new_5_techs(data)
+	_test_treasures_and_building_auras(data)
+	_test_bandits_and_poison(data)
+	_test_diplomacy_extended(data)
+	_test_corps_ai_and_tactical_ai(data)
+	_test_achievements_and_hof(data)
 	_test_108_xun_ai_simulation(data)
 
-	print("======================================")
+	print("==========================================")
 	print("PASSED: %d | FAILED: %d" % [_passed, _failed])
+	reg.free()
 	quit(0 if _failed == 0 else 1)
+
+# Helper: build a clean synthetic test officer & unit on the map
+func _make_test_officer(state: Dictionary, oid: String, fac: String, loc: String, skill_id: String, stats: Dictionary, apts: Dictionary = {}) -> void:
+	var a := {"spear": "S", "halberd": "S", "bow": "S", "cavalry": "S", "siege": "S", "navy": "S"}
+	for k in apts.keys():
+		a[k] = apts[k]
+	state["officers"][oid] = {
+		"id": oid,
+		"name": oid,
+		"courtesy_name": "",
+		"born": 170,
+		"died": 250,
+		"affinity_value": 75,
+		"stats": stats.duplicate(),
+		"aptitudes": a,
+		"skill_id": skill_id,
+		"extra_skills": [],
+		"personality": "calm",
+		"loyalty_affinity": "normal",
+		"liked_ids": [],
+		"disliked_ids": [],
+		"sworn_group_id": "",
+		"spouse_id": "",
+		"faction": fac,
+		"location_id": loc,
+		"in_unit_id": "",
+		"captured_by": "",
+		"loyalty": 80,
+		"injury": 0,
+		"alive": true,
+		"acted": false,
+		"treasure_id": "",
+	}
+
+func _make_test_unit(state: Dictionary, uid: String, fac: String, oid: String, branch: String, q: int, r: int, troops: int = 8000, spirit: int = 100, food: int = 10000, gold: int = 500, sub_oids: Array = []) -> Dictionary:
+	var u: Dictionary = {
+		"id": uid,
+		"faction": fac,
+		"officer_id": oid,
+		"sub_officer_ids": sub_oids.duplicate(),
+		"branch": branch,
+		"q": q,
+		"r": r,
+		"home_settlement_id": "xuchang",
+		"troops": troops,
+		"max_troops": 12000,
+		"spirit": spirit,
+		"food": food,
+		"gold": gold,
+		"moved": false,
+		"acted": false,
+		"status": "",
+		"status_xuns": 0,
+		"cargo": {},
+	}
+	state["units"][uid] = u
+	if oid != "" and state["officers"].has(oid):
+		state["officers"][oid]["in_unit_id"] = uid
+	for so in sub_oids:
+		if state["officers"].has(so):
+			state["officers"][so]["in_unit_id"] = uid
+	return u
 
 func _test_data_integrity(data: Dictionary) -> void:
 	_assert_eq(data["factions"].size(), 18, "18 factions loaded")
@@ -59,6 +129,7 @@ func _test_data_integrity(data: Dictionary) -> void:
 	_assert_eq(data["ability_research"].size(), 60, "60 PK ability research nodes loaded")
 	_assert_eq(data["treasures"].size(), 16, "16 treasures loaded")
 	_assert_eq(data["historical_events"].size(), 17, "17 historical events loaded")
+	_assert_eq(data["achievements"].size(), 14, "14 achievements loaded")
 
 func _test_hex_math() -> void:
 	_assert_eq(HexMath.distance(10, 10, 10, 10), 0, "Zero hex distance")
@@ -75,20 +146,19 @@ func _test_map_and_pathfinding(data: Dictionary) -> void:
 	_assert_eq(state["terrain"].size(), HexMath.MAP_W * HexMath.MAP_H, "Terrain grid size 96x64")
 	var luoyang: Dictionary = state["settlements"]["luoyang"]
 	_assert_eq(MapGenerator.get_terrain(state["terrain"], int(luoyang["q"]), int(luoyang["r"])), "settlement", "Luoyang stamped as settlement")
-	# Launch a Sun Wu unit and compute reachability
 	var off_id := DomesticEngine._pick_idle_officer("jianye", state)
 	var res := CombatEngine.launch_unit("jianye", off_id, [], "spear", 3000, 6000, 400, state, data)
 	_assert_true(bool(res["ok"]), "Sun Wu launched spear unit")
 	var u: Dictionary = state["units"][res["unit_id"]]
 	var reach := Pathfinder.compute_reachable(u, state, data)
 	_assert_true(reach["costs"].size() > 3, "Reachable hexes computed > 3")
+	_assert_true(reach["parents"].size() >= 2, "Pathfinder parents map populated for shortest path")
 
 func _test_domestic_merge(data: Dictionary) -> void:
 	var state := GameStateBuilder.new_campaign("red-cliffs-208", "cao-wei", "standard", data)
 	var s: Dictionary = state["settlements"]["xuchang"]
 	s["gold"] = 10000
 	state["factions"]["cao-wei"]["ap"] = 120
-	# Build two adjacent markets and absorb-merge them to Lv.2 / Lv.3
 	var plots: Array = s["plot_coords"]
 	var k0 := HexMath.key(int(plots[0][0]), int(plots[0][1]))
 	state["plots"][k0]["building"] = "market"
@@ -111,7 +181,6 @@ func _test_domestic_merge(data: Dictionary) -> void:
 		_assert_true(bool(mr["ok"]), "Absorb merge succeeded")
 		_assert_eq(int(state["plots"][adj_key]["level"]), 2, "Merged market upgraded to Lv.2")
 		_assert_eq(str(state["plots"][k0]["building"]), "", "Absorbed plot freed immediately")
-	# Test mint adjacency multiplier
 	var gold_before := DomesticEngine.calc_monthly_gold_income("xuchang", state, data)
 	var mint_key := ""
 	var ap: Dictionary = state["plots"][adj_key]
@@ -124,7 +193,6 @@ func _test_domestic_merge(data: Dictionary) -> void:
 		DomesticEngine.build_or_merge(mint_key, "mint", [], state, data, true)
 		var gold_after := DomesticEngine.calc_monthly_gold_income("xuchang", state, data)
 		_assert_true(gold_after > gold_before, "Mint boosted adjacent market gold income")
-	# Recruit / Patrol / Train / Search / Transport
 	_assert_true(bool(DomesticEngine.recruit("xuchang", state, data)["ok"]), "Recruit succeeded")
 	_assert_true(bool(DomesticEngine.patrol("xuchang", state, data)["ok"]), "Patrol succeeded")
 	_assert_true(bool(DomesticEngine.train("xuchang", state, data)["ok"]), "Train succeeded")
@@ -144,7 +212,6 @@ func _test_combat_and_tactics(data: Dictionary) -> void:
 	_assert_true(p_uid != "" and e_uid != "", "Challenge units spawned")
 	var pu: Dictionary = state["units"][p_uid]
 	var eu: Dictionary = state["units"][e_uid]
-	# Place adjacent and execute tactic
 	eu["q"] = int(pu["q"]) + 1
 	eu["r"] = int(pu["r"])
 	var tacs := CombatEngine.get_available_tactics(pu, state)
@@ -168,7 +235,6 @@ func _test_fire_chain_detonation(data: Dictionary) -> void:
 		if state["units"][uid]["faction"] == "cao-wei":
 			enemy_hp_after += int(state["units"][uid]["troops"])
 	_assert_true(enemy_hp_after < enemy_hp_before, "Fire chain burned Cao Wei fleet")
-	# Wind spread xun processing
 	StratagemFireEngine.process_fires_xun(state, data)
 	_assert_true(state["fires"].size() > 0, "Fires persist after 1 xun")
 
@@ -210,10 +276,9 @@ func _test_tech_and_abilities(data: Dictionary) -> void:
 
 func _test_duel_and_debate(data: Dictionary) -> void:
 	var state := GameStateBuilder.new_challenge("ch-hulao", data)
-	var uids: Array = state["units"].keys()
 	var p_uid := ""
 	var e_uid := ""
-	for uid in uids:
+	for uid in state["units"].keys():
 		if state["units"][uid]["faction"] == "shu-han":
 			p_uid = uid
 		elif state["units"][uid]["faction"] == "dong-zhuo":
@@ -266,8 +331,9 @@ func _test_editor_and_cheats(data: Dictionary) -> void:
 	var raw := GameStateBuilder.serialize_for_save(state)
 	var sm := SaveManagerScript.new()
 	_assert_true(sm.validate_save_payload({"schema_version": 4, "meta": {}, "state": raw}), "Cheated state passes save schema validation")
+	sm.free()
 
-func _test_portable_save(data: Dictionary) -> void:
+func _test_portable_save_and_json_io(data: Dictionary) -> void:
 	var sm := SaveManagerScript.new()
 	var tmp_dir := ProjectSettings.globalize_path("res://saves_test_tmp")
 	sm.init_saves_dir(tmp_dir)
@@ -279,9 +345,644 @@ func _test_portable_save(data: Dictionary) -> void:
 	var restored := GameStateBuilder.restore_from_save(loaded["state"])
 	_assert_eq(str(restored["scenario_id"]), "gathering-of-heroes-251", "Restored scenario matches")
 	_assert_eq(restored["terrain"].size(), HexMath.MAP_W * HexMath.MAP_H, "Restored terrain matches")
-	# Cleanup test temp dir
+	_assert_true(restored["factions"].has("bandit"), "Restored state includes bandit faction")
+
+	# Standalone JSON export & import roundtrip
+	var exp_path := tmp_dir.path_join("custom_export.sanguo.json")
+	_assert_true(sm.export_to_path(exp_path, ser), "Standalone JSON export succeeded")
+	var imp := sm.import_from_path(exp_path)
+	_assert_true(not imp.is_empty() and str(imp["state"]["scenario_id"]) == "gathering-of-heroes-251", "Standalone JSON import validated")
+
+	# Cleanup
 	DirAccess.remove_absolute(tmp_dir.path_join("slot_01.json"))
+	DirAccess.remove_absolute(exp_path)
 	DirAccess.remove_absolute(tmp_dir)
+	sm.free()
+
+# ---------------------------------------------------------------------------
+# New v4.1.0 Test: All 14 newly wired unique skills
+# ---------------------------------------------------------------------------
+func _test_new_14_skills(data: Dictionary) -> void:
+	var state := GameStateBuilder.new_campaign("red-cliffs-208", "cao-wei", "standard", data)
+	state["units"] = {}
+	state["fires"] = {}
+	state["facilities"] = {}
+	# Ensure flat grass battleground at (40..46, 30..33)
+	for q in range(38, 48):
+		for r in range(28, 36):
+			state["terrain"][r * HexMath.MAP_W + q] = "grass"
+
+	# 1. lianji (连击: normal attack 65% double strike)
+	_make_test_officer(state, "t_lianji", "cao-wei", "xuchang", "lianji", {"leadership": 80, "might": 80, "intellect": 60, "politics": 50, "charisma": 60})
+	_make_test_officer(state, "t_dummy1", "sun-wu", "jianye", "", {"leadership": 70, "might": 70, "intellect": 60, "politics": 50, "charisma": 60})
+	var u_lj := _make_test_unit(state, "u_lj", "cao-wei", "t_lianji", "spear", 40, 30, 6000)
+	var u_d1 := _make_test_unit(state, "u_d1", "sun-wu", "t_dummy1", "spear", 41, 30, 12000)
+	var lianji_hits := 0
+	for _i in range(20):
+		u_lj["acted"] = false
+		u_lj["troops"] = 6000
+		u_d1["troops"] = 12000
+		var r := CombatEngine.execute_attack("u_lj", 41, 30, "", state, data)
+		if bool(r["ok"]) and r["events"].size() > 0 and bool(r["events"][0].get("double_attack", false)):
+			lianji_hits += 1
+	_assert_true(lianji_hits >= 5, "Skill lianji triggered double attack (%d/20)" % lianji_hits)
+
+	# 2. jichi (疾驰: cavalry tactic 65% stun)
+	_make_test_officer(state, "t_jichi", "cao-wei", "xuchang", "jichi", {"leadership": 85, "might": 85, "intellect": 60, "politics": 50, "charisma": 60})
+	var u_jc := _make_test_unit(state, "u_jc", "cao-wei", "t_jichi", "cavalry", 40, 31, 6000, 100)
+	var u_d2 := _make_test_unit(state, "u_d2", "sun-wu", "t_dummy1", "spear", 41, 31, 12000)
+	var jichi_stuns := 0
+	for _i in range(20):
+		u_jc["acted"] = false
+		u_jc["spirit"] = 100
+		u_d2["troops"] = 12000
+		u_d2["status"] = ""
+		u_d2["status_xuns"] = 0
+		CombatEngine.execute_attack("u_jc", 41, 31, "cav_charge", state, data)
+		if str(u_d2["status"]) == "stun":
+			jichi_stuns += 1
+	_assert_true(jichi_stuns >= 5, "Skill jichi stunned via cavalry tactic (%d/20)" % jichi_stuns)
+
+	# 3 & 4. huoshen (火神: sure fire vs lower int + +50% dmg) & huogong (火攻: +25% dmg + rate)
+	state["units"] = {}
+	_make_test_officer(state, "t_hs", "sun-wu", "jianye", "huoshen", {"leadership": 80, "might": 70, "intellect": 95, "politics": 70, "charisma": 80})
+	_make_test_officer(state, "t_hg", "sun-wu", "jianye", "huogong", {"leadership": 75, "might": 70, "intellect": 95, "politics": 70, "charisma": 70})
+	_make_test_officer(state, "t_base", "sun-wu", "jianye", "", {"leadership": 75, "might": 70, "intellect": 95, "politics": 70, "charisma": 70})
+	_make_test_officer(state, "t_lowint", "cao-wei", "xuchang", "", {"leadership": 70, "might": 70, "intellect": 40, "politics": 50, "charisma": 50})
+	var u_hs := _make_test_unit(state, "u_hs", "sun-wu", "t_hs", "spear", 40, 30, 5000, 100)
+	var u_hg := _make_test_unit(state, "u_hg", "sun-wu", "t_hg", "spear", 40, 31, 5000, 100)
+	var u_ba := _make_test_unit(state, "u_ba", "sun-wu", "t_base", "spear", 40, 32, 5000, 100)
+	var u_tgt := _make_test_unit(state, "u_tgt", "cao-wei", "t_lowint", "spear", 41, 30, 10000, 100)
+	var hs_all_hit := true
+	var hs_dmg := 0
+	for _i in range(8):
+		u_hs["acted"] = false
+		u_hs["spirit"] = 100
+		u_tgt["troops"] = 10000
+		var r := StratagemFireEngine.cast("u_hs", "fire", 41, 30, state, data)
+		if bool(r.get("resisted", false)):
+			hs_all_hit = false
+		hs_dmg = int(r.get("damage", 0))
+	_assert_true(hs_all_hit and hs_dmg >= 750, "Skill huoshen guaranteed fire hit with +50%% dmg (%d)" % hs_dmg)
+	u_tgt["q"] = 41
+	u_tgt["r"] = 31
+	var hg_dmg := 0
+	for _i in range(10):
+		u_hg["acted"] = false
+		u_hg["spirit"] = 100
+		u_tgt["troops"] = 10000
+		var r := StratagemFireEngine.cast("u_hg", "fire", 41, 31, state, data)
+		if not bool(r.get("resisted", false)):
+			hg_dmg = int(r.get("damage", 0))
+			break
+	var base_dmg := 0
+	u_tgt["q"] = 41
+	u_tgt["r"] = 32
+	for _i in range(10):
+		u_ba["acted"] = false
+		u_ba["spirit"] = 100
+		u_tgt["troops"] = 10000
+		var r := StratagemFireEngine.cast("u_ba", "fire", 41, 32, state, data)
+		if not bool(r.get("resisted", false)):
+			base_dmg = int(r.get("damage", 0))
+			break
+	_assert_true(hg_dmg > base_dmg and hs_dmg > hg_dmg, "Skill huogong (%d) > base (%d) and huoshen (%d) > huogong" % [hg_dmg, base_dmg, hs_dmg])
+
+	# 5. buqu (不屈: troops < 3000 -> 55% chance to reduce damage 60%)
+	state["units"] = {}
+	_make_test_officer(state, "t_buqu", "sun-wu", "jianye", "buqu", {"leadership": 75, "might": 75, "intellect": 60, "politics": 60, "charisma": 60})
+	var u_atk := _make_test_unit(state, "u_atk", "cao-wei", "t_lowint", "spear", 40, 30, 5000, 100)
+	var u_bq := _make_test_unit(state, "u_bq", "sun-wu", "t_buqu", "spear", 41, 30, 2500, 100)
+	var buqu_procs := 0
+	for _i in range(20):
+		u_atk["acted"] = false
+		u_atk["troops"] = 5000
+		u_bq["troops"] = 2500
+		var r := CombatEngine.execute_attack("u_atk", 41, 30, "", state, data)
+		if bool(r["ok"]) and r["events"].size() > 0 and bool(r["events"][0].get("guarded", false)):
+			buqu_procs += 1
+	_assert_true(buqu_procs >= 4, "Skill buqu triggered low-troops guard (%d/20)" % buqu_procs)
+
+	# 6. tiebi (铁壁: immune to multi-enemy flank bonus + 0.8 dmg taken)
+	state["units"] = {}
+	_make_test_officer(state, "t_tiebi", "sun-wu", "jianye", "tiebi", {"leadership": 75, "might": 75, "intellect": 60, "politics": 60, "charisma": 60})
+	_make_test_officer(state, "t_plain_def", "sun-wu", "jianye", "", {"leadership": 75, "might": 75, "intellect": 60, "politics": 60, "charisma": 60})
+	var u_a1 := _make_test_unit(state, "u_a1", "cao-wei", "t_lowint", "spear", 41, 30, 6000, 100)
+	var u_def_plain := _make_test_unit(state, "u_dp", "sun-wu", "t_plain_def", "spear", 42, 30, 10000, 100)
+	var dmg_1v1 := int(CombatEngine.execute_attack("u_a1", 42, 30, "", state, data)["damage"])
+	# Add 2 flanking allies adjacent to (42, 30)
+	_make_test_unit(state, "u_flank1", "cao-wei", "t_lowint", "spear", 43, 30, 5000, 100)
+	_make_test_unit(state, "u_flank2", "cao-wei", "t_lowint", "spear", 42, 31, 5000, 100)
+	u_a1["acted"] = false
+	u_a1["troops"] = 6000
+	u_def_plain["troops"] = 10000
+	var dmg_flanked := int(CombatEngine.execute_attack("u_a1", 42, 30, "", state, data)["damage"])
+	_assert_true(dmg_flanked > dmg_1v1, "Surround flank increased damage (%d > %d)" % [dmg_flanked, dmg_1v1])
+	# Now compare tiebi single vs flanked (tiebi should take identical dmg whether flanked or 1v1!)
+	state["units"].erase("u_dp")
+	var u_tb := _make_test_unit(state, "u_tb", "sun-wu", "t_tiebi", "spear", 42, 30, 10000, 100)
+	u_a1["acted"] = false
+	u_a1["troops"] = 6000
+	var dmg_tb_flanked := int(CombatEngine.execute_attack("u_a1", 42, 30, "", state, data)["damage"])
+	state["units"].erase("u_flank1")
+	state["units"].erase("u_flank2")
+	u_a1["acted"] = false
+	u_a1["troops"] = 6000
+	u_tb["troops"] = 10000
+	var dmg_tb_1v1 := int(CombatEngine.execute_attack("u_a1", 42, 30, "", state, data)["damage"])
+	_assert_eq(dmg_tb_flanked, dmg_tb_1v1, "Skill tiebi completely immune to flank surround bonus")
+
+	# 7. tapo (踏破: immune to fire-tile burn & poison terrain)
+	state["units"] = {}
+	_make_test_officer(state, "t_tapo", "cao-wei", "xuchang", "tapo", {"leadership": 75, "might": 75, "intellect": 60, "politics": 60, "charisma": 60})
+	var u_tp := _make_test_unit(state, "u_tp", "cao-wei", "t_tapo", "spear", 44, 30, 5000, 100)
+	state["fires"][HexMath.key(44, 30)] = {"q": 44, "r": 30, "turns": 2, "owner": "sun-wu"}
+	StratagemFireEngine.process_fires_xun(state, data)
+	_assert_eq(int(u_tp["troops"]), 5000, "Skill tapo immune to standing fire tile attrition")
+
+	# 8 & 9. mengzhe (猛者: push collision / cav_break injures enemy) & huwei (护卫: prevents injury)
+	state["units"] = {}
+	_make_test_officer(state, "t_mengzhe", "cao-wei", "xuchang", "mengzhe", {"leadership": 85, "might": 90, "intellect": 60, "politics": 50, "charisma": 60})
+	_make_test_officer(state, "t_victim", "sun-wu", "jianye", "", {"leadership": 70, "might": 70, "intellect": 60, "politics": 50, "charisma": 60})
+	_make_test_officer(state, "t_huwei", "sun-wu", "jianye", "huwei", {"leadership": 75, "might": 85, "intellect": 60, "politics": 50, "charisma": 60})
+	# Place mountain behind (41, 30) at (42, 30) so push1 collides!
+	state["terrain"][30 * HexMath.MAP_W + 42] = "mountain"
+	var u_mz := _make_test_unit(state, "u_mz", "cao-wei", "t_mengzhe", "spear", 40, 30, 6000, 100)
+	var u_vc := _make_test_unit(state, "u_vc", "sun-wu", "t_victim", "spear", 41, 30, 12000, 100)
+	var injured_once := false
+	for _i in range(25):
+		u_mz["acted"] = false
+		u_mz["spirit"] = 100
+		u_vc["troops"] = 12000
+		u_vc["q"] = 41
+		u_vc["r"] = 30
+		state["officers"]["t_victim"]["injury"] = 0
+		CombatEngine.execute_attack("u_mz", 41, 30, "spear_thrust", state, data)
+		if int(state["officers"]["t_victim"]["injury"]) > 0:
+			injured_once = true
+			break
+	_assert_true(injured_once, "Skill mengzhe inflicted leader injury on push collision")
+	# Now attach huwei sub-officer to victim unit: must NEVER get injured
+	u_vc["sub_officer_ids"] = ["t_huwei"]
+	state["officers"]["t_victim"]["injury"] = 0
+	var huwei_protected := true
+	for _i in range(25):
+		u_mz["acted"] = false
+		u_mz["spirit"] = 100
+		u_vc["troops"] = 12000
+		u_vc["q"] = 41
+		u_vc["r"] = 30
+		CombatEngine.execute_attack("u_mz", 41, 30, "spear_thrust", state, data)
+		if int(state["officers"]["t_victim"]["injury"]) > 0:
+			huwei_protected = false
+			break
+	_assert_true(huwei_protected, "Skill huwei completely protected unit leader from injury")
+
+	# 10. miji (秘计: +25% stratagem rate against higher-int target)
+	state["units"] = {}
+	_make_test_officer(state, "t_miji", "cao-wei", "xuchang", "miji", {"leadership": 70, "might": 60, "intellect": 65, "politics": 60, "charisma": 60})
+	_make_test_officer(state, "t_nomiji", "cao-wei", "xuchang", "", {"leadership": 70, "might": 60, "intellect": 65, "politics": 60, "charisma": 60})
+	_make_test_officer(state, "t_smart", "sun-wu", "jianye", "", {"leadership": 70, "might": 60, "intellect": 95, "politics": 70, "charisma": 70})
+	var u_mj := _make_test_unit(state, "u_mj", "cao-wei", "t_miji", "spear", 40, 30, 5000, 100)
+	var u_nm := _make_test_unit(state, "u_nm", "cao-wei", "t_nomiji", "spear", 40, 31, 5000, 100)
+	var u_sm := _make_test_unit(state, "u_sm", "sun-wu", "t_smart", "spear", 41, 30, 10000, 100)
+	var mj_ok := 0
+	var nm_ok := 0
+	state["rng_seed"] = 777777
+	for _i in range(40):
+		u_mj["acted"] = false
+		u_mj["spirit"] = 100
+		u_sm["status"] = ""
+		var r := StratagemFireEngine.cast("u_mj", "stun", 41, 30, state, data)
+		if not bool(r.get("resisted", false)):
+			mj_ok += 1
+	state["rng_seed"] = 777777
+	for _i in range(40):
+		u_nm["acted"] = false
+		u_nm["spirit"] = 100
+		u_sm["status"] = ""
+		var r := StratagemFireEngine.cast("u_nm", "stun", 41, 30, state, data)
+		if not bool(r.get("resisted", false)):
+			nm_ok += 1
+	_assert_true(mj_ok > nm_ok, "Skill miji raised stratagem hit rate vs higher-int target (%d > %d)" % [mj_ok, nm_ok])
+
+	# 11 & 12. renzheng (仁政: loyalty +2/xun) & qiyuan (祈愿: 25% +25% seasonal harvest)
+	var st_dom := GameStateBuilder.new_campaign("red-cliffs-208", "cao-wei", "standard", data)
+	_make_test_officer(st_dom, "t_rz", "cao-wei", "xuchang", "renzheng", {"leadership": 60, "might": 50, "intellect": 70, "politics": 80, "charisma": 90})
+	_make_test_officer(st_dom, "t_colleague", "cao-wei", "xuchang", "", {"leadership": 60, "might": 60, "intellect": 60, "politics": 60, "charisma": 60})
+	st_dom["officers"]["t_colleague"]["loyalty"] = 75
+	TurnEngine.end_xun(st_dom, data, false)
+	_assert_eq(int(st_dom["officers"]["t_colleague"]["loyalty"]), 77, "Skill renzheng regenerated city officer loyalty +2/xun")
+
+	_make_test_officer(st_dom, "t_qy", "cao-wei", "xuchang", "qiyuan", {"leadership": 60, "might": 50, "intellect": 70, "politics": 80, "charisma": 90})
+	var qy_triggered := false
+	for _i in range(24):
+		# Set calendar right before April 1st xun (month 3, xun 2 -> next is month 4 xun 0)
+		st_dom["month"] = 3
+		st_dom["xun"] = 2
+		st_dom["logs"] = []
+		TurnEngine.end_xun(st_dom, data, false)
+		for lg in st_dom["logs"]:
+			if str(lg["text"]).contains("祈愿"):
+				qy_triggered = true
+				break
+		if qy_triggered:
+			break
+	_assert_true(qy_triggered, "Skill qiyuan triggered bumper seasonal harvest bonus")
+
+	# 13 & 14. faming (发明: half siege cost & +1 qty) & zaochuan (造船: half ship cost & +1 qty)
+	var st_eq := GameStateBuilder.new_campaign("red-cliffs-208", "cao-wei", "standard", data)
+	# Clear existing officers in xuchang & plots so we test skill isolation cleanly
+	for oid in st_eq["officers"].keys():
+		if str(st_eq["officers"][oid]["location_id"]) == "xuchang":
+			st_eq["officers"][oid]["location_id"] = "luoyang"
+	var xc: Dictionary = st_eq["settlements"]["xuchang"]
+	xc["gold"] = 5000
+	st_eq["factions"]["cao-wei"]["ap"] = 120
+	_make_test_officer(st_eq, "t_fm", "cao-wei", "xuchang", "faming", {"leadership": 60, "might": 50, "intellect": 85, "politics": 85, "charisma": 70})
+	var ram_before := int(xc["equipment"]["ram"])
+	var g_before := int(xc["gold"])
+	_assert_true(bool(DomesticEngine.produce_equipment("xuchang", "ram", st_eq, data)["ok"]), "faming produced ram")
+	_assert_eq(int(xc["equipment"]["ram"]) - ram_before, 2, "Skill faming yielded +2 siege units")
+	_assert_eq(g_before - int(xc["gold"]), 400, "Skill faming halved siege cost to 400")
+
+	_make_test_officer(st_eq, "t_zc", "cao-wei", "xuchang", "zaochuan", {"leadership": 60, "might": 50, "intellect": 80, "politics": 85, "charisma": 70})
+	var ship_before := int(xc["equipment"]["ships"])
+	var g2_before := int(xc["gold"])
+	_assert_true(bool(DomesticEngine.produce_equipment("xuchang", "ships", st_eq, data)["ok"]), "zaochuan produced ships")
+	_assert_eq(int(xc["equipment"]["ships"]) - ship_before, 3, "Skill zaochuan yielded +3 ships (base 2 + 1)")
+	_assert_eq(g2_before - int(xc["gold"]), 400, "Skill zaochuan halved ship cost to 400")
+
+# ---------------------------------------------------------------------------
+# New v4.1.0 Test: All 5 newly wired techs (spear_2/3, halberd_2/3, bow_2)
+# ---------------------------------------------------------------------------
+func _test_new_5_techs(data: Dictionary) -> void:
+	var state := GameStateBuilder.new_campaign("red-cliffs-208", "cao-wei", "standard", data)
+	state["units"] = {}
+	for q in range(38, 46):
+		for r in range(28, 34):
+			state["terrain"][r * HexMath.MAP_W + q] = "grass"
+
+	_make_test_officer(state, "tk_a", "cao-wei", "xuchang", "", {"leadership": 80, "might": 80, "intellect": 70, "politics": 60, "charisma": 60})
+	_make_test_officer(state, "tk_d", "sun-wu", "jianye", "", {"leadership": 80, "might": 80, "intellect": 70, "politics": 60, "charisma": 60})
+
+	# 1. spear_2 (兵粮袭击: steal 18% enemy carried food)
+	state["factions"]["cao-wei"]["unlocked_techs"] = ["spear_2"]
+	var ua := _make_test_unit(state, "ua", "cao-wei", "tk_a", "spear", 40, 30, 6000, 100, 5000)
+	var ud := _make_test_unit(state, "ud", "sun-wu", "tk_d", "spear", 41, 30, 10000, 100, 10000)
+	var r_s2 := CombatEngine.execute_attack("ua", 41, 30, "", state, data)
+	_assert_true(bool(r_s2["ok"]) and int(ud["food"]) == 8200 and int(ua["food"]) == 6800, "Tech spear_2 stole 18%% enemy food (1800)")
+
+	# 2. spear_3 (奇袭: forest spear tactic boosts crit & avoids counterattack)
+	state["terrain"][30 * HexMath.MAP_W + 40] = "forest"
+	state["factions"]["cao-wei"]["unlocked_techs"] = ["spear_3"]
+	var s3_crits := 0
+	var s3_no_counter := true
+	for _i in range(20):
+		ua["acted"] = false
+		ua["spirit"] = 100
+		ua["troops"] = 6000
+		ud["troops"] = 10000
+		ud["q"] = 41
+		ud["r"] = 30
+		var r := CombatEngine.execute_attack("ua", 41, 30, "spear_thrust", state, data)
+		if bool(r.get("crit", false)):
+			s3_crits += 1
+		if int(ua["troops"]) < 6000:
+			s3_no_counter = false
+	_assert_true(s3_crits >= 3 and s3_no_counter, "Tech spear_3 forest ambush crit (%d/20) with no counter" % s3_crits)
+	state["terrain"][30 * HexMath.MAP_W + 40] = "grass"
+
+	# 3 & 4. halberd_2 (矢盾: -30% vs bow) & halberd_3 (大盾: -25% vs all physical)
+	state["factions"]["cao-wei"]["unlocked_techs"] = []
+	state["factions"]["sun-wu"]["unlocked_techs"] = []
+	ua["branch"] = "bow"
+	ud["branch"] = "halberd"
+	ua["q"] = 40
+	ua["r"] = 30
+	ud["q"] = 42
+	ud["r"] = 30
+	ua["acted"] = false
+	ua["troops"] = 6000
+	ud["troops"] = 10000
+	var dmg_bow_base := int(CombatEngine.execute_attack("ua", 42, 30, "", state, data)["damage"])
+	state["factions"]["sun-wu"]["unlocked_techs"] = ["halberd_2"]
+	ua["acted"] = false
+	ua["troops"] = 6000
+	ud["troops"] = 10000
+	var dmg_bow_h2 := int(CombatEngine.execute_attack("ua", 42, 30, "", state, data)["damage"])
+	_assert_true(dmg_bow_h2 < int(round(float(dmg_bow_base) * 0.78)), "Tech halberd_2 reduced bow damage by ~30%% (%d vs %d)" % [dmg_bow_h2, dmg_bow_base])
+	state["factions"]["sun-wu"]["unlocked_techs"] = ["halberd_2", "halberd_3"]
+	ua["acted"] = false
+	ua["troops"] = 6000
+	ud["troops"] = 10000
+	var dmg_bow_h23 := int(CombatEngine.execute_attack("ua", 42, 30, "", state, data)["damage"])
+	_assert_true(dmg_bow_h23 < int(round(float(dmg_bow_h2) * 0.82)), "Tech halberd_3 further reduced physical damage by ~25%% (%d vs %d)" % [dmg_bow_h23, dmg_bow_h2])
+
+	# 5. bow_2 (应射: ranged bow return-fire at 2-3 hexes)
+	state["factions"]["sun-wu"]["unlocked_techs"] = ["bow_2"]
+	ua["branch"] = "bow"
+	ud["branch"] = "bow"
+	ua["acted"] = false
+	ua["troops"] = 6000
+	ud["troops"] = 8000
+	ud["status"] = ""
+	var r_b2 := CombatEngine.execute_attack("ua", 42, 30, "", state, data)
+	var rf_dmg := int(r_b2["events"][0].get("return_fire_dmg", 0)) if r_b2["events"].size() > 0 else 0
+	_assert_true(rf_dmg > 0 and int(ua["troops"]) == 6000 - rf_dmg, "Tech bow_2 triggered ranged return-fire (%d dmg)" % rf_dmg)
+
+# ---------------------------------------------------------------------------
+# New v4.1.0 Test: Treasures equip/unequip & Building Passive Auras
+# ---------------------------------------------------------------------------
+func _test_treasures_and_building_auras(data: Dictionary) -> void:
+	var state := GameStateBuilder.new_campaign("red-cliffs-208", "cao-wei", "standard", data)
+	var oid := DomesticEngine._pick_idle_officer("xuchang", state)
+	var might_before := SkillHooks.get_effective_stat(state["officers"][oid], "might", data)
+	_assert_true(bool(DomesticEngine.equip_treasure(oid, "yitian", "cao-wei", state, data)["ok"]), "Equipped yitian treasure")
+	var might_after := SkillHooks.get_effective_stat(state["officers"][oid], "might", data)
+	_assert_true(might_after > might_before, "Equipped treasure boosted effective stat (%d -> %d)" % [might_before, might_after])
+	_assert_true(not state["factions"]["cao-wei"]["treasury"].has("yitian"), "Treasure removed from vault on equip")
+	_assert_true(bool(DomesticEngine.unequip_treasure(oid, state)["ok"]), "Unequipped treasure")
+	_assert_true(state["factions"]["cao-wei"]["treasury"].has("yitian"), "Treasure returned to vault on unequip")
+
+	# Building auras: workshop, shipyard, military_farm, diplomacy_hall, seal_hall, strategy_hall
+	var xc: Dictionary = state["settlements"]["xuchang"]
+	xc["gold"] = 10000
+	xc["food"] = 20000
+	xc["troops"] = 10000
+	state["factions"]["cao-wei"]["ap"] = 120
+	# Clear officers in xuchang so faming/zaochuan don't confound workshop/shipyard test
+	for k_oid in state["officers"].keys():
+		if str(state["officers"][k_oid]["location_id"]) == "xuchang":
+			state["officers"][k_oid]["location_id"] = "luoyang"
+	var pcs: Array = xc["plot_coords"]
+	var pk_ws := HexMath.key(int(pcs[0][0]), int(pcs[0][1]))
+	var pk_sy := HexMath.key(int(pcs[1][0]), int(pcs[1][1]))
+	var pk_mf := HexMath.key(int(pcs[2][0]), int(pcs[2][1]))
+	var pk_dh := HexMath.key(int(pcs[3][0]), int(pcs[3][1]))
+	var pk_sh := HexMath.key(int(pcs[4][0]), int(pcs[4][1]))
+	var pk_st := HexMath.key(int(pcs[5][0]), int(pcs[5][1]))
+	for pair in [[pk_ws, "workshop"], [pk_sy, "shipyard"], [pk_mf, "military_farm"], [pk_dh, "diplomacy_hall"], [pk_sh, "seal_hall"], [pk_st, "strategy_hall"]]:
+		state["plots"][pair[0]]["building"] = pair[1]
+		state["plots"][pair[0]]["level"] = 1
+		state["plots"][pair[0]]["build_xuns_left"] = 0
+
+	var g0 := int(xc["gold"])
+	DomesticEngine.produce_equipment("xuchang", "ram", state, data)
+	_assert_eq(g0 - int(xc["gold"]), 400, "Building workshop halved siege gold cost")
+	var sh0 := int(xc["equipment"]["ships"])
+	var g1 := int(xc["gold"])
+	DomesticEngine.produce_equipment("xuchang", "ships", state, data)
+	_assert_eq(g1 - int(xc["gold"]), 400, "Building shipyard halved ship cost")
+	_assert_eq(int(xc["equipment"]["ships"]) - sh0, 4, "Building shipyard yielded +4 ships (base 2 + 2)")
+
+	# Diplomacy hall: +24 relation on improve & lowered truce threshold to 30
+	var d := DiplomacyCorpsEngine.get_dip("cao-wei", "sun-wu", state)
+	d["relation"] = 10
+	DiplomacyCorpsEngine.improve_relation("cao-wei", "sun-wu", state)
+	_assert_eq(int(d["relation"]), 34, "Building diplomacy_hall gave +24 relation (18+6)")
+	_assert_true(bool(DiplomacyCorpsEngine.propose_truce("cao-wei", "sun-wu", state)["ok"]), "Building diplomacy_hall lowered truce threshold to 30")
+
+	# Seal hall: captive ransom reduced to 300 gold
+	var cap_oid := DomesticEngine._pick_idle_officer("jianye", state)
+	state["officers"][cap_oid]["captured_by"] = "sun-wu"
+	var gold_tot_before := 0
+	for s_id in state["settlements"].keys():
+		if state["settlements"][s_id]["owner"] == "cao-wei":
+			gold_tot_before += int(state["settlements"][s_id]["gold"])
+	_assert_true(bool(DiplomacyCorpsEngine.ransom_captive(cap_oid, "cao-wei", state)["ok"]), "Ransom with seal_hall succeeded")
+	var gold_tot_after := 0
+	for s_id in state["settlements"].keys():
+		if state["settlements"][s_id]["owner"] == "cao-wei":
+			gold_tot_after += int(state["settlements"][s_id]["gold"])
+	_assert_eq(gold_tot_before - gold_tot_after, 300, "Building seal_hall lowered captive ransom to 300 gold")
+
+	# Strategy hall aura check within 5 hexes
+	_assert_true(StratagemFireEngine._has_strategy_hall_aura(int(xc["q"]), int(xc["r"]), "cao-wei", state), "Building strategy_hall aura active within 5 hexes")
+
+	# Military farm halves garrison upkeep food
+	var st_mf_yes := GameStateBuilder.new_campaign("red-cliffs-208", "cao-wei", "standard", data)
+	var st_mf_no := GameStateBuilder.new_campaign("red-cliffs-208", "cao-wei", "standard", data)
+	st_mf_yes["month"] = 2; st_mf_yes["xun"] = 1
+	st_mf_no["month"] = 2; st_mf_no["xun"] = 1
+	st_mf_yes["settlements"]["xuchang"]["troops"] = 20000
+	st_mf_no["settlements"]["xuchang"]["troops"] = 20000
+	st_mf_yes["settlements"]["xuchang"]["food"] = 10000
+	st_mf_no["settlements"]["xuchang"]["food"] = 10000
+	var p_mf_k := HexMath.key(int(st_mf_yes["settlements"]["xuchang"]["plot_coords"][0][0]), int(st_mf_yes["settlements"]["xuchang"]["plot_coords"][0][1]))
+	st_mf_yes["plots"][p_mf_k]["building"] = "military_farm"
+	st_mf_yes["plots"][p_mf_k]["build_xuns_left"] = 0
+	st_mf_no["plots"][p_mf_k]["building"] = ""
+	TurnEngine.end_xun(st_mf_yes, data, false)
+	TurnEngine.end_xun(st_mf_no, data, false)
+	_assert_true(int(st_mf_yes["settlements"]["xuchang"]["food"]) > int(st_mf_no["settlements"]["xuchang"]["food"]), "Building military_farm halved garrison food upkeep")
+
+# ---------------------------------------------------------------------------
+# New v4.1.0 Test: Low public order bandit spawning & poison terrain attrition
+# ---------------------------------------------------------------------------
+func _test_bandits_and_poison(data: Dictionary) -> void:
+	var state := GameStateBuilder.new_campaign("red-cliffs-208", "cao-wei", "standard", data)
+	state["settlements"]["xuchang"]["public_order"] = 20
+	var spawned_bandit := false
+	for _i in range(25):
+		state["settlements"]["xuchang"]["public_order"] = 20
+		TurnEngine.end_xun(state, data, false)
+		for uid in state["units"].keys():
+			if str(state["units"][uid]["faction"]) == "bandit":
+				spawned_bandit = true
+				break
+		if spawned_bandit:
+			break
+	_assert_true(spawned_bandit, "Low public order (<40) spawned bandit unit")
+
+	# Poison terrain attrition vs tapo immunity
+	state["units"] = {}
+	state["terrain"][30 * HexMath.MAP_W + 40] = "poison"
+	state["terrain"][30 * HexMath.MAP_W + 41] = "poison"
+	_make_test_officer(state, "p_norm", "cao-wei", "xuchang", "", {"leadership": 70, "might": 70, "intellect": 70, "politics": 70, "charisma": 70})
+	_make_test_officer(state, "p_tapo", "cao-wei", "xuchang", "tapo", {"leadership": 70, "might": 70, "intellect": 70, "politics": 70, "charisma": 70})
+	var u_norm := _make_test_unit(state, "u_pnorm", "cao-wei", "p_norm", "spear", 40, 30, 5000, 100, 20000)
+	var u_tapo := _make_test_unit(state, "u_ptapo", "cao-wei", "p_tapo", "spear", 41, 30, 5000, 100, 20000)
+	TurnEngine.end_xun(state, data, false)
+	_assert_true(int(u_norm["troops"]) < 5000, "Poison spring caused xun troop attrition")
+	_assert_eq(int(u_tapo["troops"]), 5000, "Skill tapo prevented poison spring attrition")
+
+# ---------------------------------------------------------------------------
+# New v4.1.0 Test: Truce / Demand Surrender / Request Reinforcements
+# ---------------------------------------------------------------------------
+func _test_diplomacy_extended(data: Dictionary) -> void:
+	var state := GameStateBuilder.new_campaign("red-cliffs-208", "cao-wei", "standard", data)
+	state["factions"]["cao-wei"]["ap"] = 120
+
+	# Truce (requires relation >= 40)
+	var d_wu := DiplomacyCorpsEngine.get_dip("cao-wei", "sun-wu", state)
+	d_wu["relation"] = 45
+	_assert_true(bool(DiplomacyCorpsEngine.propose_truce("cao-wei", "sun-wu", state)["ok"]), "Propose truce succeeded")
+	_assert_eq(int(d_wu["truce_xuns"]), 54, "Truce set for 18 months (54 xuns)")
+	_assert_true(Pathfinder._is_allied("cao-wei", "sun-wu", state), "Truced faction treated as non-hostile")
+
+	# Request reinforcements (requires alliance)
+	DiplomacyCorpsEngine.set_alliance("cao-wei", "sun-wu", 24, state)
+	var first_city := ""
+	for sid in state["settlements"].keys():
+		if state["settlements"][sid]["owner"] == "cao-wei" and state["settlements"][sid]["kind"] == "city":
+			first_city = sid
+			break
+	var g_before := int(state["settlements"][first_city]["gold"])
+	var f_before := int(state["settlements"][first_city]["food"])
+	_assert_true(bool(DiplomacyCorpsEngine.request_reinforcements("cao-wei", "sun-wu", state)["ok"]), "Request reinforcements succeeded")
+	_assert_eq(int(state["settlements"][first_city]["gold"]) - g_before, 1500, "Reinforcements granted +1500 gold")
+	_assert_eq(int(state["settlements"][first_city]["food"]) - f_before, 4000, "Reinforcements granted +4000 food")
+
+	# Demand surrender (target <= 2 cities, attacker troops >= 2.5x, relation >= 25)
+	var target_fac := "shu-han"
+	# Ensure shu-han has <= 2 cities and modest troops while cao-wei has overwhelming force
+	var shu_cities := 0
+	for sid in state["settlements"].keys():
+		var s: Dictionary = state["settlements"][sid]
+		if str(s["owner"]) == target_fac and str(s["kind"]) == "city":
+			shu_cities += 1
+			if shu_cities > 1:
+				s["owner"] = "cao-wei"
+			else:
+				s["troops"] = 3000
+	state["settlements"][first_city]["troops"] = 80000
+	DiplomacyCorpsEngine.get_dip("cao-wei", target_fac, state)["relation"] = 30
+	_assert_true(bool(DiplomacyCorpsEngine.demand_surrender("cao-wei", target_fac, state)["ok"]), "Demand surrender succeeded")
+	_assert_true(not bool(state["factions"][target_fac]["active"]), "Surrendered faction deactivated")
+	var remaining_shu := 0
+	for sid in state["settlements"].keys():
+		if str(state["settlements"][sid]["owner"]) == target_fac:
+			remaining_shu += 1
+	_assert_eq(remaining_shu, 0, "All surrendered settlements absorbed by victor")
+
+# ---------------------------------------------------------------------------
+# New v4.1.0 Test: Corps 2-4 AI (supply/attack) & Tactical AI (facilities/stratagems)
+# ---------------------------------------------------------------------------
+func _test_corps_ai_and_tactical_ai(data: Dictionary) -> void:
+	# Corps 2 "supply" dispatches transport convoy to Corps 1 frontline city (may even deliver on same turn if close!)
+	var state := GameStateBuilder.new_campaign("red-cliffs-208", "cao-wei", "standard", data)
+	state["units"] = {}
+	state["logs"] = []
+	state["settlements"]["luoyang"]["gold"] = 5000
+	state["settlements"]["luoyang"]["food"] = 30000
+	state["settlements"]["luoyang"]["troops"] = 18000
+	DiplomacyCorpsEngine.create_corps(2, "cao-wei", "supply", "", ["luoyang"], state)
+	AIController.run_all_factions(state, data)
+	var dispatched_transport := false
+	for uid in state["units"].keys():
+		var u: Dictionary = state["units"][uid]
+		if str(u["faction"]) == "cao-wei" and str(u["branch"]) == "transport":
+			dispatched_transport = true
+			break
+	if not dispatched_transport:
+		for lg in state["logs"]:
+			if str(lg["text"]).contains("派出输送队前往"):
+				dispatched_transport = true
+				break
+	_assert_true(dispatched_transport, "Corps 2 'supply' AI dispatched transport convoy")
+
+	# Corps 3 "attack" launches attack wave toward target
+	state["settlements"]["ye"]["troops"] = 20000
+	state["settlements"]["ye"]["food"] = 25000
+	state["factions"]["cao-wei"]["ap"] = 120
+	DiplomacyCorpsEngine.create_corps(3, "cao-wei", "attack", "jianye", ["ye"], state)
+	AIController.run_all_factions(state, data)
+	var launched_corps3 := false
+	for uid in state["units"].keys():
+		var u: Dictionary = state["units"][uid]
+		if str(u["faction"]) == "cao-wei" and str(u["home_settlement_id"]) == "ye" and str(u["branch"]) != "transport":
+			launched_corps3 = true
+			break
+	_assert_true(launched_corps3, "Corps 3 'attack' AI launched offensive unit")
+
+	# High-int AI detonates fire orb next to enemy
+	var st_ai := GameStateBuilder.new_campaign("red-cliffs-208", "sun-wu", "standard", data)
+	st_ai["units"] = {}
+	st_ai["facilities"] = {}
+	st_ai["fires"] = {}
+	for q in range(38, 46):
+		for r in range(28, 34):
+			st_ai["terrain"][r * HexMath.MAP_W + q] = "grass"
+	_make_test_officer(st_ai, "ai_wiz", "cao-wei", "xuchang", "huoshen", {"leadership": 80, "might": 60, "intellect": 95, "politics": 80, "charisma": 80})
+	_make_test_officer(st_ai, "pl_foe", "sun-wu", "jianye", "", {"leadership": 70, "might": 70, "intellect": 50, "politics": 60, "charisma": 60})
+	var u_wiz := _make_test_unit(st_ai, "u_wiz", "cao-wei", "ai_wiz", "spear", 40, 30, 6000, 100, 10000, 500)
+	_make_test_unit(st_ai, "u_plf", "sun-wu", "pl_foe", "spear", 43, 30, 6000, 100, 10000, 0)
+	st_ai["facilities"][HexMath.key(42, 30)] = {"kind": "fire_orb", "owner": "cao-wei", "q": 42, "r": 30, "hp": 100, "max_hp": 100}
+	AIController._ai_step_unit(u_wiz, st_ai, data)
+	_assert_true(not st_ai["facilities"].has(HexMath.key(42, 30)) and st_ai["fires"].size() > 0, "High-int AI detonated enemy-adjacent fire orb")
+
+	# AI builds field facility when carrying gold >= 200 at range 2-3 from enemy
+	st_ai["units"] = {}
+	st_ai["facilities"] = {}
+	st_ai["fires"] = {}
+	_make_test_officer(st_ai, "ai_eng", "cao-wei", "xuchang", "", {"leadership": 75, "might": 75, "intellect": 60, "politics": 60, "charisma": 60})
+	var u_eng := _make_test_unit(st_ai, "u_eng", "cao-wei", "ai_eng", "spear", 40, 30, 6000, 100, 10000, 600)
+	_make_test_unit(st_ai, "u_plf2", "sun-wu", "pl_foe", "spear", 43, 30, 6000, 100, 10000, 0)
+	# Block direct advance by setting terrain around 41,30 so dist remains 2-3
+	var built_fac := false
+	for _i in range(25):
+		u_eng["q"] = 40
+		u_eng["r"] = 30
+		u_eng["moved"] = true
+		u_eng["acted"] = false
+		u_eng["gold"] = 600
+		AIController._ai_step_unit(u_eng, st_ai, data)
+		if st_ai["facilities"].size() > 0:
+			built_fac = true
+			break
+	_assert_true(built_fac, "Field AI constructed military facility with carried gold")
+
+# ---------------------------------------------------------------------------
+# New v4.1.0 Test: Pending Achievements Emission & SaveManager Hall of Fame
+# ---------------------------------------------------------------------------
+func _test_achievements_and_hof(data: Dictionary) -> void:
+	var state := GameStateBuilder.new_campaign("red-cliffs-208", "cao-wei", "standard", data)
+	# Merge master (Lv.3)
+	var s: Dictionary = state["settlements"]["xuchang"]
+	var p0k := HexMath.key(int(s["plot_coords"][0][0]), int(s["plot_coords"][0][1]))
+	var adj1 := ""
+	var adj2 := ""
+	var p0: Dictionary = state["plots"][p0k]
+	for nb in HexMath.neighbors(int(p0["q"]), int(p0["r"])):
+		var nk := HexMath.key(nb.x, nb.y)
+		if state["plots"].has(nk) and str(state["plots"][nk]["settlement_id"]) == "xuchang":
+			if adj1 == "": adj1 = nk
+			elif adj2 == "": adj2 = nk
+	state["plots"][p0k]["building"] = ""
+	state["plots"][p0k]["level"] = 0
+	if adj1 != "" and adj2 != "":
+		state["plots"][adj1]["building"] = "market"; state["plots"][adj1]["level"] = 1; state["plots"][adj1]["build_xuns_left"] = 0
+		state["plots"][adj2]["building"] = "market"; state["plots"][adj2]["level"] = 1; state["plots"][adj2]["build_xuns_left"] = 0
+		DomesticEngine.build_or_merge(p0k, "market", [adj1, adj2], state, data, true)
+		_assert_true(state["pending_achievements"].has("merge_master"), "Achievement emitted: merge_master")
+
+	# Treasure lord
+	var oid := DomesticEngine._pick_idle_officer("xuchang", state)
+	DomesticEngine.equip_treasure(oid, "yitian", "cao-wei", state, data)
+	_assert_true(state["pending_achievements"].has("treasure_lord"), "Achievement emitted: treasure_lord")
+
+	# Corps lord
+	DiplomacyCorpsEngine.create_corps(2, "cao-wei", "develop", "", ["luoyang"], state)
+	_assert_true(state["pending_achievements"].has("corps_lord"), "Achievement emitted: corps_lord")
+
+	# Inferno
+	StratagemFireEngine.detonate_fire_orb(40, 30, "cao-wei", state, data)
+	_assert_true(state["pending_achievements"].has("inferno"), "Achievement emitted: inferno")
+
+	# SaveManager unlock & hall of fame persistence
+	var sm := SaveManagerScript.new()
+	var tmp_dir := ProjectSettings.globalize_path("res://saves_ach_tmp")
+	sm.init_saves_dir(tmp_dir)
+	_assert_true(sm.unlock_achievement("merge_master"), "SaveManager unlocked achievement first time")
+	_assert_true(not sm.unlock_achievement("merge_master"), "SaveManager deduplicated already unlocked achievement")
+	sm.record_hall_of_fame({"scenario_name": "测试剧本", "faction_name": "曹操", "year": 215, "turns": 36, "outcome": "一统天下"})
+	var store := sm.load_achievements()
+	_assert_true(store["unlocked"].has("merge_master"), "Unlocked achievement persisted")
+	_assert_eq(store["hall_of_fame"].size(), 1, "Hall of Fame record persisted")
+	DirAccess.remove_absolute(tmp_dir.path_join("achievements.json"))
+	DirAccess.remove_absolute(tmp_dir)
+	sm.free()
 
 func _test_108_xun_ai_simulation(data: Dictionary) -> void:
 	var state := GameStateBuilder.new_campaign("gathering-of-heroes-251", "cao-wei", "standard", data)

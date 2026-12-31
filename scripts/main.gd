@@ -1,6 +1,6 @@
 extends Control
 
-## 《群雄志》v4.0.0 主控制器（整合水墨六角格大地图、桌面HUD、全部11PK交互面板与 --capture-verify 实机视觉自检）
+## 《群雄志》v4.1.0 主控制器（整合水墨六角格大地图、平滑行军/VFX、功勋名人堂、全部11PK交互面板与 9 图 --capture-verify 实机视觉自检）
 
 var data: Dictionary = {}
 var state: Dictionary = {}
@@ -22,6 +22,7 @@ var _selected_sid: String = ""
 var _selected_uid: String = ""
 var _pending_mode: String = "" # "", "move", "attack", "tactic:<id>", "strat:<id>", "facility:<id>"
 var _toast_timer: float = 0.0
+var _hof_recorded: bool = false
 
 func _ready() -> void:
 	theme = InkTheme.build_theme()
@@ -95,11 +96,13 @@ func _show_title_screen() -> void:
 func _on_start_campaign(scenario_id: String, faction_id: String, difficulty: String) -> void:
 	var custom := SaveManager.load_custom_officers()
 	state = GameStateBuilder.new_campaign(scenario_id, faction_id, difficulty, data, custom)
+	_hof_recorded = false
 	_enter_game_view()
 	_focus_home_city()
 
 func _on_start_challenge(challenge_id: String) -> void:
 	state = GameStateBuilder.new_challenge(challenge_id, data)
+	_hof_recorded = false
 	_enter_game_view()
 	# Center on first player unit
 	for uid in state["units"].keys():
@@ -115,9 +118,20 @@ func _on_load_slot(slot: String) -> void:
 		_toast("存档不存在或已损坏。")
 		return
 	state = GameStateBuilder.restore_from_save(loaded["state"])
+	_hof_recorded = false
 	_enter_game_view()
 	_focus_home_city()
 	_toast("已读取存档：%s" % slot)
+
+func _on_import_state(raw_state: Dictionary) -> void:
+	if raw_state.is_empty():
+		_toast("导入的战局数据无效。")
+		return
+	state = GameStateBuilder.restore_from_save(raw_state)
+	_hof_recorded = false
+	_enter_game_view()
+	_focus_home_city()
+	_toast("已载入外部导入战局！")
 
 func _enter_game_view() -> void:
 	if _title_screen != null:
@@ -321,8 +335,37 @@ func _refresh_all() -> void:
 
 	_refresh_selection_panel()
 
-	# Check outcome banner
-	if str(state.get("outcome", "")) != "":
+	# Consume pending achievements emitted by core engines
+	var pending_ach: Variant = state.get("pending_achievements", [])
+	if pending_ach is Array and (pending_ach as Array).size() > 0:
+		var newly_unlocked: Array[String] = []
+		for ach_v in (pending_ach as Array):
+			var aid := str(ach_v)
+			if SaveManager.unlock_achievement(aid):
+				var ainfo: Dictionary = data.get("achievements_by_id", {}).get(aid, {})
+				newly_unlocked.append(str(ainfo.get("title", aid)))
+		(pending_ach as Array).clear()
+		if newly_unlocked.size() > 0:
+			_toast("★ 解锁功勋：%s" % "、".join(newly_unlocked))
+			SoundEngine.play("victory")
+
+	# Check outcome banner & record Hall of Fame on victory
+	var outcome := str(state.get("outcome", ""))
+	if outcome != "":
+		if not _hof_recorded:
+			_hof_recorded = true
+			if outcome == "victory":
+				var pf_name := str(state["factions"].get(pf, {}).get("name", pf))
+				SaveManager.record_hall_of_fame({
+					"scenario_name": str(state.get("scenario_name", "")),
+					"faction_name": pf_name,
+					"player_faction": pf,
+					"year": int(state.get("year", 184)),
+					"turns": int(state.get("turn", 1)),
+					"date": Time.get_datetime_string_from_system(false, true),
+					"outcome": "一统天下" if str(state.get("mode", "campaign")) == "campaign" else "决战称霸通关",
+					"cheat_used": bool(state.get("cheat_used", false)),
+				})
 		_toast(str(state.get("outcome_reason", "胜负已分！")))
 		SoundEngine.play("victory")
 
@@ -482,24 +525,78 @@ func _enter_facility_mode(fac_kind: String) -> void:
 	_map_view.queue_redraw()
 	_toast("请选择相邻空地修筑【%s】！" % FacilityEngine.FACILITIES[fac_kind]["name"])
 
+func _reconstruct_path(parents: Dictionary, start_q: int, start_r: int, end_q: int, end_r: int) -> Array[Vector2i]:
+	var path: Array[Vector2i] = []
+	var start_k := HexMath.key(start_q, start_r)
+	var cur_k := HexMath.key(end_q, end_r)
+	var guard := 0
+	while cur_k != "" and guard < 64:
+		path.append(HexMath.parse_key(cur_k))
+		if cur_k == start_k:
+			break
+		cur_k = str(parents.get(cur_k, ""))
+		guard += 1
+	path.reverse()
+	if path.is_empty() or path[0] != Vector2i(start_q, start_r):
+		return [Vector2i(start_q, start_r), Vector2i(end_q, end_r)]
+	return path
+
 func _execute_pending_action(q: int, r: int) -> void:
 	GameStateBuilder.push_undo(state)
+	var u_before: Dictionary = state["units"].get(_selected_uid, {})
+	var from_hex := Vector2i(int(u_before.get("q", q)), int(u_before.get("r", r)))
+	var to_hex := Vector2i(q, r)
+	var u_branch := str(u_before.get("branch", ""))
+
 	if _pending_mode == "move":
+		var reach: Dictionary = Pathfinder.compute_reachable(u_before, state, data) if not u_before.is_empty() else {"parents": {}}
+		var path := _reconstruct_path(reach.get("parents", {}), from_hex.x, from_hex.y, q, r)
 		var res := CombatEngine.move_unit(_selected_uid, q, r, state, data)
 		_toast(str(res["msg"]))
 		if bool(res["ok"]):
 			_map_view.selected_hex = Vector2i(q, r)
+			if not bool(res.get("delivered", false)) and state["units"].has(_selected_uid) and path.size() >= 2:
+				_map_view.animate_unit_move(_selected_uid, path)
 	elif _pending_mode.begins_with("attack:"):
 		var tid := _pending_mode.substr(7)
 		var res := CombatEngine.execute_attack(_selected_uid, q, r, tid, state, data)
-		SoundEngine.play("crit" if bool(res.get("crit", false)) else ("fire" if bool(res.get("detonated", false)) else "hit"))
+		if bool(res.get("crit", false)):
+			SoundEngine.play("crit")
+		elif bool(res.get("detonated", false)):
+			SoundEngine.play("fire")
+		elif bool(res.get("captured", false)):
+			SoundEngine.play("victory")
+		else:
+			SoundEngine.play("hit")
 		if bool(res.get("ok", false)):
-			_map_view.add_floater(q, r, "会心!" if bool(res.get("crit", false)) else ("-%d" % int(res.get("damage", 0))))
+			if bool(res.get("detonated", false)):
+				_map_view.spawn_vfx("fire", from_hex, to_hex, "连环引爆!")
+			elif bool(res.get("captured", false)):
+				_map_view.spawn_vfx("capture", from_hex, to_hex, "攻克城池!")
+			else:
+				var is_arrow: bool = (u_branch == "bow") or (tid in ["bow_fire", "bow_pierce", "bow_volley", "navy_fire", "siege_volley"])
+				var dmg_val := int(res.get("damage", 0))
+				var dmg_lbl := ("-%d" % dmg_val) if dmg_val > 0 else ""
+				_map_view.spawn_vfx("arrow" if is_arrow else "slash", from_hex, to_hex, dmg_lbl)
+				if tid in ["bow_fire", "navy_fire"]:
+					_map_view.spawn_vfx("fire", from_hex, to_hex, "")
+				if bool(res.get("crit", false)):
+					_map_view.spawn_vfx("crit", from_hex, to_hex, "会心一击!")
 		_toast(str(res["msg"]))
 	elif _pending_mode.begins_with("strat:"):
 		var sid := _pending_mode.substr(6)
 		var res := StratagemFireEngine.cast(_selected_uid, sid, q, r, state, data)
-		SoundEngine.play("fire" if sid == "fire" else "seal")
+		SoundEngine.play("fire" if sid == "fire" else ("crit" if sid == "lightning" else "seal"))
+		if bool(res.get("ok", false)):
+			if sid == "fire":
+				var flbl := "连环火海!" if int(res.get("chain_count", 0)) > 0 else ("识破" if bool(res.get("resisted", false)) else "火计!")
+				_map_view.spawn_vfx("fire", from_hex, to_hex, flbl)
+			elif sid == "lightning":
+				_map_view.spawn_vfx("lightning", from_hex, to_hex, "鬼门落雷!")
+			elif not bool(res.get("resisted", false)) and not bool(res.get("reflected", false)):
+				_map_view.add_floater(q, r, str(StratagemFireEngine.STRATAGEMS[sid]["name"]) + "!", InkTheme.JADE)
+			if bool(res.get("crit", false)):
+				_map_view.spawn_vfx("crit", from_hex, to_hex, "神算暴击!")
 		_toast(str(res["msg"]))
 	elif _pending_mode.begins_with("facility:"):
 		var fk := _pending_mode.substr(9)
@@ -517,7 +614,11 @@ func _try_start_duel() -> void:
 			DuelEngine.start_duel(_selected_uid, euid, state, data)
 			SoundEngine.play("duel")
 			var dlg := DuelDialog.new(state)
-			dlg.duel_finished.connect(_refresh_all)
+			dlg.duel_finished.connect(func():
+				if bool(state.get("active_duel", {}).get("finished", false)) and str(state["active_duel"].get("winner", "")) == "attacker":
+					GameStateBuilder.emit_achievement(state, "duel_hero")
+				_refresh_all()
+			)
 			add_child(dlg)
 			return
 	_toast("周围1格内没有可单挑的敌军部队。")
@@ -582,23 +683,32 @@ func _open_diplomacy_dialog() -> void:
 	d.state_changed.connect(_refresh_all)
 	d.open_debate.connect(func():
 		var dd := DebateDialog.new(state)
-		dd.debate_finished.connect(_refresh_all)
+		dd.debate_finished.connect(func():
+			if bool(state.get("active_debate", {}).get("finished", false)) and str(state["active_debate"].get("winner", "")) == "player":
+				GameStateBuilder.emit_achievement(state, "debate_master")
+			_refresh_all()
+		)
 		add_child(dd)
 	)
 	add_child(d)
 
 func _open_editor_cheat() -> void:
 	var d := EditorCheatDialog.new(state, data, _selected_sid)
-	d.state_changed.connect(_refresh_all)
+	d.state_changed.connect(func():
+		if bool(state.get("cheat_used", false)):
+			GameStateBuilder.emit_achievement(state, "divine_sandbox")
+		_refresh_all()
+	)
 	add_child(d)
 
 func _open_save_dialog() -> void:
-	var d := SaveLoadDialog.new("save", data)
+	var d := SaveLoadDialog.new("save", data, state)
 	d.save_requested.connect(func(slot):
 		var ok := SaveManager.save_slot(slot, GameStateBuilder.serialize_for_save(state))
 		_toast("已保存至 %s" % slot if ok else "保存失败！")
 	)
 	d.load_requested.connect(func(slot): _on_load_slot(slot))
+	d.import_loaded.connect(_on_import_state)
 	add_child(d)
 
 func _open_command_palette() -> void:
@@ -643,7 +753,7 @@ func _toast(msg: String) -> void:
 	_toast_timer = 3.2
 
 # ---------------------------------------------------------------------------
-# Automated visual screenshot capture & portable save verification
+# Automated visual screenshot capture (9 views) & portable save verification
 # ---------------------------------------------------------------------------
 func _run_capture_verify() -> void:
 	var shot_dir := OS.get_executable_path().get_base_dir().path_join("verify_shots")
@@ -651,44 +761,113 @@ func _run_capture_verify() -> void:
 		shot_dir = ProjectSettings.globalize_path("res://verify_shots")
 	DirAccess.make_dir_recursive_absolute(shot_dir)
 
-	var capture := func(fname: String):
-		for _i in range(4):
+	var capture := func(fname: String, wait_frames: int = 4):
+		for _i in range(wait_frames):
 			await get_tree().process_frame
 		var img := get_viewport().get_texture().get_image()
 		if img != null:
 			img.save_png(shot_dir.path_join(fname))
 			print("[VERIFY] Saved screenshot: ", fname)
 
-	# 1. Title screen
-	await capture.call("01_title.png")
+	# 1. Title screen (水墨主菜单)
+	await capture.call("01_title.png", 5)
 
-	# 2. Campaign world map (208 Red Cliffs)
+	# 2. Upgraded ink-wash world map around Yangtze / Jianye with mint/granary aura links & Lv.3 building
 	_on_start_campaign("red-cliffs-208", "sun-wu", "standard")
-	_map_view.center_on_hex(56, 44, 0.80)
-	await capture.call("02_world_map.png")
+	var jianye: Dictionary = state["settlements"]["jianye"]
+	jianye["gold"] = 8000
+	var jplots: Array = jianye.get("plot_coords", [])
+	# Launch one visible Sun Wu vanguard unit near Jianye first so we know its tile and avoid covering Lv.3 plots
+	var wu_oid := DomesticEngine._pick_idle_officer("jianye", state)
+	var unit_hex_k := ""
+	if wu_oid != "":
+		var lres := CombatEngine.launch_unit("jianye", wu_oid, [], "spear", 4000, 8000, 500, state, data)
+		if bool(lres.get("ok", false)) and state["units"].has(lres["unit_id"]):
+			var lu: Dictionary = state["units"][lres["unit_id"]]
+			unit_hex_k = HexMath.key(int(lu["q"]), int(lu["r"]))
+	# Place adjacent market(Lv.3)+mint and farm(Lv.2)+granary pairs away from unit hex so golden aura links & Lv.3 star are unobstructed
+	var used_pk: Dictionary = {}
+	if unit_hex_k != "":
+		used_pk[unit_hex_k] = true
+	var pair_placed := 0
+	for pc in jplots:
+		var pk := HexMath.key(int(pc[0]), int(pc[1]))
+		if used_pk.has(pk) or not state["plots"].has(pk):
+			continue
+		for nb in HexMath.neighbors(int(pc[0]), int(pc[1])):
+			var nk := HexMath.key(nb.x, nb.y)
+			if used_pk.has(nk) or not state["plots"].has(nk):
+				continue
+			if str(state["plots"][nk]["settlement_id"]) != "jianye":
+				continue
+			if pair_placed == 0:
+				state["plots"][pk]["building"] = "market"
+				state["plots"][pk]["level"] = 3
+				state["plots"][pk]["build_xuns_left"] = 0
+				state["plots"][nk]["building"] = "mint"
+				state["plots"][nk]["level"] = 1
+				state["plots"][nk]["build_xuns_left"] = 0
+				used_pk[pk] = true
+				used_pk[nk] = true
+				pair_placed += 1
+				break
+			elif pair_placed == 1:
+				state["plots"][pk]["building"] = "farm"
+				state["plots"][pk]["level"] = 2
+				state["plots"][pk]["build_xuns_left"] = 0
+				state["plots"][nk]["building"] = "granary"
+				state["plots"][nk]["level"] = 1
+				state["plots"][nk]["build_xuns_left"] = 0
+				used_pk[pk] = true
+				used_pk[nk] = true
+				pair_placed += 1
+				break
+		if pair_placed >= 2:
+			break
+	_select_hex(int(jianye["q"]), int(jianye["r"]))
+	_map_view.center_on_hex(int(jianye["q"]), int(jianye["r"]), 1.15)
+	_refresh_all()
+	await capture.call("02_world_map.png", 5)
 
-	# 3. Portable save roundtrip test
+	# Portable save + standalone JSON export/import roundtrip test
 	_quick_save()
 	var loaded := SaveManager.load_slot("quicksave")
-	print("[VERIFY] Portable save dir=", SaveManager.saves_dir, " ok=", not loaded.is_empty())
+	var exp_path := SaveManager.saves_dir.path_join("verify_export_tmp.json")
+	var exp_ok := SaveManager.export_to_path(exp_path, GameStateBuilder.serialize_for_save(state))
+	var imp_raw := SaveManager.import_from_path(exp_path)
+	DirAccess.remove_absolute(exp_path)
+	print("[VERIFY] Portable save dir=", SaveManager.saves_dir, " quick_ok=", not loaded.is_empty(), " json_io_ok=", exp_ok and not imp_raw.is_empty())
 
-	# 4. Domestic plot absorb-merge dialog
+	# 3. 4-Tab Domestic / Personnel / Transport dialog (4 标签内政与人事/输送面板)
 	_open_domestic_dialog("jianye")
-	await capture.call("03_domestic_merge.png")
+	await capture.call("03_domestic_merge.png", 5)
 	_close_top_dialog()
 
-	# 5. Tech & PK ability research dialog
-	_open_tech_dialog()
-	await capture.call("04_tech_research.png")
+	# 4. PK 60-node chained ability research tree tab (PK 60 节点带连线锁链能力研究树标签页)
+	state["factions"]["sun-wu"]["tp"] = 2800
+	state["factions"]["sun-wu"]["unlocked_abilities"]["a1"] = 3
+	state["factions"]["sun-wu"]["unlocked_abilities"]["a2"] = 2
+	state["factions"]["sun-wu"]["unlocked_abilities"]["a3"] = 2
+	state["factions"]["sun-wu"]["active_ability"] = {"id": "a4", "xuns_left": 1}
+	var tech_dlg := TechResearchDialog.new(state, data)
+	tech_dlg.state_changed.connect(_refresh_all)
+	add_child(tech_dlg)
+	if tech_dlg._tabs != null:
+		tech_dlg._tabs.current_tab = 1
+	await capture.call("04_tech_chain.png", 5)
 	_close_top_dialog()
 
-	# 6. Challenge Chibi Fire Chain scene
+	# 5. Challenge Chibi inferno + live arrow volley & crit VFX (赤壁火海 + 箭雨/暴击 VFX)
 	_on_start_challenge("ch-chibi")
 	StratagemFireEngine.detonate_fire_orb(52, 45, "sun-wu", state, data)
 	_refresh_all()
-	await capture.call("05_chibi_fire_chain.png")
+	_map_view.center_on_hex(53, 45, 1.18)
+	_map_view.spawn_vfx("arrow", Vector2i(51, 46), Vector2i(55, 44), "-1280")
+	_map_view.spawn_vfx("fire", Vector2i(51, 46), Vector2i(52, 45), "")
+	_map_view.spawn_vfx("crit", Vector2i(51, 46), Vector2i(52, 44), "火神暴击!")
+	await capture.call("05_chibi_vfx.png", 4)
 
-	# 7. Interactive Duel dialog (position enemy unit adjacent for live demo)
+	# 6. Interactive Duel Arena dialog (带水墨演武场画布的单挑弹窗)
 	var e_demo_uid := ""
 	for uid in state["units"].keys():
 		if state["units"][uid]["faction"] != state["player_faction"]:
@@ -701,14 +880,50 @@ func _run_capture_verify() -> void:
 		DuelEngine.start_duel(_selected_uid, e_demo_uid, state, data)
 		DuelEngine.play_round("attack", state)
 		DuelEngine.play_round("spirit", state)
-		add_child(DuelDialog.new(state))
-	await capture.call("06_duel.png")
+		var duel_dlg := DuelDialog.new(state)
+		add_child(duel_dlg)
+		if duel_dlg._arena != null:
+			duel_dlg._arena.sync_duel(state["active_duel"], true, "必杀·烈火斩!", true)
+	await capture.call("06_duel_arena.png", 3)
 	_close_top_dialog()
 
-	# 8. F2 Cheat & PK Built-in Editor dialog
+	# 7. Interactive Debate Hall dialog (带水墨议事殿画布的舌战弹窗)
+	var p_deb_oid := ""
+	var e_deb_oid := ""
+	for oid in state["officers"].keys():
+		var off: Dictionary = state["officers"][oid]
+		if str(off["name"]) == "周瑜":
+			p_deb_oid = oid
+		elif str(off["name"]) == "曹操":
+			e_deb_oid = oid
+	if p_deb_oid == "":
+		p_deb_oid = DomesticEngine._pick_idle_officer("jianye", state)
+	if e_deb_oid == "":
+		e_deb_oid = DomesticEngine._pick_idle_officer("xuchang", state)
+	if p_deb_oid != "" and e_deb_oid != "":
+		DebateEngine.start_debate(p_deb_oid, e_deb_oid, "alliance", "cao-wei", state, data)
+		DebateEngine.play_card(0, state)
+		state["active_debate"]["player_rage"] = 2
+		var deb_dlg := DebateDialog.new(state)
+		add_child(deb_dlg)
+		if deb_dlg._arena != null:
+			deb_dlg._arena.sync_debate(state["active_debate"], true, "大喝·舌战群儒!", true)
+	await capture.call("07_debate_hall.png", 3)
+	_close_top_dialog()
+
+	# 8. Diplomacy (truce/surrender/reinforce) + Corps 2-4 dialog (外交劝降/停战/请援 + 第 2-4 军团管理弹窗)
+	_on_start_campaign("red-cliffs-208", "sun-wu", "standard")
+	DiplomacyCorpsEngine.set_alliance("sun-wu", "shu-han", 24, state)
+	DiplomacyCorpsEngine.create_corps(2, "sun-wu", "supply", "", ["kuaiji"], state)
+	_refresh_all()
+	_open_diplomacy_dialog()
+	await capture.call("08_diplomacy_corps.png", 5)
+	_close_top_dialog()
+
+	# 9. F2 Cheat & PK Built-in Editor dialog (F2 神策秘籍与 PK 内置编辑器)
 	_open_editor_cheat()
-	await capture.call("07_editor_cheat.png")
+	await capture.call("09_editor_cheat.png", 5)
 	_close_top_dialog()
 
-	print("[VERIFY] ALL CAPTURES COMPLETE!")
+	print("[VERIFY] ALL 9 CAPTURES COMPLETE!")
 	get_tree().quit(0)
