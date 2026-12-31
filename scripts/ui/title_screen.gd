@@ -152,7 +152,7 @@ func _build_landing() -> void:
 	seal_p.add_theme_stylebox_override("panel", ssb)
 	seal_row.add_child(seal_p)
 	var seal_l := Label.new()
-	seal_l.text = "威力加强典藏版 · v4.4"
+	seal_l.text = "威力加强典藏版 · v4.5"
 	seal_l.add_theme_color_override("font_color", InkTheme.IVORY_TEXT)
 	seal_l.add_theme_font_size_override("font_size", 15)
 	seal_p.add_child(seal_l)

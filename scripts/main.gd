@@ -1,6 +1,6 @@
 extends Control
 
-## 《群雄志》v4.2.0 主控制器（RTK11 PK 暗漆鎏金桌面交互体系）
+## 《群雄志》v4.5.0 主控制器（RTK11 PK 暗漆鎏金桌面交互体系）
 ## - 悬浮层级指令菜单（HexCommandMenu）+ 选部队即显移动范围 + 移后菜单 + 右键逐级撤销
 ## - 战斗悬停实时预测浮卡（CombatForecastCard）+ 多旬自动行军 + Tab 待命部队循环 + 5种地图图层
 ## - 大地图活地块建造与实时空间「吸收合并」箭头预览（OnMapBuildBar）
@@ -42,6 +42,8 @@ var _tab_unit_idx: int = 0
 var _city_cycle_idx: int = 0
 var _toast_timer: float = 0.0
 var _hof_recorded: bool = false
+var _ending_shown: bool = false
+var _is_capture_mode: bool = false
 var _last_mouse_screen: Vector2 = Vector2(720, 430)
 
 func _ready() -> void:
@@ -59,6 +61,7 @@ func _ready() -> void:
 	_show_title_screen()
 
 	if OS.get_cmdline_args().has("--capture-verify"):
+		_is_capture_mode = true
 		call_deferred("_run_capture_verify")
 
 func _process(delta: float) -> void:
@@ -88,6 +91,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_quick_load()
 		elif k.keycode == KEY_F2 or k.keycode == KEY_QUOTELEFT:
 			_open_editor_cheat()
+		elif k.keycode == KEY_F1:
+			_open_help_guide()
 		elif k.keycode == KEY_K and (k.ctrl_pressed or k.meta_pressed):
 			_open_command_palette()
 		elif k.keycode == KEY_TAB:
@@ -132,12 +137,14 @@ func _on_start_campaign(scenario_id: String, faction_id: String, difficulty: Str
 	if no_lifespan_override >= 0:
 		state["no_lifespan"] = (no_lifespan_override == 1)
 	_hof_recorded = false
+	_ending_shown = false
 	_enter_game_view()
 	_focus_home_city(false)
 
 func _on_start_challenge(challenge_id: String) -> void:
 	state = GameStateBuilder.new_challenge(challenge_id, data)
 	_hof_recorded = false
+	_ending_shown = false
 	_enter_game_view()
 	for uid in state["units"].keys():
 		var u: Dictionary = state["units"][uid]
@@ -153,6 +160,7 @@ func _on_load_slot(slot: String) -> void:
 		return
 	state = GameStateBuilder.restore_from_save(loaded["state"])
 	_hof_recorded = false
+	_ending_shown = false
 	_enter_game_view()
 	_focus_home_city(false)
 	_toast("已读取存档：%s" % slot)
@@ -163,6 +171,7 @@ func _on_import_state(raw_state: Dictionary) -> void:
 		return
 	state = GameStateBuilder.restore_from_save(raw_state)
 	_hof_recorded = false
+	_ending_shown = false
 	_enter_game_view()
 	_focus_home_city(false)
 	_toast("已载入外部导入战局！")
@@ -261,12 +270,13 @@ func _enter_game_view() -> void:
 		b.pressed.connect(fn)
 		th.add_child(b)
 
-	add_top_btn.call("情报", _open_command_palette)
+	add_top_btn.call("情报", _open_intel_ledger)
 	add_top_btn.call("技巧", _open_tech_dialog)
 	add_top_btn.call("外交", _open_diplomacy_dialog)
 	add_top_btn.call("存档", _open_save_dialog)
 	add_top_btn.call("宝鉴", func(): add_child(SaveLoadDialog.new("codex", data)))
 	add_top_btn.call("秘籍", _open_editor_cheat)
+	add_top_btn.call("指引", _open_help_guide)
 	add_top_btn.call("菜单", _show_title_screen)
 	add_top_btn.call("下一旬 ▶", _on_end_xun, true)
 
@@ -582,6 +592,11 @@ func _refresh_all() -> void:
 				})
 		_toast(str(state.get("outcome_reason", "胜负已分！")))
 		SoundEngine.play("victory")
+		if not _ending_shown and not _is_capture_mode:
+			_ending_shown = true
+			var end_dlg := EndingDialog.new(state, data)
+			end_dlg.return_to_title.connect(_show_title_screen)
+			add_child(end_dlg)
 
 func _refresh_info_card() -> void:
 	if _selected_uid != "" and state["units"].has(_selected_uid):
@@ -637,7 +652,7 @@ func _refresh_info_card() -> void:
 		return
 
 	_info_portrait.visible = false
-	_info_text_lbl.text = "[color=#e5c878]指挥指引[/color]\n• 左键点都市/部队：呼出层级指令菜单\n• 左键点城周地块：直接开启活地图建造与吸收合并\n• Tab 循环待命部队  |  右键逐级取消/撤销移动\n• F5/F9 快存快读  |  F2 神策编辑器  |  Ctrl+K 检索"
+	_info_text_lbl.text = "[color=#e5c878]指挥指引[/color]\n• 左键点都市/部队：呼出层级指令菜单\n• 左键点城周地块：直接开启活地图建造与吸收合并\n• Tab 循环待命部队  |  右键逐级取消/撤销移动\n• F1 指引  |  F5/F9 快存快读  |  F2 神策编辑器  |  Ctrl+K 检索"
 
 func _on_hex_hovered(q: int, r: int) -> void:
 	if _pending_mode.begins_with("attack:") and _selected_uid != "" and state["units"].has(_selected_uid):
@@ -1360,6 +1375,18 @@ func _open_save_dialog() -> void:
 	d.import_loaded.connect(_on_import_state)
 	add_child(d)
 
+func _open_intel_ledger() -> void:
+	var d := IntelLedgerDialog.new(state, data, 0)
+	d.jump_to_hex.connect(func(q: int, r: int):
+		_map_view.center_on_hex(q, r, 1.05)
+		_select_hex(q, r, true)
+	)
+	d.open_quick_search.connect(_open_command_palette)
+	add_child(d)
+
+func _open_help_guide() -> void:
+	add_child(HelpGuideDialog.new())
+
 func _open_command_palette() -> void:
 	var d := CommandPaletteDialog.new(state)
 	d.jump_to_hex.connect(func(q: int, r: int):
@@ -1406,6 +1433,7 @@ func _toast(msg: String) -> void:
 # Phase 1 实机视觉截屏验收（6 张关键画面）
 # ---------------------------------------------------------------------------
 func _run_capture_verify() -> void:
+	_is_capture_mode = true
 	var shot_dir := OS.get_executable_path().get_base_dir().path_join("verify_shots")
 	if not OS.has_feature("standalone"):
 		shot_dir = ProjectSettings.globalize_path("res://verify_shots")
@@ -1715,9 +1743,43 @@ func _run_capture_verify() -> void:
 	_cmd_menu.hide_menu()
 	_turn_summary_bar.visible = false
 
+	# 16. v4.5.0: IntelLedgerDialog - Tab 0 (Factions overview)
+	_on_start_campaign("red-cliffs-208", "sun-wu", "standard", -1)
+	var d_intel_fac := IntelLedgerDialog.new(state, data, 0)
+	d_intel_fac.jump_to_hex.connect(func(q: int, r: int):
+		_map_view.center_on_hex(q, r, 1.05)
+		_select_hex(q, r, true)
+	)
+	d_intel_fac.open_quick_search.connect(_open_command_palette)
+	add_child(d_intel_fac)
+	await capture.call("v45_16_intel_factions.png")
+	d_intel_fac.queue_free()
+
+	# 17. v4.5.0: IntelLedgerDialog - Tab 2 (Officers split inspector)
+	var d_intel_off := IntelLedgerDialog.new(state, data, 2)
+	d_intel_off.jump_to_hex.connect(func(q: int, r: int):
+		_map_view.center_on_hex(q, r, 1.05)
+		_select_hex(q, r, true)
+	)
+	d_intel_off.open_quick_search.connect(_open_command_palette)
+	add_child(d_intel_off)
+	await capture.call("v45_17_intel_officers.png")
+	d_intel_off.queue_free()
+
+	# 18. v4.5.0: EndingDialog epic bamboo-scroll victory screen
+	state["outcome"] = "victory"
+	state["outcome_reason"] = "天下归心，四海一统！主公成就千秋帝业！"
+	var d_ending := EndingDialog.new(state, data)
+	d_ending.return_to_title.connect(_show_title_screen)
+	add_child(d_ending)
+	await capture.call("v45_18_ending_scroll.png")
+	d_ending.queue_free()
+	state["outcome"] = ""
+	state["outcome_reason"] = ""
+
 	# Verify portable save roundtrip
 	_quick_save()
 	var q_ok := not SaveManager.load_slot("quicksave").is_empty()
 	print("[VERIFY] Portable save quicksave ok=", q_ok)
-	print("[VERIFY] PHASE 1 + PHASE 2 + v4.3.0 + v4.4.0 (15 SHOTS) CAPTURES COMPLETE!")
+	print("[VERIFY] PHASE 1 + PHASE 2 + v4.3.0 + v4.4.0 + v4.5.0 (18 SHOTS) CAPTURES COMPLETE!")
 	get_tree().quit(0)
