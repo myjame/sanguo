@@ -106,6 +106,8 @@ static func build_or_merge(plot_key: String, building_kind: String, absorb_keys:
 	var msg := ""
 	if valid_absorbs.size() > 0:
 		msg = "%s 吸收合并 %d 座相邻%s，将升至 Lv.%d！" % [s["name"], valid_absorbs.size(), bdef["name"], target_lv]
+		if target_lv >= 3 and str(s["owner"]) == str(state.get("player_faction", "")):
+			GameStateBuilder.emit_achievement(state, "merge_master")
 	else:
 		msg = "%s 动工兴建【%s】Lv.%d。" % [s["name"], bdef["name"], target_lv]
 	GameStateBuilder.add_log(state, "domestic", msg)
@@ -201,6 +203,13 @@ static func count_building_power(sid: String, building_kind: String, state: Dict
 				total += int(p["level"])
 	return total
 
+static func faction_has_building(faction_id: String, building_kind: String, state: Dictionary) -> bool:
+	for sid in state.get("settlements", {}).keys():
+		var s: Dictionary = state["settlements"][sid]
+		if str(s.get("owner", "")) == faction_id and count_building_power(sid, building_kind, state) > 0:
+			return true
+	return false
+
 static func recruit(sid: String, state: Dictionary, data: Dictionary) -> Dictionary:
 	var s: Dictionary = state["settlements"][sid]
 	var fac: Dictionary = state["factions"][s["owner"]]
@@ -258,6 +267,14 @@ static func produce_equipment(sid: String, eq_kind: String, state: Dictionary, d
 	var s: Dictionary = state["settlements"][sid]
 	var fac: Dictionary = state["factions"][s["owner"]]
 	var cost := 300 if eq_kind in ["spear", "halberd", "bow", "horse"] else 800
+	var has_workshop := count_building_power(sid, "workshop", state) > 0
+	var has_faming := SkillHooks.settlement_has_skill(sid, "faming", state)
+	var has_shipyard := count_building_power(sid, "shipyard", state) > 0
+	var has_zaochuan := SkillHooks.settlement_has_skill(sid, "zaochuan", state)
+	if eq_kind in ["ram", "tower", "catapult", "juggernaut"] and (has_workshop or has_faming):
+		cost = int(round(float(cost) * 0.5))
+	elif eq_kind == "ships" and (has_shipyard or has_zaochuan):
+		cost = int(round(float(cost) * 0.5))
 	if int(s["gold"]) < cost:
 		return {"ok": false, "msg": "金钱不足（需 %d）。" % cost}
 	if int(fac["ap"]) < 20:
@@ -284,11 +301,13 @@ static func produce_equipment(sid: String, eq_kind: String, state: Dictionary, d
 			return {"ok": false, "msg": "需先研发发明技巧【投石开发】。"}
 		if eq_kind == "juggernaut" and not fac.get("unlocked_techs", []).has("fire_4"):
 			return {"ok": false, "msg": "需先研发火攻技巧【木兽开发】。"}
-		eq[eq_kind] = int(eq.get(eq_kind, 0)) + 1
-		msg = "%s 工房造成攻城器械【%s】+1。" % [s["name"], eq_kind]
+		var siege_amt := 1 + (1 if has_faming else 0)
+		eq[eq_kind] = int(eq.get(eq_kind, 0)) + siege_amt
+		msg = "%s 工房造成攻城器械【%s】+%d。" % [s["name"], eq_kind, siege_amt]
 	elif eq_kind == "ships":
-		eq["ships"] = int(eq.get("ships", 0)) + 2
-		msg = "%s 造船厂建成战船 +2 艘。" % [s["name"]]
+		var ship_amt := 2 + (2 if has_shipyard else 0) + (1 if has_zaochuan else 0)
+		eq["ships"] = int(eq.get("ships", 0)) + ship_amt
+		msg = "%s 造船厂建成战船 +%d 艘。" % [s["name"], ship_amt]
 	else:
 		return {"ok": false, "msg": "未知兵装类型。"}
 	s["gold"] = int(s["gold"]) - cost
@@ -416,6 +435,52 @@ static func move_officer(oid: String, to_sid: String, state: Dictionary) -> Dict
 		return {"ok": false, "msg": "该武将正在出征中。"}
 	off["location_id"] = to_sid
 	return {"ok": true, "msg": "【%s】已调任至 %s。" % [off["name"], state["settlements"][to_sid]["name"]]}
+
+static func equip_treasure(oid: String, treasure_id: String, faction_id: String, state: Dictionary, data: Dictionary) -> Dictionary:
+	if not state["officers"].has(oid) or not state["factions"].has(faction_id):
+		return {"ok": false, "msg": "无效的武将或势力。"}
+	if not data.get("treasures_by_id", {}).has(treasure_id):
+		return {"ok": false, "msg": "未知的名宝。"}
+	var off: Dictionary = state["officers"][oid]
+	if str(off.get("faction", "")) != faction_id:
+		return {"ok": false, "msg": "仅可赏赐麾下武将。"}
+	var fac: Dictionary = state["factions"][faction_id]
+	if not fac.has("treasury") or not (fac["treasury"] is Array):
+		fac["treasury"] = []
+	var vault: Array = fac["treasury"]
+	var idx := vault.find(treasure_id)
+	if idx < 0:
+		return {"ok": false, "msg": "宝库中并无此名宝。"}
+	vault.remove_at(idx)
+	var old_tid := str(off.get("treasure_id", ""))
+	if old_tid != "" and not vault.has(old_tid):
+		vault.append(old_tid)
+	off["treasure_id"] = treasure_id
+	if faction_id == str(state.get("player_faction", "")):
+		GameStateBuilder.emit_achievement(state, "treasure_lord")
+	var tname := str(data["treasures_by_id"][treasure_id].get("name", treasure_id))
+	var msg := "已将传世名宝【%s】赏赐予【%s】！" % [tname, off["name"]]
+	GameStateBuilder.add_log(state, "domestic", msg)
+	return {"ok": true, "msg": msg}
+
+static func unequip_treasure(oid: String, state: Dictionary) -> Dictionary:
+	if not state["officers"].has(oid):
+		return {"ok": false, "msg": "武将不存在。"}
+	var off: Dictionary = state["officers"][oid]
+	var tid := str(off.get("treasure_id", ""))
+	if tid == "":
+		return {"ok": false, "msg": "该武将未佩带名宝。"}
+	var fid := str(off.get("faction", ""))
+	if fid != "" and state["factions"].has(fid):
+		var fac: Dictionary = state["factions"][fid]
+		if not fac.has("treasury") or not (fac["treasury"] is Array):
+			fac["treasury"] = []
+		if not fac["treasury"].has(tid):
+			fac["treasury"].append(tid)
+	off["treasure_id"] = ""
+	var msg := "已收回【%s】佩带之名宝归入宝库。" % off["name"]
+	GameStateBuilder.add_log(state, "domestic", msg)
+	return {"ok": true, "msg": msg}
 
 static func _best_stat_in_city(sid: String, stat_key: String, state: Dictionary, data: Dictionary) -> int:
 	var best := 55

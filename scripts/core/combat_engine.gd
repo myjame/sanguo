@@ -255,13 +255,23 @@ static func execute_attack(atk_uid: String, target_q: int, target_r: int, tactic
 		is_crit = bool(atk_res["crit"])
 		events.append(atk_res)
 
+		# jichi: cavalry tactic 65% stun if target not immune_stun
+		if is_tactic and str(atk["branch"]) == "cavalry" and int(def["troops"]) > 0 and bool(hooks.get("cavalry_stun", false)):
+			var dh_stun := SkillHooks.get_unit_hooks(def, state, data)
+			if not bool(dh_stun.get("immune_stun", false)) and GameStateBuilder.rand_float(state) < 0.65:
+				def["status"] = "stun"
+				def["status_xuns"] = maxi(int(def.get("status_xuns", 0)), 1)
+				events.append({"kind": "status", "text": "%s 遭疾驰冲击陷入眩晕！" % _unit_name(def, state)})
+
 		# Apply tactic special effects
 		var eff := str(td.get("effect", "normal")) if is_tactic else "normal"
 		if eff == "push1" or eff == "push2":
 			var steps := 2 if eff == "push2" else 1
-			_push_unit(atk, def, steps, state, events)
+			_push_unit(atk, def, steps, state, data, events)
 		elif eff == "pull1":
 			_pull_unit(atk, def, state, events)
+		elif eff == "injure":
+			_try_injure_enemy_leader(atk, def, hooks, state, data, events, 0.35 if float(hooks.get("injure_bonus", 0.0)) > 0.0 else 0.20)
 		elif eff == "stun":
 			if int(def["troops"]) > 0 and not bool(SkillHooks.get_unit_hooks(def, state, data).get("immune_stun", false)):
 				def["status"] = "stun"
@@ -306,6 +316,8 @@ static func execute_attack(atk_uid: String, target_q: int, target_r: int, tactic
 		if int(def["troops"]) <= 0:
 			tp_gain += int(round(35.0 * float(hooks.get("tp_mult", 1.0))))
 			atk["spirit"] = mini(120, int(atk["spirit"]) + int(hooks.get("kill_spirit", 0)))
+			if str(atk["faction"]) == str(state.get("player_faction", "")):
+				GameStateBuilder.emit_achievement(state, "first_blood")
 		fac["tp"] = int(fac["tp"]) + tp_gain
 
 		var banner := "【会心！】" if is_crit else ""
@@ -337,6 +349,8 @@ static func execute_attack(atk_uid: String, target_q: int, target_r: int, tactic
 			_capture_settlement(def_sid, str(atk["faction"]), state)
 			captured = true
 			fac["tp"] = int(fac["tp"]) + 100
+			if str(atk["faction"]) == str(state.get("player_faction", "")):
+				GameStateBuilder.emit_achievement(state, "first_blood")
 		else:
 			# Garrison counter-fire
 			var counter_dmg := clampi(int(round(sqrt(float(s["troops"])) * 6.0)), 60, 700)
@@ -381,12 +395,25 @@ static func _calc_and_apply_unit_damage(atk: Dictionary, def: Dictionary, is_tac
 		base *= float(td.get("mult", 1.25))
 
 	# Tech branch bonuses
-	var afac: Dictionary = state["factions"][atk["faction"]]
+	var afac: Dictionary = state["factions"].get(atk["faction"], {})
 	var atechs: Array = afac.get("unlocked_techs", [])
+	var dfac: Dictionary = state["factions"].get(def["faction"], {})
+	var dtechs: Array = dfac.get("unlocked_techs", [])
 	if atechs.has(str(atk["branch"]) + "_1"):
 		base *= 1.15
 	if atechs.has(str(atk["branch"]) + "_4"):
 		base *= 1.15
+
+	# Flank surround bonus: +15% per extra adjacent hostile unit (tiebi / immune_flank ignores it)
+	var adj_enemies := 0
+	for nb in HexMath.neighbors(int(def["q"]), int(def["r"])):
+		var nuid := _find_unit_at(nb.x, nb.y, state)
+		if nuid != "":
+			var nu: Dictionary = state["units"][nuid]
+			if nu["faction"] != def["faction"] and not Pathfinder._is_allied(str(nu["faction"]), str(def["faction"]), state):
+				adj_enemies += 1
+	if adj_enemies > 1 and not bool(dh.get("immune_flank", false)):
+		base *= (1.0 + 0.15 * float(adj_enemies - 1))
 
 	# Defense & terrain mitigation
 	var terrain := MapGenerator.get_terrain(state["terrain"], int(def["q"]), int(def["r"]))
@@ -395,7 +422,24 @@ static func _calc_and_apply_unit_damage(atk: Dictionary, def: Dictionary, is_tac
 	base /= def_factor
 	base *= float(dh.get("dmg_taken_mult", 1.0)) * float(dh.get("phys_dmg_mult", 1.0))
 
-	# Check crit conditions from 68 unique skills
+	# halberd_2 (矢盾: -30% vs bow) & halberd_3 (大盾: -25% vs all physical attacks)
+	if str(def["branch"]) == "halberd":
+		if str(atk["branch"]) == "bow" and dtechs.has("halberd_2"):
+			base *= 0.70
+		if dtechs.has("halberd_3"):
+			base *= 0.75
+
+	# buqu (low_troops_guard: troops < 3000 -> 55% chance to reduce damage by 60%)
+	var guarded := false
+	if bool(dh.get("low_troops_guard", false)) and int(def["troops"]) < 3000 and GameStateBuilder.rand_float(state) < 0.55:
+		base *= 0.40
+		guarded = true
+
+	# spear_3 (奇袭: spear tactic from forest -> no counterattack + boosted crit)
+	var atk_terrain := MapGenerator.get_terrain(state["terrain"], int(atk["q"]), int(atk["r"]))
+	var spear_ambush: bool = is_tactic and str(atk["branch"]) == "spear" and atk_terrain == "forest" and atechs.has("spear_3")
+
+	# Check crit conditions from 68 unique skills + spear_3
 	var crit := false
 	if bool(ah.get("all_crit", false)):
 		crit = true
@@ -406,6 +450,8 @@ static func _calc_and_apply_unit_damage(atk: Dictionary, def: Dictionary, is_tac
 	elif is_tactic and ah.get("crit_branches", []).has(str(atk["branch"])):
 		crit = true
 	elif is_tactic and ah.get("crit_branch_might", []).has(str(atk["branch"])) and a_might > d_might:
+		crit = true
+	elif spear_ambush and GameStateBuilder.rand_float(state) < 0.45:
 		crit = true
 	if crit:
 		base *= 1.38
@@ -418,22 +464,71 @@ static func _calc_and_apply_unit_damage(atk: Dictionary, def: Dictionary, is_tac
 		var heal := int(round(float(dmg) * float(ah["lifesteal_ratio"])))
 		atk["troops"] = mini(int(atk["max_troops"]), int(atk["troops"]) + heal)
 
+	# spear_2 (兵粮袭击: steal 18% of target's carried food)
+	var stolen_food := 0
+	if str(atk["branch"]) == "spear" and atechs.has("spear_2") and int(def["food"]) > 0:
+		stolen_food = int(round(float(def["food"]) * 0.18))
+		if stolen_food > 0:
+			def["food"] = maxi(0, int(def["food"]) - stolen_food)
+			atk["food"] = int(atk["food"]) + stolen_food
+
 	def["troops"] = maxi(0, int(def["troops"]) - dmg)
+
+	# lianji (double_attack_chance: normal attack 65% chance for extra 60% damage hit)
+	var double_attack := false
+	var double_dmg := 0
+	if not is_tactic and extra_scale >= 0.99 and int(def["troops"]) > 0 and int(atk["troops"]) > 0:
+		var da_chance := float(ah.get("double_attack_chance", 0.0))
+		if da_chance > 0.0 and GameStateBuilder.rand_float(state) < da_chance:
+			double_attack = true
+			double_dmg = maxi(30, int(round(float(dmg) * 0.60)))
+			def["troops"] = maxi(0, int(def["troops"]) - double_dmg)
+			dmg += double_dmg
+
 	var destroyed := int(def["troops"]) <= 0
+	var return_fire_dmg := 0
+	var d_dist := HexMath.distance(int(atk["q"]), int(atk["r"]), int(def["q"]), int(def["r"]))
 	if destroyed:
 		_destroy_unit(str(def["id"]), state, str(atk["faction"]), float(ah.get("capture_chance", 0.0)) >= 0.99)
-	elif not is_tactic and dist_adjacent(atk, def) and str(def.get("status", "")) == "":
-		# Melee counterattack
-		var cdmg := clampi(int(round(sqrt(float(def["troops"])) * float(d_lead) * 0.09)), 40, 600)
-		atk["troops"] = maxi(0, int(atk["troops"]) - cdmg)
-		if int(atk["troops"]) <= 0:
-			_destroy_unit(str(atk["id"]), state, str(def["faction"]), false)
+	else:
+		if not is_tactic and not spear_ambush and d_dist == 1 and str(def.get("status", "")) == "":
+			# Melee counterattack
+			var cdmg := clampi(int(round(sqrt(float(def["troops"])) * float(d_lead) * 0.09)), 40, 600)
+			atk["troops"] = maxi(0, int(atk["troops"]) - cdmg)
+			if int(atk["troops"]) <= 0:
+				_destroy_unit(str(atk["id"]), state, str(def["faction"]), false)
+		# bow_2 (应射: bow unit attacked by bow from 2-3 hexes while not stunned auto-counter-fires for 45% dmg)
+		if extra_scale >= 0.99 and int(atk["troops"]) > 0 and str(def.get("status", "")) == "" \
+				and str(def["branch"]) == "bow" and str(atk["branch"]) == "bow" \
+				and d_dist >= 2 and d_dist <= 3 and dtechs.has("bow_2"):
+			var d_apt := float(APTITUDE_MULT[get_branch_aptitude(def, state)])
+			var atk_terrain_def := float(MapGenerator.TERRAIN_INFO.get(atk_terrain, {}).get("def_bonus", 0.0))
+			var atk_def_fac := clampf(1.0 + (float(a_lead) - 70.0) * 0.004 + atk_terrain_def, 0.72, 1.50)
+			var rf_base := sqrt(float(def["troops"])) * (float(d_lead) * 0.16 + float(d_might) * 0.14) * d_apt
+			rf_base *= (0.72 + 0.004 * float(def["spirit"])) * 0.45 / atk_def_fac
+			return_fire_dmg = maxi(30, int(round(rf_base)))
+			atk["troops"] = maxi(0, int(atk["troops"]) - return_fire_dmg)
+			if int(atk["troops"]) <= 0:
+				_destroy_unit(str(atk["id"]), state, str(def["faction"]), false)
 
-	return {"kind": "hit", "target_q": int(def["q"]), "target_r": int(def["r"]), "dmg": dmg, "crit": crit, "destroyed": destroyed}
+	return {
+		"kind": "hit",
+		"target_q": int(def["q"]),
+		"target_r": int(def["r"]),
+		"dmg": dmg,
+		"crit": crit,
+		"destroyed": destroyed,
+		"guarded": guarded,
+		"double_attack": double_attack,
+		"double_dmg": double_dmg,
+		"stolen_food": stolen_food,
+		"return_fire_dmg": return_fire_dmg,
+	}
 
-static func _push_unit(atk: Dictionary, def: Dictionary, steps: int, state: Dictionary, events: Array) -> void:
+static func _push_unit(atk: Dictionary, def: Dictionary, steps: int, state: Dictionary, data: Dictionary, events: Array) -> void:
 	if int(def["troops"]) <= 0:
 		return
+	var ah := SkillHooks.get_unit_hooks(atk, state, data)
 	var d := HexMath.direction_from_to(int(atk["q"]), int(atk["r"]), int(def["q"]), int(def["r"]))
 	for _i in range(steps):
 		var nxt := HexMath.neighbor_in_dir(int(def["q"]), int(def["r"]), d)
@@ -441,11 +536,26 @@ static func _push_unit(atk: Dictionary, def: Dictionary, steps: int, state: Dict
 			# Collision bonus damage!
 			def["troops"] = maxi(0, int(def["troops"]) - 350)
 			events.append({"kind": "collision", "text": "%s 撞障追加受损 350！" % _unit_name(def, state)})
+			if int(def["troops"]) > 0 and float(ah.get("injure_bonus", 0.0)) > 0.0:
+				_try_injure_enemy_leader(atk, def, ah, state, data, events, 0.35)
 			if int(def["troops"]) <= 0:
 				_destroy_unit(str(def["id"]), state, str(atk["faction"]), false)
 			return
 		def["q"] = nxt.x
 		def["r"] = nxt.y
+
+static func _try_injure_enemy_leader(_atk: Dictionary, def: Dictionary, _ah: Dictionary, state: Dictionary, data: Dictionary, events: Array, chance: float) -> void:
+	if int(def["troops"]) <= 0:
+		return
+	var dh := SkillHooks.get_unit_hooks(def, state, data)
+	if bool(dh.get("prevent_injury", false)):
+		return
+	if GameStateBuilder.rand_float(state) < chance:
+		var def_oid := str(def.get("officer_id", ""))
+		if def_oid != "" and state["officers"].has(def_oid):
+			var off: Dictionary = state["officers"][def_oid]
+			off["injury"] = mini(3, int(off.get("injury", 0)) + 1)
+			events.append({"kind": "injury", "text": "%s 主将【%s】负伤（伤势 %d）！" % [_unit_name(def, state), off["name"], int(off["injury"])]})
 
 static func _pull_unit(atk: Dictionary, def: Dictionary, state: Dictionary, events: Array) -> void:
 	if int(def["troops"]) <= 0:
@@ -542,6 +652,8 @@ static func _find_settlement_at(q: int, r: int, state: Dictionary) -> String:
 	return ""
 
 static func _unit_name(u: Dictionary, state: Dictionary) -> String:
+	if str(u.get("faction", "")) == "bandit":
+		return "山贼"
 	var oid := str(u.get("officer_id", ""))
 	if oid != "" and state["officers"].has(oid):
 		return str(state["officers"][oid]["name"]) + "队"

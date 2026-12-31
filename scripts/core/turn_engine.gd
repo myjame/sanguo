@@ -31,6 +31,11 @@ static func end_xun(state: Dictionary, data: Dictionary, run_ai: bool = true) ->
 	var is_month_start := (next_xun == 0)
 	var is_season_start := is_month_start and (next_month in [1, 4, 7, 10])
 
+	var bandit_count := 0
+	for buid in state["units"].keys():
+		if str(state["units"][buid].get("faction", "")) == "bandit":
+			bandit_count += 1
+
 	for sid in state["settlements"].keys():
 		var s: Dictionary = state["settlements"][sid]
 		s["acted_this_xun"] = false
@@ -41,12 +46,57 @@ static func end_xun(state: Dictionary, data: Dictionary, run_ai: bool = true) ->
 			s["gold"] = int(s["gold"]) + gold_in
 		if is_season_start and s["kind"] == "city":
 			var food_in := DomesticEngine.calc_seasonal_food_income(sid, state, data)
+			if SkillHooks.settlement_has_skill(sid, "qiyuan", state) and GameStateBuilder.rand_float(state) < 0.25:
+				var bonus_food := int(round(float(food_in) * 0.25))
+				food_in += bonus_food
+				GameStateBuilder.add_log(state, "domestic", "%s【祈愿】应验！丰年瑞兆额外丰收粮草 +%d！" % [s["name"], bonus_food])
 			s["food"] = int(s["food"]) + food_in
+		# Garrison upkeep food (halved by military_farm)
+		if s["kind"] == "city" and int(s["troops"]) > 0:
+			var upkeep := int(round(float(s["troops"]) * 0.008))
+			if DomesticEngine.count_building_power(sid, "military_farm", state) > 0:
+				upkeep = int(round(float(upkeep) * 0.5))
+			s["food"] = maxi(0, int(s["food"]) - upkeep)
 		# Passive public order / spirit stabilization & zhengshou tax
 		if SkillHooks.settlement_has_skill(sid, "zhengshou", state):
 			s["gold"] = int(s["gold"]) + 85
 		if s["durability"] < s["max_durability"]:
 			s["durability"] = mini(int(s["max_durability"]), int(s["durability"]) + 40)
+		# Low public order bandit spawning
+		if str(state.get("mode", "campaign")) == "campaign" and s["kind"] == "city" and int(s["public_order"]) < 40 and bandit_count < 6:
+			if GameStateBuilder.rand_float(state) < 0.25:
+				var bspawn := Vector2i(-1, -1)
+				for nb in HexMath.neighbors(int(s["q"]), int(s["r"])):
+					var bt := MapGenerator.get_terrain(state["terrain"], nb.x, nb.y)
+					if bt != "mountain" and not Pathfinder.is_blocked(nb.x, nb.y, "bandit", state):
+						bspawn = nb
+						break
+				if bspawn.x >= 0:
+					GameStateBuilder._ensure_bandit_faction(state)
+					var buid := "unit_%d" % int(state["next_unit_id"])
+					state["next_unit_id"] = int(state["next_unit_id"]) + 1
+					state["units"][buid] = {
+						"id": buid,
+						"faction": "bandit",
+						"officer_id": "",
+						"sub_officer_ids": [],
+						"branch": "spear",
+						"q": bspawn.x,
+						"r": bspawn.y,
+						"home_settlement_id": sid,
+						"troops": 1800,
+						"max_troops": 3000,
+						"spirit": 75,
+						"food": 4000,
+						"gold": 0,
+						"moved": false,
+						"acted": false,
+						"status": "",
+						"status_xuns": 0,
+						"cargo": {},
+					}
+					bandit_count += 1
+					GameStateBuilder.add_log(state, "battle", "【贼乱】%s 治安废弛，周边啸聚山贼扰民！" % s["name"])
 
 	# 4. Advance plot constructions (including PK absorbed Lv.2/Lv.3 completions!)
 	for pk in state["plots"].keys():
@@ -61,10 +111,19 @@ static func end_xun(state: Dictionary, data: Dictionary, run_ai: bool = true) ->
 				p["pending_level"] = 0
 				var bname := str(DomesticEngine.BUILDINGS.get(p["building"], {}).get("name", p["building"]))
 				var sname := str(state["settlements"].get(p["settlement_id"], {}).get("name", ""))
+				if int(p["level"]) >= 3 and str(state["settlements"].get(p["settlement_id"], {}).get("owner", "")) == str(state.get("player_faction", "")):
+					GameStateBuilder.emit_achievement(state, "merge_master")
 				GameStateBuilder.add_log(state, "domestic", "%s 的【%s】Lv.%d 竣工！" % [sname, bname, int(p["level"])])
 
 	# 5. Advance research & diplomacy timers
+	var pf_ach := str(state.get("player_faction", ""))
+	var pf_fac_before: Dictionary = state["factions"].get(pf_ach, {})
+	var prev_tech_cnt: int = pf_fac_before.get("unlocked_techs", []).size()
+	var prev_ab_cnt: int = pf_fac_before.get("unlocked_abilities", {}).size()
 	GrowthEngine.process_research_xun(state, data)
+	var pf_fac_after: Dictionary = state["factions"].get(pf_ach, {})
+	if pf_fac_after.get("unlocked_techs", []).size() > prev_tech_cnt or pf_fac_after.get("unlocked_abilities", {}).size() > prev_ab_cnt:
+		GameStateBuilder.emit_achievement(state, "tech_pioneer")
 	for dk in state["diplomacy"].keys():
 		var d: Dictionary = state["diplomacy"][dk]
 		if int(d.get("alliance_xuns", 0)) > 0:
@@ -86,6 +145,14 @@ static func end_xun(state: Dictionary, data: Dictionary, run_ai: bool = true) ->
 		var uh := SkillHooks.get_unit_hooks(u, state, data)
 		if int(uh.get("spirit_regen", 0)) > 0:
 			u["spirit"] = mini(120, int(u["spirit"]) + int(uh["spirit_regen"]))
+		# Poison spring terrain attrition (immune with tapo / immune_trap)
+		var cur_terrain := MapGenerator.get_terrain(state["terrain"], int(u["q"]), int(u["r"]))
+		if cur_terrain == "poison" and not bool(uh.get("immune_trap", false)):
+			var p_dmg := maxi(100, int(round(float(u["troops"]) * 0.08)))
+			u["troops"] = maxi(0, int(u["troops"]) - p_dmg)
+			if int(u["troops"]) <= 0:
+				starving_dead.append(uid)
+				continue
 		# Food consumption
 		var food_need := maxi(50, int(round(float(u["troops"]) * 0.08)))
 		u["food"] = int(u["food"]) - food_need
@@ -94,7 +161,7 @@ static func end_xun(state: Dictionary, data: Dictionary, run_ai: bool = true) ->
 			var desert := maxi(150, int(round(float(u["troops"]) * 0.20)))
 			u["troops"] = maxi(0, int(u["troops"]) - desert)
 			u["spirit"] = maxi(0, int(u["spirit"]) - 20)
-			if int(u["troops"]) <= 0:
+			if int(u["troops"]) <= 0 and not starving_dead.has(uid):
 				starving_dead.append(uid)
 	for dead_id in starving_dead:
 		CombatEngine._destroy_unit(dead_id, state, "", false)
@@ -120,12 +187,23 @@ static func end_xun(state: Dictionary, data: Dictionary, run_ai: bool = true) ->
 		fac["tp"] = int(fac["tp"]) + 10 + city_cnt * 4
 		DiplomacyCorpsEngine.promote_rank_check(fid, state)
 
-	# 9. Officer recovery & loyalty (and lifespan if enabled)
+	# 9. Officer recovery & loyalty (and renzheng loyalty_regen / lifespan if enabled)
+	var renzheng_cities: Dictionary = {}
+	for oid in state["officers"].keys():
+		var off: Dictionary = state["officers"][oid]
+		if not bool(off["alive"]):
+			continue
+		if str(off.get("captured_by", "")) == "" and str(off.get("faction", "")) != "" and str(off.get("location_id", "")) != "":
+			if str(off.get("skill_id", "")) == "renzheng" or off.get("extra_skills", []).has("renzheng"):
+				renzheng_cities[str(off["location_id"]) + "|" + str(off["faction"])] = true
 	for oid in state["officers"].keys():
 		var off: Dictionary = state["officers"][oid]
 		if not bool(off["alive"]):
 			continue
 		off["acted"] = false
+		if str(off.get("captured_by", "")) == "" and str(off.get("faction", "")) != "" and str(off.get("location_id", "")) != "":
+			if renzheng_cities.has(str(off["location_id"]) + "|" + str(off["faction"])):
+				off["loyalty"] = mini(100, int(off["loyalty"]) + 2)
 		if int(off["injury"]) > 0:
 			var heal := 2 if str(off.get("treasure_id", "")) == "qingnang" else 1
 			off["injury"] = maxi(0, int(off["injury"]) - heal)
@@ -133,6 +211,14 @@ static func end_xun(state: Dictionary, data: Dictionary, run_ai: bool = true) ->
 			if next_year > int(off["died"]) and str(off["in_unit_id"]) == "":
 				off["alive"] = false
 				GameStateBuilder.add_log(state, "system", "一代名臣/将领【%s】寿终正寝。" % off["name"])
+
+	# Sync observable achievements
+	if bool(state.get("cheat_used", false)):
+		GameStateBuilder.emit_achievement(state, "divine_sandbox")
+	if bool(state.get("active_duel", {}).get("finished", false)) and str(state["active_duel"].get("winner", "")) == "attacker":
+		GameStateBuilder.emit_achievement(state, "duel_hero")
+	if bool(state.get("active_debate", {}).get("finished", false)) and str(state["active_debate"].get("winner", "")) == "player":
+		GameStateBuilder.emit_achievement(state, "debate_master")
 
 	# 10. Trigger historical event occasionally on campaign
 	if str(state["mode"]) == "campaign" and state["active_event"].is_empty() and state["pending_events"].size() > 0:
@@ -195,6 +281,7 @@ static func _check_outcome(state: Dictionary, data: Dictionary) -> void:
 		if e_units == 0 or got_target:
 			state["outcome"] = "victory"
 			state["outcome_reason"] = "恭喜主公通关决战称霸【%s】！" % state["challenge_name"]
+			GameStateBuilder.emit_achievement(state, "challenge_win")
 		elif p_units == 0:
 			state["outcome"] = "defeat"
 			state["outcome_reason"] = "我军全军覆没，挑战失败。"
@@ -220,3 +307,6 @@ static func _check_outcome(state: Dictionary, data: Dictionary) -> void:
 	elif e_cities == 0:
 		state["outcome"] = "victory"
 		state["outcome_reason"] = "天下归心，四海一统！主公成就千秋帝业！"
+		GameStateBuilder.emit_achievement(state, "unifier")
+		if not bool(state.get("cheat_used", false)):
+			GameStateBuilder.emit_achievement(state, "orthodox_sage")

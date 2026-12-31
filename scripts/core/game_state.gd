@@ -82,6 +82,7 @@ static func new_campaign(scenario_id: String, player_faction: String, difficulty
 		"active_duel": {},
 		"active_debate": {},
 		"cheat_used": false,
+		"pending_achievements": [],
 		"outcome": "",
 		"outcome_reason": "",
 		"undo_stack": [],
@@ -119,6 +120,8 @@ static func new_campaign(scenario_id: String, player_faction: String, difficulty
 		state["factions"]["sun-wu"]["treasury"] = ["sunzi"]
 	if state["factions"].has("lu-bu"):
 		state["factions"]["lu-bu"]["treasury"] = ["fangtian", "chitu"]
+	# Hidden/hostile bandit faction for low public order rebellions
+	_ensure_bandit_faction(state)
 
 	# 2. Initialize diplomacy matrix (affinity-based initial relation)
 	for i in range(active_factions.size()):
@@ -394,6 +397,38 @@ static func _nearest_settlement(q: int, r: int, state: Dictionary) -> String:
 			best = sid
 	return best
 
+static func emit_achievement(state: Dictionary, ach_id: String) -> void:
+	if ach_id == "":
+		return
+	if not state.has("pending_achievements") or not (state["pending_achievements"] is Array):
+		state["pending_achievements"] = []
+	var arr: Array = state["pending_achievements"]
+	if not arr.has(ach_id):
+		arr.append(ach_id)
+
+static func _ensure_bandit_faction(state: Dictionary) -> void:
+	if not state.has("factions") or not (state["factions"] is Dictionary):
+		return
+	if not state["factions"].has("bandit"):
+		state["factions"]["bandit"] = {
+			"id": "bandit",
+			"name": "山贼",
+			"color": "#4f463c",
+			"leader_name": "贼首",
+			"affinity_value": 999,
+			"temperament": "reckless",
+			"active": false,
+			"ap": 0,
+			"max_ap": 100,
+			"tp": 0,
+			"imperial_rank": "prefect",
+			"unlocked_techs": [],
+			"active_tech": {},
+			"unlocked_abilities": {},
+			"active_ability": {},
+			"treasury": [],
+		}
+
 static func add_log(state: Dictionary, kind: String, text: String) -> void:
 	var logs: Array = state.get("logs", [])
 	logs.push_front({
@@ -451,6 +486,9 @@ static func restore_from_save(saved: Dictionary) -> Dictionary:
 		else:
 			out[k] = saved[k]
 	out["undo_stack"] = []
+	if not out.has("pending_achievements") or not (out["pending_achievements"] is Array):
+		out["pending_achievements"] = []
+	_ensure_bandit_faction(out)
 	return out
 
 static func next_rand(state: Dictionary) -> int:

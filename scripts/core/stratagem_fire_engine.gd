@@ -61,11 +61,29 @@ static func cast(caster_uid: String, strat_id: String, target_q: int, target_r: 
 		return {"ok": false, "msg": "目标处没有己方部队。"}
 
 	if strat_id == "fire":
-		var res := ignite_hex(target_q, target_r, str(u["faction"]), state, data)
+		var fire_bonus := float(hooks.get("fire_dmg_bonus", 0.0))
+		var is_orb: bool = state["facilities"].has(target_k) and str(state["facilities"][target_k]["kind"]) in ["fire_orb", "fire_seed", "inferno_orb"]
+		if not is_orb and target_uid != "" and state["units"][target_uid]["faction"] != u["faction"]:
+			var fdef: Dictionary = state["units"][target_uid]
+			var fdh := SkillHooks.get_unit_hooks(fdef, state, data)
+			var f_my_int := SkillHooks.get_unit_stat(u, "intellect", state, data)
+			var f_def_int := SkillHooks.get_unit_stat(fdef, "intellect", state, data)
+			if bool(fdh.get("immune_strat", false)):
+				return {"ok": true, "msg": "%s 洞悉天机，火计被完全免疫！" % CombatEngine._unit_name(fdef, state), "resisted": true}
+			var f_rate := 0.68 + float(f_my_int - f_def_int) * 0.015 + float(hooks.get("fire_rate_bonus", 0.0)) + float(hooks.get("strat_rate_bonus", 0.0))
+			if f_def_int > f_my_int:
+				f_rate += float(hooks.get("strat_vs_high_int", 0.0))
+			if _has_strategy_hall_aura(int(u["q"]), int(u["r"]), str(u["faction"]), state):
+				f_rate += 0.12
+			if bool(hooks.get("fire_sure", false)) and f_my_int > f_def_int:
+				f_rate = 1.0
+			if GameStateBuilder.rand_float(state) > clampf(f_rate, 0.25, 1.0):
+				return {"ok": true, "msg": "计略【火计】未能得手。", "resisted": true}
+		var res := ignite_hex(target_q, target_r, str(u["faction"]), state, data, fire_bonus)
 		if fac.get("unlocked_techs", []).has("fire_3"):
 			for nb in HexMath.neighbors(target_q, target_r):
 				if MapGenerator.is_flammable(state["terrain"], nb.x, nb.y):
-					ignite_hex(nb.x, nb.y, str(u["faction"]), state, data)
+					ignite_hex(nb.x, nb.y, str(u["faction"]), state, data, fire_bonus)
 		fac["tp"] = int(fac["tp"]) + 20
 		return res
 
@@ -89,6 +107,10 @@ static func cast(caster_uid: String, strat_id: String, target_q: int, target_r: 
 		return {"ok": true, "msg": "%s 看破了我方计略！" % CombatEngine._unit_name(def, state), "resisted": true}
 
 	var rate := 0.55 + float(my_int - def_int) * 0.015 + float(hooks.get("strat_rate_bonus", 0.0))
+	if def_int > my_int:
+		rate += float(hooks.get("strat_vs_high_int", 0.0))
+	if _has_strategy_hall_aura(int(u["q"]), int(u["r"]), str(u["faction"]), state):
+		rate += 0.12
 	if my_int > def_int and bool(hooks.get("strat_sure_if_int_higher", false)):
 		rate = 1.0
 	if GameStateBuilder.rand_float(state) > clampf(rate, 0.25, 1.0):
@@ -151,15 +173,28 @@ static func cast(caster_uid: String, strat_id: String, target_q: int, target_r: 
 	GameStateBuilder.add_log(state, "battle", msg)
 	return {"ok": true, "msg": msg, "crit": crit}
 
-static func ignite_hex(q: int, r: int, owner_fac: String, state: Dictionary, data: Dictionary) -> Dictionary:
+static func _has_strategy_hall_aura(q: int, r: int, faction_id: String, state: Dictionary) -> bool:
+	for pk in state.get("plots", {}).keys():
+		var p: Dictionary = state["plots"][pk]
+		if str(p.get("building", "")) != "strategy_hall" or int(p.get("build_xuns_left", 0)) > 0:
+			continue
+		var sid := str(p.get("settlement_id", ""))
+		if not state["settlements"].has(sid) or str(state["settlements"][sid]["owner"]) != faction_id:
+			continue
+		if HexMath.distance(q, r, int(p["q"]), int(p["r"])) <= 5:
+			return true
+	return false
+
+static func ignite_hex(q: int, r: int, owner_fac: String, state: Dictionary, data: Dictionary, extra_dmg_bonus: float = 0.0) -> Dictionary:
 	var k := HexMath.key(q, r)
 	# If tile holds a fire orb / fire seed / inferno orb -> CHAIN DETONATION!
 	if state["facilities"].has(k) and str(state["facilities"][k]["kind"]) in ["fire_orb", "fire_seed", "inferno_orb"]:
-		return detonate_fire_orb(q, r, owner_fac, state, data)
+		return detonate_fire_orb(q, r, owner_fac, state, data, extra_dmg_bonus)
 
 	var dmg_mult := 1.0
 	if state["factions"].has(owner_fac) and state["factions"][owner_fac].get("unlocked_techs", []).has("fire_1"):
 		dmg_mult *= 1.35
+	dmg_mult *= (1.0 + extra_dmg_bonus)
 	state["fires"][k] = {"q": q, "r": r, "turns": 3, "owner": owner_fac}
 	var uid := CombatEngine._find_unit_at(q, r, state)
 	var dmg := 0
@@ -175,7 +210,7 @@ static func ignite_hex(q: int, r: int, owner_fac: String, state: Dictionary, dat
 	var msg := "烈火点燃 (%d,%d)！%s" % [q, r, "灼伤敌军 %d！" % dmg if dmg > 0 else ""]
 	return {"ok": true, "msg": msg, "damage": dmg}
 
-static func detonate_fire_orb(start_q: int, start_r: int, owner_fac: String, state: Dictionary, data: Dictionary) -> Dictionary:
+static func detonate_fire_orb(start_q: int, start_r: int, owner_fac: String, state: Dictionary, data: Dictionary, extra_dmg_bonus: float = 0.0) -> Dictionary:
 	var queue: Array[Vector2i] = [Vector2i(start_q, start_r)]
 	var detonated: Dictionary = {}
 	var total_dmg := 0
@@ -196,6 +231,7 @@ static func detonate_fire_orb(start_q: int, start_r: int, owner_fac: String, sta
 		var base_dmg := 1450.0 if kind == "inferno_orb" else 980.0
 		if state["factions"].has(owner_fac) and state["factions"][owner_fac].get("unlocked_techs", []).has("fire_1"):
 			base_dmg *= 1.35
+		base_dmg *= (1.0 + extra_dmg_bonus)
 
 		for h in HexMath.hexes_in_range(pos.x, pos.y, radius, true):
 			var hk := HexMath.key(h.x, h.y)
@@ -216,6 +252,8 @@ static func detonate_fire_orb(start_q: int, start_r: int, owner_fac: String, sta
 
 	if state["factions"].has(owner_fac):
 		state["factions"][owner_fac]["tp"] = int(state["factions"][owner_fac]["tp"]) + 45 * chain_count
+	if owner_fac == str(state.get("player_faction", "")):
+		GameStateBuilder.emit_achievement(state, "inferno")
 	var msg := "【连环火海！】引爆 %d 枚火种/业火球，累计烈焰杀伤 %d 人！" % [chain_count, total_dmg]
 	GameStateBuilder.add_log(state, "battle", msg)
 	return {"ok": true, "msg": msg, "chain_count": chain_count, "damage": total_dmg}
@@ -234,7 +272,7 @@ static func process_fires_xun(state: Dictionary, data: Dictionary) -> void:
 		if uid != "":
 			var u: Dictionary = state["units"][uid]
 			var uh := SkillHooks.get_unit_hooks(u, state, data)
-			if not bool(uh.get("immune_fire", false)):
+			if not bool(uh.get("immune_fire", false)) and not bool(uh.get("immune_trap", false)):
 				var dmg := int(round(360.0 * float(uh.get("fire_dmg_mult", 1.0))))
 				u["troops"] = maxi(0, int(u["troops"]) - dmg)
 				if int(u["troops"]) <= 0:
