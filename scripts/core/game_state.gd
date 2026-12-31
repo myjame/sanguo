@@ -110,6 +110,7 @@ static func new_campaign(scenario_id: String, player_faction: String, difficulty
 			"unlocked_abilities": {},
 			"active_ability": {},
 			"treasury": [],
+			"advisor_id": "",
 		}
 	# Seed legendary treasures in major faction vaults
 	if state["factions"].has("cao-wei"):
@@ -280,6 +281,14 @@ static func new_campaign(scenario_id: String, player_faction: String, difficulty
 	if not faction_cities.has(player_faction) and active_factions.size() > 0:
 		state["player_faction"] = str(active_factions[0])
 
+	# Assign default advisor (highest intellect >= 70) for each active faction
+	for afid in active_factions:
+		var fid_s: String = str(afid)
+		if state["factions"].has(fid_s):
+			var adv: Dictionary = AdvisorEngine.get_advisor(fid_s, state, data)
+			if not adv.is_empty():
+				state["factions"][fid_s]["advisor_id"] = str(adv["id"])
+
 	add_log(state, "system", "【%s】开局！主公率领 %s 逐鹿天下。" % [str(sc["name"]), str(state["factions"][state["player_faction"]]["name"])])
 	return state
 
@@ -382,6 +391,12 @@ static func new_challenge(challenge_id: String, data: Dictionary) -> Dictionary:
 		var fk := HexMath.key(int(fi["q"]), int(fi["r"]))
 		state["fires"][fk] = {"q": int(fi["q"]), "r": int(fi["r"]), "turns": int(fi["turns"]), "owner": str(ch["player_faction"])}
 
+	# Refresh default advisors for challenge player & enemy factions
+	for ch_fid in [str(ch["player_faction"]), str(ch["enemy_faction"])]:
+		if state["factions"].has(ch_fid):
+			var ch_adv: Dictionary = AdvisorEngine.get_advisor(ch_fid, state, data)
+			state["factions"][ch_fid]["advisor_id"] = str(ch_adv["id"]) if not ch_adv.is_empty() else ""
+
 	state["logs"] = []
 	add_log(state, "system", "【决战称霸·%s】%s" % [str(ch["name"]), str(ch["objective"])])
 	return state
@@ -427,6 +442,7 @@ static func _ensure_bandit_faction(state: Dictionary) -> void:
 			"unlocked_abilities": {},
 			"active_ability": {},
 			"treasury": [],
+			"advisor_id": "",
 		}
 
 static func add_log(state: Dictionary, kind: String, text: String) -> void:
@@ -488,6 +504,10 @@ static func restore_from_save(saved: Dictionary) -> Dictionary:
 	out["undo_stack"] = []
 	if not out.has("pending_achievements") or not (out["pending_achievements"] is Array):
 		out["pending_achievements"] = []
+	if out.has("factions") and out["factions"] is Dictionary:
+		for fid in out["factions"].keys():
+			if out["factions"][fid] is Dictionary and not out["factions"][fid].has("advisor_id"):
+				out["factions"][fid]["advisor_id"] = ""
 	_ensure_bandit_faction(out)
 	return out
 

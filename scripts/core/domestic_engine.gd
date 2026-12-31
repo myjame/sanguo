@@ -498,3 +498,235 @@ static func _pick_idle_officer(sid: String, state: Dictionary) -> String:
 		if str(off.get("location_id", "")) == sid and str(off.get("in_unit_id", "")) == "" and str(off.get("captured_by", "")) == "" and bool(off.get("alive", true)):
 			return oid
 	return ""
+
+static func employ_officer(city_sid: String, target_oid: String, state: Dictionary, data: Dictionary) -> Dictionary:
+	var settlements: Dictionary = state.get("settlements", {})
+	var officers: Dictionary = state.get("officers", {})
+	var factions: Dictionary = state.get("factions", {})
+	if not settlements.has(city_sid) or not officers.has(target_oid):
+		return {"ok": false, "success": false, "rate": 0.0, "msg": "无效的城池或目标武将。"}
+	var s: Dictionary = settlements[city_sid]
+	var fac_id: String = str(s.get("owner", ""))
+	if fac_id == "" or not factions.has(fac_id):
+		return {"ok": false, "success": false, "rate": 0.0, "msg": "无主城池无法登庸武将。"}
+	var fac: Dictionary = factions[fac_id]
+	var off: Dictionary = officers[target_oid]
+	if not bool(off.get("alive", true)):
+		return {"ok": false, "success": false, "rate": 0.0, "msg": "目标武将已不在人世。"}
+
+	var off_fac: String = str(off.get("faction", ""))
+	var cap_by: String = str(off.get("captured_by", ""))
+	if cap_by != "" and cap_by != fac_id:
+		return {"ok": false, "success": false, "rate": 0.0, "msg": "目标武将正被他国关押，无法登庸。"}
+	if cap_by == "" and off_fac == fac_id:
+		return {"ok": false, "success": false, "rate": 0.0, "msg": "该武将已在我方麾下。"}
+	if cap_by == "" and off_fac != "":
+		if AdvisorEngine.is_faction_leader(off, state):
+			return {"ok": false, "success": false, "rate": 0.0, "msg": "一国君主岂可轻易挖角！"}
+		if int(off.get("loyalty", 0)) >= 90:
+			return {"ok": false, "success": false, "rate": 0.0, "msg": "【%s】忠诚高达 %d（需 <90），绝不背主。" % [str(off.get("name", target_oid)), int(off.get("loyalty", 0))]}
+
+	if int(s["gold"]) < 100:
+		return {"ok": false, "success": false, "rate": 0.0, "msg": "城内金钱不足（需 100）。"}
+	if int(fac["ap"]) < 20:
+		return {"ok": false, "success": false, "rate": 0.0, "msg": "行动力不足（需 20）。"}
+
+	s["gold"] = int(s["gold"]) - 100
+	fac["ap"] = int(fac["ap"]) - 20
+
+	var rate: float = AdvisorEngine.calc_employ_rate(city_sid, target_oid, state, data)
+	var success: bool = GameStateBuilder.rand_float(state) < rate
+	var oname: String = str(off.get("name", target_oid))
+	if success:
+		if off_fac != "" and off_fac != fac_id and factions.has(off_fac):
+			if str(factions[off_fac].get("advisor_id", "")) == target_oid:
+				factions[off_fac]["advisor_id"] = ""
+		off["faction"] = fac_id
+		off["location_id"] = city_sid
+		off["captured_by"] = ""
+		off["in_unit_id"] = ""
+		off["loyalty"] = 88
+		var ok_msg: String = "%s 礼聘贤才【%s】大获成功！已归入 %s 麾下驻守 %s。" % [str(s["name"]), oname, str(fac["name"]), str(s["name"])]
+		GameStateBuilder.add_log(state, "domestic", ok_msg)
+		return {"ok": true, "success": true, "rate": rate, "msg": ok_msg}
+	var fail_msg: String = "%s 遣使登庸【%s】未果（成功率 %d%%）。" % [str(s["name"]), oname, int(round(rate * 100.0))]
+	GameStateBuilder.add_log(state, "domestic", fail_msg)
+	return {"ok": true, "success": false, "rate": rate, "msg": fail_msg}
+
+static func dispose_captive(oid: String, action: String, captor_faction: String, state: Dictionary) -> Dictionary:
+	var officers: Dictionary = state.get("officers", {})
+	var factions: Dictionary = state.get("factions", {})
+	if not officers.has(oid):
+		return {"ok": false, "msg": "武将不存在。"}
+	var off: Dictionary = officers[oid]
+	if captor_faction == "" or str(off.get("captured_by", "")) != captor_faction:
+		return {"ok": false, "msg": "该武将并非我方关押的俘虏。"}
+
+	var oname: String = str(off.get("name", oid))
+	var orig_fac: String = str(off.get("faction", ""))
+	if action == "release":
+		off["captured_by"] = ""
+		off["in_unit_id"] = ""
+		var home_sid: String = ""
+		if orig_fac != "" and factions.has(orig_fac):
+			var settlements: Dictionary = state.get("settlements", {})
+			for sid in settlements.keys():
+				var sc: Dictionary = settlements[sid]
+				if str(sc.get("owner", "")) == orig_fac:
+					if str(sc.get("kind", "")) == "city":
+						home_sid = str(sid)
+						break
+					if home_sid == "":
+						home_sid = str(sid)
+			off["location_id"] = home_sid
+			if orig_fac != captor_faction:
+				var d_rel: Dictionary = DiplomacyCorpsEngine.get_dip(captor_faction, orig_fac, state)
+				d_rel["relation"] = mini(100, int(d_rel["relation"]) + 12)
+		else:
+			off["location_id"] = ""
+		var rel_msg: String = "释放俘虏【%s】归返故主，双方友好度 +12。" % oname if (orig_fac != "" and factions.has(orig_fac)) else "释放俘虏【%s】恢复自由。" % oname
+		GameStateBuilder.add_log(state, "diplomacy", rel_msg)
+		return {"ok": true, "msg": rel_msg}
+	elif action == "execute":
+		off["alive"] = false
+		off["captured_by"] = ""
+		off["in_unit_id"] = ""
+		off["location_id"] = ""
+		if orig_fac != "" and factions.has(orig_fac):
+			if str(factions[orig_fac].get("advisor_id", "")) == oid:
+				factions[orig_fac]["advisor_id"] = ""
+			if orig_fac != captor_faction:
+				var d_ex: Dictionary = DiplomacyCorpsEngine.get_dip(captor_faction, orig_fac, state)
+				d_ex["relation"] = maxi(0, int(d_ex["relation"]) - 25)
+		var ex_msg: String = "已处决俘虏【%s】，其原势力深感震怒（友好度 -25）。" % oname if (orig_fac != "" and factions.has(orig_fac)) else "已处决俘虏【%s】。" % oname
+		GameStateBuilder.add_log(state, "diplomacy", ex_msg)
+		return {"ok": true, "msg": ex_msg}
+	return {"ok": false, "msg": "未知的俘虏处置方式。"}
+
+static func city_plot(src_sid: String, target_sid: String, plot_kind: String, second_faction_id: String, state: Dictionary, data: Dictionary) -> Dictionary:
+	var settlements: Dictionary = state.get("settlements", {})
+	var factions: Dictionary = state.get("factions", {})
+	if not settlements.has(src_sid) or not settlements.has(target_sid):
+		return {"ok": false, "success": false, "rate": 0.0, "msg": "无效的源城或目标城池。"}
+	var src: Dictionary = settlements[src_sid]
+	var tgt: Dictionary = settlements[target_sid]
+	var src_fac_id: String = str(src.get("owner", ""))
+	var tgt_fac_id: String = str(tgt.get("owner", ""))
+	if src_fac_id == "" or not factions.has(src_fac_id):
+		return {"ok": false, "success": false, "rate": 0.0, "msg": "无主城池无法施展计略。"}
+	if tgt_fac_id == "" or not factions.has(tgt_fac_id) or tgt_fac_id == src_fac_id:
+		return {"ok": false, "success": false, "rate": 0.0, "msg": "目标必须为敌对势力城池。"}
+
+	var gold_cost: int = 0
+	match plot_kind:
+		"rumor":
+			gold_cost = 200
+		"drive_tiger":
+			gold_cost = 400
+		"two_tigers":
+			gold_cost = 400
+			if second_faction_id == "" or not factions.has(second_faction_id) or second_faction_id == tgt_fac_id:
+				return {"ok": false, "success": false, "rate": 0.0, "msg": "二虎竞食须指定另一合法第三方势力。"}
+		_:
+			return {"ok": false, "success": false, "rate": 0.0, "msg": "未知的都市计略类型。"}
+
+	var fac: Dictionary = factions[src_fac_id]
+	if int(src["gold"]) < gold_cost:
+		return {"ok": false, "success": false, "rate": 0.0, "msg": "城内金钱不足（需 %d）。" % gold_cost}
+	if int(fac["ap"]) < 20:
+		return {"ok": false, "success": false, "rate": 0.0, "msg": "行动力不足（需 20）。"}
+
+	src["gold"] = int(src["gold"]) - gold_cost
+	fac["ap"] = int(fac["ap"]) - 20
+
+	var rate: float = AdvisorEngine.calc_city_plot_rate(src_sid, target_sid, plot_kind, state, data)
+	var success: bool = GameStateBuilder.rand_float(state) < rate
+	var src_name: String = str(src["name"])
+	var tgt_name: String = str(tgt["name"])
+	if not success:
+		var fail_msg: String = "%s 对 %s 施展计略【%s】被识破（成功率 %d%%）。" % [src_name, tgt_name, plot_kind, int(round(rate * 100.0))]
+		GameStateBuilder.add_log(state, "diplomacy", fail_msg)
+		return {"ok": true, "success": false, "rate": rate, "msg": fail_msg}
+
+	var officers: Dictionary = state.get("officers", {})
+	var msg: String = ""
+	match plot_kind:
+		"rumor":
+			tgt["public_order"] = maxi(0, int(tgt["public_order"]) - 18)
+			var affected: int = 0
+			for oid in officers.keys():
+				var off: Dictionary = officers[oid]
+				if str(off.get("location_id", "")) == target_sid and str(off.get("faction", "")) == tgt_fac_id and str(off.get("captured_by", "")) == "" and bool(off.get("alive", true)):
+					off["loyalty"] = maxi(0, int(off["loyalty"]) - 10)
+					affected += 1
+			msg = "【流言得手】%s 散布谣言，%s 治安 -18（现 %d），%d 名驻将忠诚 -10！" % [src_name, tgt_name, int(tgt["public_order"]), affected]
+		"drive_tiger":
+			var affected_dt: int = 0
+			for oid in officers.keys():
+				var off: Dictionary = officers[oid]
+				if str(off.get("location_id", "")) == target_sid and str(off.get("faction", "")) == tgt_fac_id and str(off.get("captured_by", "")) == "" and bool(off.get("alive", true)):
+					off["loyalty"] = maxi(0, int(off["loyalty"]) - 16)
+					affected_dt += 1
+			var lost_troops: int = int(round(float(int(tgt["troops"])) * 0.10))
+			tgt["troops"] = maxi(0, int(tgt["troops"]) - lost_troops)
+			tgt["spirit"] = maxi(0, int(tgt["spirit"]) - 12)
+			msg = "【驱虎吞狼】%s 疑兵乱心，%s 折兵 %d、气力 -12，%d 名驻将忠诚 -16！" % [src_name, tgt_name, lost_troops, affected_dt]
+		"two_tigers":
+			var d: Dictionary = DiplomacyCorpsEngine.get_dip(tgt_fac_id, second_faction_id, state)
+			d["relation"] = maxi(0, int(d["relation"]) - 25)
+			d["truce_xuns"] = 0
+			var tgt_fname: String = str(factions[tgt_fac_id]["name"])
+			var sec_fname: String = str(factions[second_faction_id]["name"])
+			msg = "【二虎竞食】离间奏效！%s 与 %s 友好度 -25（现 %d），停战破除！" % [tgt_fname, sec_fname, int(d["relation"])]
+	GameStateBuilder.add_log(state, "diplomacy", msg)
+	return {"ok": true, "success": true, "rate": rate, "msg": msg}
+
+static func form_sworn_bond(oid_a: String, oid_b: String, bond_kind: String, state: Dictionary) -> Dictionary:
+	var officers: Dictionary = state.get("officers", {})
+	var factions: Dictionary = state.get("factions", {})
+	if oid_a == oid_b or not officers.has(oid_a) or not officers.has(oid_b):
+		return {"ok": false, "msg": "须选择两位不同的有效武将。"}
+	if bond_kind != "sworn" and bond_kind != "marriage":
+		return {"ok": false, "msg": "未知的羁绊类型。"}
+	var off_a: Dictionary = officers[oid_a]
+	var off_b: Dictionary = officers[oid_b]
+	if not bool(off_a.get("alive", true)) or not bool(off_b.get("alive", true)):
+		return {"ok": false, "msg": "仅可为在世武将结义或赐婚。"}
+	if str(off_a.get("captured_by", "")) != "" or str(off_b.get("captured_by", "")) != "":
+		return {"ok": false, "msg": "被俘武将无法结义或赐婚。"}
+	var fac_id: String = str(off_a.get("faction", ""))
+	if fac_id == "" or str(off_b.get("faction", "")) != fac_id or not factions.has(fac_id):
+		return {"ok": false, "msg": "须为同势力麾下两将。"}
+	if str(off_a.get("in_unit_id", "")) != "" or str(off_b.get("in_unit_id", "")) != "":
+		return {"ok": false, "msg": "出征中的武将无法结义或赐婚。"}
+	var loc_a: String = str(off_a.get("location_id", ""))
+	if loc_a == "" or str(off_b.get("location_id", "")) != loc_a:
+		return {"ok": false, "msg": "两将须驻守于同一城池。"}
+	var fac: Dictionary = factions[fac_id]
+	if int(fac["ap"]) < 20:
+		return {"ok": false, "msg": "行动力不足（需 20）。"}
+
+	fac["ap"] = int(fac["ap"]) - 20
+	var name_a: String = str(off_a.get("name", oid_a))
+	var name_b: String = str(off_b.get("name", oid_b))
+	var msg: String = ""
+	if bond_kind == "sworn":
+		var gid: String = str(off_a.get("sworn_group_id", ""))
+		if gid == "":
+			gid = str(off_b.get("sworn_group_id", ""))
+		if gid == "":
+			gid = "sworn_" + oid_a
+		off_a["sworn_group_id"] = gid
+		off_b["sworn_group_id"] = gid
+		off_a["loyalty"] = mini(100, int(off_a.get("loyalty", 0)) + 15)
+		off_b["loyalty"] = mini(100, int(off_b.get("loyalty", 0)) + 15)
+		msg = "【%s】与【%s】结为义兄弟！同生共死，双方忠诚 +15。" % [name_a, name_b]
+	else:
+		off_a["spouse_id"] = oid_b
+		off_b["spouse_id"] = oid_a
+		off_a["loyalty"] = mini(100, int(off_a.get("loyalty", 0)) + 20)
+		off_b["loyalty"] = mini(100, int(off_b.get("loyalty", 0)) + 20)
+		msg = "赐婚【%s】与【%s】喜结连理！双方忠诚 +20。" % [name_a, name_b]
+	GameStateBuilder.add_log(state, "domestic", msg)
+	return {"ok": true, "msg": msg}
+

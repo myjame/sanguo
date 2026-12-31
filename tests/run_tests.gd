@@ -24,7 +24,7 @@ func _assert_eq(a: Variant, b: Variant, msg: String) -> void:
 		printerr("[FAIL] %s (got=%s expected=%s)" % [msg, str(a), str(b)])
 
 func _init() -> void:
-	print("=== 群雄志 v4.2.0 Full Core Test Suite ===")
+	print("=== 群雄志 v4.3.0 Full Core Test Suite ===")
 	var reg := DataRegistryScript.new()
 	reg.ensure_loaded()
 	var data := reg.to_bundle()
@@ -50,6 +50,7 @@ func _init() -> void:
 	_test_corps_ai_and_tactical_ai(data)
 	_test_achievements_and_hof(data)
 	_test_forecast_and_waypoints(data)
+	_test_v43_advisor_employ_plots_bonds(data)
 	_test_108_xun_ai_simulation(data)
 
 	print("==========================================")
@@ -1065,6 +1066,269 @@ func _test_forecast_and_waypoints(data: Dictionary) -> void:
 	_assert_true(bool(st_251.get("no_lifespan", false)), "gathering-of-heroes-251 defaults no_lifespan == true")
 	state["no_lifespan"] = true
 	_assert_true(bool(state["no_lifespan"]), "no_lifespan override can be toggled on campaign state")
+
+# ---------------------------------------------------------------------------
+# New v4.3.0 Test: AdvisorEngine, Employ, Captive Disposal, City Plots, Bonds
+# ---------------------------------------------------------------------------
+func _test_v43_advisor_employ_plots_bonds(data: Dictionary) -> void:
+	var state: Dictionary = GameStateBuilder.new_campaign("red-cliffs-208", "shu-han", "standard", data)
+	_assert_true(state["factions"]["shu-han"].has("advisor_id"), "new_campaign initialized advisor_id")
+	var default_adv: Dictionary = AdvisorEngine.get_advisor("shu-han", state, data)
+	_assert_true(not default_adv.is_empty(), "Default Shu Han advisor auto-assigned")
+	_assert_eq(str(state["factions"]["shu-han"]["advisor_id"]), str(default_adv["id"]), "Default advisor_id matches get_advisor")
+	_assert_true(SkillHooks.get_effective_stat(default_adv, "intellect", data) >= 70, "Default advisor has intellect >= 70")
+
+	var ch_state: Dictionary = GameStateBuilder.new_challenge("ch-chibi", data)
+	_assert_true(ch_state["factions"]["sun-wu"].has("advisor_id"), "new_challenge initialized advisor_id")
+	var ch_adv: Dictionary = AdvisorEngine.get_advisor("sun-wu", ch_state, data)
+	_assert_true(not ch_adv.is_empty(), "Challenge player faction has valid advisor")
+
+	# Appoint validation
+	_make_test_officer(state, "v43_sage", "shu-han", "jiangling", "", {"leadership": 70, "might": 50, "intellect": 100, "politics": 90, "charisma": 85})
+	_make_test_officer(state, "v43_mid", "shu-han", "jiangling", "", {"leadership": 70, "might": 70, "intellect": 80, "politics": 70, "charisma": 70})
+	_make_test_officer(state, "v43_low", "shu-han", "jiangling", "", {"leadership": 70, "might": 90, "intellect": 55, "politics": 40, "charisma": 60})
+	_make_test_officer(state, "v43_foe_int", "cao-wei", "xuchang", "", {"leadership": 70, "might": 50, "intellect": 95, "politics": 80, "charisma": 70})
+
+	var ap_low: Dictionary = AdvisorEngine.appoint_advisor("shu-han", "v43_low", state, data)
+	_assert_true(not bool(ap_low["ok"]), "appoint_advisor rejects intellect < 70")
+	var ap_foe: Dictionary = AdvisorEngine.appoint_advisor("shu-han", "v43_foe_int", state, data)
+	_assert_true(not bool(ap_foe["ok"]), "appoint_advisor rejects enemy officer")
+	var ap_sage: Dictionary = AdvisorEngine.appoint_advisor("shu-han", "v43_sage", state, data)
+	_assert_true(bool(ap_sage["ok"]), "appoint_advisor accepts intellect 100 officer")
+	_assert_eq(str(state["factions"]["shu-han"]["advisor_id"]), "v43_sage", "advisor_id updated after appoint")
+
+	# advise_rate: 100-int accuracy=1.0 & 4 tiers
+	var ad_hi: Dictionary = AdvisorEngine.advise_rate("shu-han", 0.90, "登庸", state, data)
+	_assert_eq(float(ad_hi["accuracy"]), 1.0, "100-int advisor gives 1.0 accuracy")
+	_assert_eq(int(ad_hi["est_pct"]), 90, "est_pct == 90")
+	_assert_true(bool(ad_hi["predicted_success"]), "0.90 predicted_success true")
+	_assert_true(str(ad_hi["quote"]).contains("必成"), "0.90 quote uses tier-1 wording")
+	var ad_m1: Dictionary = AdvisorEngine.advise_rate("shu-han", 0.65, "流言", state, data)
+	_assert_true(str(ad_m1["quote"]).contains("颇有胜算"), "0.65 quote uses tier-2 wording")
+	var ad_m2: Dictionary = AdvisorEngine.advise_rate("shu-han", 0.45, "离间", state, data)
+	_assert_true(str(ad_m2["quote"]).contains("参半") and str(ad_m2["quote"]).contains("三思"), "0.45 quote uses tier-3 wording")
+	var ad_lo: Dictionary = AdvisorEngine.advise_rate("shu-han", 0.20, "挖角", state, data)
+	_assert_true(not bool(ad_lo["predicted_success"]) and str(ad_lo["quote"]).contains("时机未至"), "0.20 quote uses tier-4 wording")
+
+	# Lower-int advisor accuracy formula & fallback when captured
+	AdvisorEngine.appoint_advisor("shu-han", "v43_mid", state, data)
+	var ad_mid: Dictionary = AdvisorEngine.advise_rate("shu-han", 0.70, "试探", state, data)
+	_assert_true(absf(float(ad_mid["accuracy"]) - 0.82) < 0.001, "80-int advisor accuracy == 0.82")
+	state["officers"]["v43_mid"]["captured_by"] = "cao-wei"
+	var fb_adv: Dictionary = AdvisorEngine.get_advisor("shu-han", state, data)
+	_assert_true(not fb_adv.is_empty() and str(fb_adv["id"]) != "v43_mid" and SkillHooks.get_effective_stat(fb_adv, "intellect", data) >= 100, "get_advisor auto-falls back to highest-int valid advisor when designated advisor captured")
+	state["officers"]["v43_mid"]["captured_by"] = ""
+
+	# No-advisor response (use bandit faction which has no officers)
+	var ad_none: Dictionary = AdvisorEngine.advise_rate("bandit", 0.50, "劫掠", state, data)
+	_assert_eq(str(ad_none["advisor_name"]), "无军师", "No-advisor returns 无军师")
+	_assert_eq(str(ad_none["quote"]), "当前尚未任命军师（需智力≥70武将）。", "No-advisor quote matches contract")
+
+	# Employ rate modifiers & DomesticEngine.employ_officer
+	var test_city: String = ""
+	for sid in state["settlements"].keys():
+		if str(state["settlements"][sid]["owner"]) == "shu-han" and str(state["settlements"][sid]["kind"]) == "city":
+			test_city = str(sid)
+			break
+	_assert_true(test_city != "", "Found Shu Han city for employ test")
+	state["settlements"][test_city]["gold"] = 5000
+	state["factions"]["shu-han"]["ap"] = 120
+	for p_coord in state["settlements"][test_city]["plot_coords"]:
+		var pk_clr: String = HexMath.key(int(p_coord[0]), int(p_coord[1]))
+		if state["plots"].has(pk_clr):
+			state["plots"][pk_clr]["building"] = ""
+			state["plots"][pk_clr]["level"] = 0
+			state["plots"][pk_clr]["build_xuns_left"] = 0
+
+	_make_test_officer(state, "v43_free", "", "", "", {"leadership": 70, "might": 70, "intellect": 70, "politics": 70, "charisma": 70})
+	state["officers"]["v43_free"]["affinity_value"] = int(state["factions"]["shu-han"]["affinity_value"])
+	var r_free_base: float = AdvisorEngine.calc_employ_rate(test_city, "v43_free", state, data)
+	_assert_true(r_free_base >= 0.68 and r_free_base <= 0.98, "Unaffiliated employ rate valid (%f)" % r_free_base)
+
+	var first_pk: String = HexMath.key(int(state["settlements"][test_city]["plot_coords"][0][0]), int(state["settlements"][test_city]["plot_coords"][0][1]))
+	state["plots"][first_pk]["building"] = "seal_hall"
+	state["plots"][first_pk]["level"] = 1
+	state["plots"][first_pk]["build_xuns_left"] = 0
+	var r_free_seal: float = AdvisorEngine.calc_employ_rate(test_city, "v43_free", state, data)
+	_assert_true(r_free_seal > r_free_base, "seal_hall boosts employ rate (%f > %f)" % [r_free_seal, r_free_base])
+
+	# Like/sworn bond (+0.22) vs dislike (-0.30)
+	_make_test_officer(state, "v43_enemy_loy", "cao-wei", "xuchang", "", {"leadership": 70, "might": 70, "intellect": 70, "politics": 70, "charisma": 70})
+	state["officers"]["v43_enemy_loy"]["loyalty"] = 70
+	state["officers"]["v43_enemy_loy"]["affinity_value"] = int(state["factions"]["shu-han"]["affinity_value"]) + 30
+	state["plots"][first_pk]["building"] = ""
+	var r_en_base: float = AdvisorEngine.calc_employ_rate(test_city, "v43_enemy_loy", state, data)
+	state["officers"]["v43_enemy_loy"]["liked_ids"] = ["v43_sage"]
+	var r_en_like: float = AdvisorEngine.calc_employ_rate(test_city, "v43_enemy_loy", state, data)
+	_assert_true(r_en_like > r_en_base + 0.15, "Liked bond increases employ rate (%f vs %f)" % [r_en_like, r_en_base])
+	state["officers"]["v43_enemy_loy"]["liked_ids"] = []
+	state["officers"]["v43_enemy_loy"]["disliked_ids"] = ["v43_sage"]
+	var r_en_dislike: float = AdvisorEngine.calc_employ_rate(test_city, "v43_enemy_loy", state, data)
+	_assert_true(r_en_dislike < r_en_base - 0.15, "Disliked bond decreases employ rate (%f vs %f)" % [r_en_dislike, r_en_base])
+	state["officers"]["v43_enemy_loy"]["disliked_ids"] = []
+
+	# Reject enemy with loyalty >= 90
+	state["officers"]["v43_enemy_loy"]["loyalty"] = 95
+	var emp_hi: Dictionary = DomesticEngine.employ_officer(test_city, "v43_enemy_loy", state, data)
+	_assert_true(not bool(emp_hi["ok"]), "employ_officer rejects enemy with loyalty >= 90")
+
+	# Employ unaffiliated until success (retry with free gold/ap)
+	var gold_pre: int = int(state["settlements"][test_city]["gold"])
+	var ap_pre: int = int(state["factions"]["shu-han"]["ap"])
+	state["officers"]["v43_free"]["liked_ids"] = ["v43_sage"]
+	var emp_free_ok: bool = false
+	for _i in range(12):
+		var res_ef: Dictionary = DomesticEngine.employ_officer(test_city, "v43_free", state, data)
+		_assert_true(bool(res_ef["ok"]), "employ_officer unaffiliated call ok")
+		if _i == 0:
+			_assert_eq(gold_pre - int(state["settlements"][test_city]["gold"]), 100, "employ_officer spent 100 gold")
+			_assert_eq(ap_pre - int(state["factions"]["shu-han"]["ap"]), 20, "employ_officer spent 20 AP")
+		if bool(res_ef["success"]):
+			emp_free_ok = true
+			break
+		state["settlements"][test_city]["gold"] = 5000
+		state["factions"]["shu-han"]["ap"] = 120
+	_assert_true(emp_free_ok, "Unaffiliated officer employed successfully")
+	_assert_eq(str(state["officers"]["v43_free"]["faction"]), "shu-han", "Employed officer joined shu-han")
+	_assert_eq(str(state["officers"]["v43_free"]["location_id"]), test_city, "Employed officer stationed in test_city")
+	_assert_eq(int(state["officers"]["v43_free"]["loyalty"]), 88, "Employed officer loyalty set to 88")
+
+	# Employ captive
+	_make_test_officer(state, "v43_cap1", "cao-wei", "xuchang", "", {"leadership": 70, "might": 70, "intellect": 70, "politics": 70, "charisma": 70})
+	state["officers"]["v43_cap1"]["captured_by"] = "shu-han"
+	state["officers"]["v43_cap1"]["liked_ids"] = ["v43_sage"]
+	state["settlements"][test_city]["gold"] = 5000
+	state["factions"]["shu-han"]["ap"] = 120
+	var emp_cap_ok: bool = false
+	for _i in range(12):
+		var res_ec: Dictionary = DomesticEngine.employ_officer(test_city, "v43_cap1", state, data)
+		if bool(res_ec["success"]):
+			emp_cap_ok = true
+			break
+		state["settlements"][test_city]["gold"] = 5000
+		state["factions"]["shu-han"]["ap"] = 120
+	_assert_true(emp_cap_ok and str(state["officers"]["v43_cap1"]["captured_by"]) == "" and str(state["officers"]["v43_cap1"]["faction"]) == "shu-han", "Captive employed and cleared captured_by")
+
+	# Dispose captive: release & execute
+	var d_shu_wei: Dictionary = DiplomacyCorpsEngine.get_dip("shu-han", "cao-wei", state)
+	d_shu_wei["relation"] = 50
+	_make_test_officer(state, "v43_cap_rel", "cao-wei", test_city, "", {"leadership": 70, "might": 70, "intellect": 70, "politics": 70, "charisma": 70})
+	state["officers"]["v43_cap_rel"]["captured_by"] = "shu-han"
+	var bad_rel: Dictionary = DomesticEngine.dispose_captive("v43_cap_rel", "release", "sun-wu", state)
+	_assert_true(not bool(bad_rel["ok"]), "dispose_captive rejects wrong captor faction")
+	var rel_res: Dictionary = DomesticEngine.dispose_captive("v43_cap_rel", "release", "shu-han", state)
+	_assert_true(bool(rel_res["ok"]), "dispose_captive release succeeded")
+	_assert_eq(str(state["officers"]["v43_cap_rel"]["captured_by"]), "", "Released captive cleared captured_by")
+	_assert_eq(str(state["settlements"][str(state["officers"]["v43_cap_rel"]["location_id"])]["owner"]), "cao-wei", "Released captive returned to cao-wei city")
+	_assert_eq(int(d_shu_wei["relation"]), 62, "Release boosted relation +12")
+
+	_make_test_officer(state, "v43_cap_ex", "cao-wei", test_city, "", {"leadership": 70, "might": 70, "intellect": 70, "politics": 70, "charisma": 70})
+	state["officers"]["v43_cap_ex"]["captured_by"] = "shu-han"
+	var ex_res: Dictionary = DomesticEngine.dispose_captive("v43_cap_ex", "execute", "shu-han", state)
+	_assert_true(bool(ex_res["ok"]), "dispose_captive execute succeeded")
+	_assert_true(not bool(state["officers"]["v43_cap_ex"]["alive"]), "Executed captive marked alive=false")
+	_assert_eq(int(d_shu_wei["relation"]), 37, "Execute reduced relation -25")
+
+	# City plots: calc_city_plot_rate & rumor / drive_tiger / two_tigers
+	state["officers"]["v43_sage"]["location_id"] = test_city
+	var tgt_city: String = "xuchang"
+	var pr_base: float = AdvisorEngine.calc_city_plot_rate(test_city, tgt_city, "rumor", state, data)
+	state["plots"][first_pk]["building"] = "strategy_hall"
+	state["plots"][first_pk]["level"] = 1
+	state["plots"][first_pk]["build_xuns_left"] = 0
+	var pr_sh: float = AdvisorEngine.calc_city_plot_rate(test_city, tgt_city, "rumor", state, data)
+	_assert_true(pr_sh > pr_base, "strategy_hall boosts city plot rate (%f > %f)" % [pr_sh, pr_base])
+
+	# Rumor
+	_make_test_officer(state, "v43_tgt_off", "cao-wei", tgt_city, "", {"leadership": 70, "might": 70, "intellect": 40, "politics": 50, "charisma": 50})
+	state["officers"]["v43_tgt_off"]["loyalty"] = 90
+	state["settlements"][tgt_city]["public_order"] = 80
+	state["settlements"][tgt_city]["troops"] = 10000
+	state["settlements"][tgt_city]["spirit"] = 80
+	var rumor_hit: bool = false
+	for _i in range(15):
+		state["settlements"][test_city]["gold"] = 5000
+		state["factions"]["shu-han"]["ap"] = 120
+		var r_rum: Dictionary = DomesticEngine.city_plot(test_city, tgt_city, "rumor", "", state, data)
+		_assert_true(bool(r_rum["ok"]), "city_plot rumor call ok")
+		if bool(r_rum["success"]):
+			rumor_hit = true
+			break
+	_assert_true(rumor_hit, "city_plot rumor succeeded")
+	_assert_eq(int(state["settlements"][tgt_city]["public_order"]), 62, "rumor reduced target public_order by 18")
+	_assert_eq(int(state["officers"]["v43_tgt_off"]["loyalty"]), 80, "rumor reduced stationed officer loyalty by 10")
+
+	# Drive tiger
+	state["officers"]["v43_tgt_off"]["loyalty"] = 90
+	state["settlements"][tgt_city]["troops"] = 10000
+	state["settlements"][tgt_city]["spirit"] = 80
+	var dt_hit: bool = false
+	for _i in range(15):
+		state["settlements"][test_city]["gold"] = 5000
+		state["factions"]["shu-han"]["ap"] = 120
+		var r_dt: Dictionary = DomesticEngine.city_plot(test_city, tgt_city, "drive_tiger", "", state, data)
+		if bool(r_dt["success"]):
+			dt_hit = true
+			break
+	_assert_true(dt_hit, "city_plot drive_tiger succeeded")
+	_assert_eq(int(state["officers"]["v43_tgt_off"]["loyalty"]), 74, "drive_tiger reduced stationed officer loyalty by 16")
+	_assert_eq(int(state["settlements"][tgt_city]["troops"]), 9000, "drive_tiger reduced target troops by 10%")
+	_assert_eq(int(state["settlements"][tgt_city]["spirit"]), 68, "drive_tiger reduced target spirit by 12")
+
+	# Two tigers
+	var d_wei_wu: Dictionary = DiplomacyCorpsEngine.get_dip("cao-wei", "sun-wu", state)
+	d_wei_wu["relation"] = 60
+	d_wei_wu["truce_xuns"] = 30
+	var tt_hit: bool = false
+	for _i in range(15):
+		state["settlements"][test_city]["gold"] = 5000
+		state["factions"]["shu-han"]["ap"] = 120
+		var r_tt: Dictionary = DomesticEngine.city_plot(test_city, tgt_city, "two_tigers", "sun-wu", state, data)
+		if bool(r_tt["success"]):
+			tt_hit = true
+			break
+	_assert_true(tt_hit, "city_plot two_tigers succeeded")
+	_assert_eq(int(d_wei_wu["relation"]), 35, "two_tigers reduced relation between third parties by 25")
+	_assert_eq(int(d_wei_wu["truce_xuns"]), 0, "two_tigers broke truce between third parties")
+
+	# Form sworn bond & marriage
+	_make_test_officer(state, "v43_b1", "shu-han", test_city, "", {"leadership": 70, "might": 70, "intellect": 70, "politics": 70, "charisma": 70})
+	_make_test_officer(state, "v43_b2", "shu-han", test_city, "", {"leadership": 70, "might": 70, "intellect": 70, "politics": 70, "charisma": 70})
+	_make_test_officer(state, "v43_b3", "shu-han", test_city, "", {"leadership": 70, "might": 70, "intellect": 70, "politics": 70, "charisma": 70})
+	_make_test_officer(state, "v43_far", "shu-han", "chengdu", "", {"leadership": 70, "might": 70, "intellect": 70, "politics": 70, "charisma": 70})
+	state["officers"]["v43_b1"]["loyalty"] = 70
+	state["officers"]["v43_b2"]["loyalty"] = 70
+	state["officers"]["v43_b3"]["loyalty"] = 70
+	state["factions"]["shu-han"]["ap"] = 100
+	var bad_bond: Dictionary = DomesticEngine.form_sworn_bond("v43_b1", "v43_far", "sworn", state)
+	_assert_true(not bool(bad_bond["ok"]), "form_sworn_bond rejects officers in different cities")
+
+	var sw_res: Dictionary = DomesticEngine.form_sworn_bond("v43_b1", "v43_b2", "sworn", state)
+	_assert_true(bool(sw_res["ok"]), "form_sworn_bond sworn succeeded")
+	_assert_eq(str(state["officers"]["v43_b1"]["sworn_group_id"]), "sworn_v43_b1", "sworn created sworn_v43_b1 group")
+	_assert_eq(str(state["officers"]["v43_b2"]["sworn_group_id"]), "sworn_v43_b1", "sworn partners share group id")
+	_assert_eq(int(state["officers"]["v43_b1"]["loyalty"]), 85, "sworn loyalty +15 (b1)")
+	_assert_eq(int(state["officers"]["v43_b2"]["loyalty"]), 85, "sworn loyalty +15 (b2)")
+	_assert_eq(int(state["factions"]["shu-han"]["ap"]), 80, "sworn spent 20 AP")
+
+	var sw_reuse: Dictionary = DomesticEngine.form_sworn_bond("v43_b3", "v43_b1", "sworn", state)
+	_assert_true(bool(sw_reuse["ok"]), "form_sworn_bond reuses existing group id")
+	_assert_eq(str(state["officers"]["v43_b3"]["sworn_group_id"]), "sworn_v43_b1", "third brother joined existing sworn group")
+
+	state["officers"]["v43_b1"]["loyalty"] = 70
+	state["officers"]["v43_b3"]["loyalty"] = 70
+	var mar_res: Dictionary = DomesticEngine.form_sworn_bond("v43_b1", "v43_b3", "marriage", state)
+	_assert_true(bool(mar_res["ok"]), "form_sworn_bond marriage succeeded")
+	_assert_eq(str(state["officers"]["v43_b1"]["spouse_id"]), "v43_b3", "marriage set spouse_id on b1")
+	_assert_eq(str(state["officers"]["v43_b3"]["spouse_id"]), "v43_b1", "marriage set spouse_id on b3")
+	_assert_eq(int(state["officers"]["v43_b1"]["loyalty"]), 90, "marriage loyalty +20 (b1)")
+	_assert_eq(int(state["officers"]["v43_b3"]["loyalty"]), 90, "marriage loyalty +20 (b3)")
+
+	# Save schema compatibility
+	var raw_ser: Dictionary = GameStateBuilder.serialize_for_save(state)
+	var sm := SaveManagerScript.new()
+	_assert_true(sm.validate_save_payload({"schema_version": 4, "meta": {}, "state": raw_ser}), "v4.3 state passes save validation")
+	sm.free()
 
 func _test_108_xun_ai_simulation(data: Dictionary) -> void:
 	var state := GameStateBuilder.new_campaign("gathering-of-heroes-251", "cao-wei", "standard", data)
