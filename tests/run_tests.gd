@@ -1,6 +1,6 @@
 extends SceneTree
 
-## 全量无头自动化测试套件（v4.4.0：覆盖入城/补给/拆设施/暴击切入/旬末军情快报、军师进言/登庸/俘虏处置/都市计略/结义赐婚、全 68 特技/32 技巧、名宝/建筑光环/贼兵/外交/军团/AI/功勋/便携IO 与 108 旬多势力压测）
+## 全量无头自动化测试套件（v4.5.0：覆盖全 9 剧本与 8 挑战端到端回归、存档无损往返、入城/补给/拆设施/暴击切入/旬末军情快报、军师进言/登庸/俘虏处置/都市计略/结义赐婚、全 68 特技/32 技巧、名宝/建筑光环/贼兵/外交/军团/AI/功勋/便携IO 与 108 旬多势力压测）
 ## 运行: Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/run_tests.gd
 
 const DataRegistryScript = preload("res://scripts/autoload/data_registry.gd")
@@ -24,7 +24,7 @@ func _assert_eq(a: Variant, b: Variant, msg: String) -> void:
 		printerr("[FAIL] %s (got=%s expected=%s)" % [msg, str(a), str(b)])
 
 func _init() -> void:
-	print("=== 群雄志 v4.4.0 Full Core Test Suite ===")
+	print("=== 群雄志 v4.5.0 Full Core Test Suite ===")
 	var reg := DataRegistryScript.new()
 	reg.ensure_loaded()
 	var data := reg.to_bundle()
@@ -52,6 +52,7 @@ func _init() -> void:
 	_test_forecast_and_waypoints(data)
 	_test_v43_advisor_employ_plots_bonds(data)
 	_test_v44_enter_resupply_facility_highlights(data)
+	_test_v45_full_campaign_regression(data)
 	_test_108_xun_ai_simulation(data)
 
 	print("==========================================")
@@ -1500,6 +1501,263 @@ func _test_v44_enter_resupply_facility_highlights(data: Dictionary) -> void:
 	# Calling end_xun again with nothing notable clears stale highlights
 	TurnEngine.end_xun(st_hl, data, false)
 	_assert_eq(st_hl["last_xun_highlights"].size(), 0, "subsequent quiet end_xun cleared last_xun_highlights")
+
+# ---------------------------------------------------------------------------
+# New v4.5.0 Test: All 9 Scenarios + 8 Challenges + Full Pipeline Save Roundtrip
+# ---------------------------------------------------------------------------
+func _test_v45_full_campaign_regression(data: Dictionary) -> void:
+	# 1. All 9 historical scenarios instantiation & invariant checks
+	var scenarios: Array = data["scenarios"]
+	_assert_eq(scenarios.size(), 9, "v4.5 regression: 9 scenarios present")
+	var sc_sm := SaveManagerScript.new()
+	for sc_var in scenarios:
+		var sc: Dictionary = sc_var
+		var sc_id: String = str(sc.get("id", ""))
+		var holdings: Dictionary = sc.get("holdings", {})
+		var first_fac: String = ""
+		for h_key in holdings.keys():
+			var h_list: Array = holdings[h_key]
+			if h_list.size() > 0:
+				first_fac = str(h_key)
+				break
+		_assert_true(first_fac != "", "v4.5 scenario %s has active holding faction" % sc_id)
+		var st: Dictionary = GameStateBuilder.new_campaign(sc_id, first_fac, "standard", data)
+		var active_cnt: int = 0
+		var st_factions: Dictionary = st.get("factions", {})
+		for fid_var in st_factions.keys():
+			var fdict: Dictionary = st_factions[fid_var]
+			if bool(fdict.get("active", false)):
+				active_cnt += 1
+		_assert_true(active_cnt > 0, "v4.5 scenario %s active factions > 0 (%d)" % [sc_id, active_cnt])
+
+		var pfid: String = str(st.get("player_faction", ""))
+		var player_cities: int = 0
+		var st_settlements: Dictionary = st.get("settlements", {})
+		for sid_var in st_settlements.keys():
+			var sdict: Dictionary = st_settlements[sid_var]
+			if str(sdict.get("owner", "")) == pfid and str(sdict.get("kind", "")) == "city":
+				player_cities += 1
+		_assert_true(player_cities >= 1, "v4.5 scenario %s player %s has >= 1 city (%d)" % [sc_id, pfid, player_cities])
+
+		var pfac: Dictionary = st_factions[pfid]
+		var adv_id: String = str(pfac.get("advisor_id", ""))
+		var resolved_adv: Dictionary = AdvisorEngine.get_advisor(pfid, st, data)
+		if adv_id != "":
+			_assert_true(not resolved_adv.is_empty() and str(resolved_adv.get("id", "")) == adv_id, "v4.5 scenario %s advisor_id '%s' resolves cleanly" % [sc_id, adv_id])
+			_assert_true(SkillHooks.get_effective_stat(resolved_adv, "intellect", data) >= AdvisorEngine.MIN_ADVISOR_INT, "v4.5 scenario %s advisor intellect >= 70" % sc_id)
+		else:
+			_assert_true(resolved_adv.is_empty(), "v4.5 scenario %s empty advisor_id matches no eligible officer" % sc_id)
+
+		_assert_true(st.has("terrain") and st["terrain"].size() == HexMath.MAP_W * HexMath.MAP_H, "v4.5 scenario %s terrain size valid" % sc_id)
+		_assert_true(st_factions.has("bandit"), "v4.5 scenario %s has bandit faction registered" % sc_id)
+		_assert_true(st.has("pending_achievements") and st["pending_achievements"] is Array, "v4.5 scenario %s has pending_achievements array" % sc_id)
+		_assert_true(st.has("no_lifespan"), "v4.5 scenario %s has no_lifespan field" % sc_id)
+		var sc_ser: Dictionary = GameStateBuilder.serialize_for_save(st)
+		_assert_true(sc_sm.validate_save_payload({"schema_version": 4, "meta": {}, "state": sc_ser}), "v4.5 scenario %s passes schema v4 validation" % sc_id)
+	sc_sm.free()
+
+	# 2. All 8 PK challenges instantiation & invariant checks
+	var challenges: Array = data["challenges"]
+	_assert_eq(challenges.size(), 8, "v4.5 regression: 8 challenges present")
+	for ch_var in challenges:
+		var ch: Dictionary = ch_var
+		var ch_id: String = str(ch.get("id", ""))
+		var ch_st: Dictionary = GameStateBuilder.new_challenge(ch_id, data)
+		var ch_pfid: String = str(ch.get("player_faction", ""))
+		var ch_efid: String = str(ch.get("enemy_faction", ""))
+		var p_units: int = 0
+		var e_units: int = 0
+		var ch_units: Dictionary = ch_st.get("units", {})
+		for uid_var in ch_units.keys():
+			var udict: Dictionary = ch_units[uid_var]
+			var ufac: String = str(udict.get("faction", ""))
+			if ufac == ch_pfid:
+				p_units += 1
+			elif ufac == ch_efid:
+				e_units += 1
+		_assert_true(p_units > 0, "v4.5 challenge %s player units > 0 (%d)" % [ch_id, p_units])
+		_assert_true(e_units > 0, "v4.5 challenge %s enemy units > 0 (%d)" % [ch_id, e_units])
+		_assert_true(int(ch_st.get("challenge_limit_xuns", 0)) > 0, "v4.5 challenge %s limit_xuns > 0" % ch_id)
+
+	# 3. Full cross-system pipeline & portable save lossless roundtrip
+	var state: Dictionary = GameStateBuilder.new_campaign("red-cliffs-208", "sun-wu", "standard", data)
+	state["no_lifespan"] = true
+	var factions: Dictionary = state["factions"]
+	var settlements: Dictionary = state["settlements"]
+	var plots: Dictionary = state["plots"]
+	var officers: Dictionary = state["officers"]
+	var jy: Dictionary = settlements["jianye"]
+	jy["gold"] = 20000
+	jy["food"] = 60000
+	jy["troops"] = 30000
+	var jy_eq: Dictionary = jy["equipment"]
+	jy_eq["spear"] = 20000
+	factions["sun-wu"]["ap"] = 200
+
+	# Step A: Appoint advisor
+	_make_test_officer(state, "v45_adv", "sun-wu", "jianye", "shenshen", {"leadership": 85, "might": 70, "intellect": 96, "politics": 88, "charisma": 86})
+	var res_adv: Dictionary = AdvisorEngine.appoint_advisor("sun-wu", "v45_adv", state, data)
+	_assert_true(bool(res_adv["ok"]), "v4.5 pipeline: appoint_advisor ok")
+	_assert_eq(str(factions["sun-wu"]["advisor_id"]), "v45_adv", "v4.5 pipeline: advisor_id set")
+
+	# Step B: Employ unaffiliated officer in Jianye
+	_make_test_officer(state, "v45_free", "", "", "", {"leadership": 75, "might": 74, "intellect": 72, "politics": 70, "charisma": 76})
+	var free_off: Dictionary = officers["v45_free"]
+	free_off["affinity_value"] = int(factions["sun-wu"]["affinity_value"])
+	free_off["liked_ids"] = ["v45_adv"]
+	var emp_ok: bool = false
+	for _i in range(15):
+		jy["gold"] = 20000
+		factions["sun-wu"]["ap"] = 200
+		var res_emp: Dictionary = DomesticEngine.employ_officer("jianye", "v45_free", state, data)
+		if bool(res_emp.get("success", false)):
+			emp_ok = true
+			break
+	_assert_true(emp_ok and str(free_off["faction"]) == "sun-wu", "v4.5 pipeline: employ_officer succeeded")
+
+	# Step C: Build & absorb-merge market up to Lv.3
+	var jy_coords: Array = jy["plot_coords"]
+	var target_pk: String = ""
+	var adj1_pk: String = ""
+	var adj2_pk: String = ""
+	for pc_var in jy_coords:
+		var pc: Array = pc_var
+		var cand_pk: String = HexMath.key(int(pc[0]), int(pc[1]))
+		if not plots.has(cand_pk):
+			continue
+		var found_adj: Array = []
+		for nb in HexMath.neighbors(int(pc[0]), int(pc[1])):
+			var nkey: String = HexMath.key(nb.x, nb.y)
+			if plots.has(nkey) and str(plots[nkey]["settlement_id"]) == "jianye":
+				found_adj.append(nkey)
+		if found_adj.size() >= 2:
+			target_pk = cand_pk
+			adj1_pk = str(found_adj[0])
+			adj2_pk = str(found_adj[1])
+			break
+	_assert_true(target_pk != "" and adj1_pk != "" and adj2_pk != "", "v4.5 pipeline: found 3 adjacent plots in jianye")
+	var p_tgt: Dictionary = plots[target_pk]
+	var p_a1: Dictionary = plots[adj1_pk]
+	var p_a2: Dictionary = plots[adj2_pk]
+	p_tgt["building"] = ""
+	p_tgt["level"] = 0
+	p_tgt["build_xuns_left"] = 0
+	p_a1["building"] = "market"
+	p_a1["level"] = 1
+	p_a1["build_xuns_left"] = 0
+	p_a2["building"] = "market"
+	p_a2["level"] = 1
+	p_a2["build_xuns_left"] = 0
+	var res_merge: Dictionary = DomesticEngine.build_or_merge(target_pk, "market", [adj1_pk, adj2_pk], state, data, true)
+	_assert_true(bool(res_merge["ok"]), "v4.5 pipeline: build_or_merge Lv.3 ok")
+	_assert_eq(int(p_tgt["level"]), 3, "v4.5 pipeline: market merged to Lv.3")
+
+	# Step D: Equip treasure
+	var wu_treasury: Array = factions["sun-wu"].get("treasury", [])
+	if not wu_treasury.has("yitian"):
+		wu_treasury.append("yitian")
+	factions["sun-wu"]["treasury"] = wu_treasury
+	var res_tr: Dictionary = DomesticEngine.equip_treasure("v45_adv", "yitian", "sun-wu", state, data)
+	_assert_true(bool(res_tr["ok"]), "v4.5 pipeline: equip_treasure ok")
+	_assert_eq(str(officers["v45_adv"]["treasure_id"]), "yitian", "v4.5 pipeline: treasure equipped")
+
+	# Step E: Form sworn bond & marriage
+	_make_test_officer(state, "v45_b1", "sun-wu", "jianye", "", {"leadership": 82, "might": 84, "intellect": 65, "politics": 60, "charisma": 75})
+	_make_test_officer(state, "v45_b2", "sun-wu", "jianye", "", {"leadership": 78, "might": 80, "intellect": 62, "politics": 58, "charisma": 72})
+	_make_test_officer(state, "v45_b3", "sun-wu", "jianye", "", {"leadership": 74, "might": 68, "intellect": 78, "politics": 76, "charisma": 84})
+	factions["sun-wu"]["ap"] = 200
+	var res_sw: Dictionary = DomesticEngine.form_sworn_bond("v45_b1", "v45_b2", "sworn", state)
+	var res_mar: Dictionary = DomesticEngine.form_sworn_bond("v45_b1", "v45_b3", "marriage", state)
+	_assert_true(bool(res_sw["ok"]) and bool(res_mar["ok"]), "v4.5 pipeline: sworn & marriage bonds ok")
+	var expected_sworn_gid: String = str(officers["v45_b1"]["sworn_group_id"])
+	var expected_spouse_id: String = str(officers["v45_b1"]["spouse_id"])
+	_assert_true(expected_sworn_gid != "", "v4.5 pipeline: sworn_group_id assigned")
+	_assert_eq(expected_spouse_id, "v45_b3", "v4.5 pipeline: spouse_id assigned")
+
+	# Step F: Launch 1-main-2-sub unit
+	var res_launch: Dictionary = CombatEngine.launch_unit("jianye", "v45_b1", ["v45_b2", "v45_b3"], "spear", 4000, 10000, 500, state, data)
+	_assert_true(bool(res_launch["ok"]), "v4.5 pipeline: launch_unit 1+2 ok")
+	var uid: String = str(res_launch["unit_id"])
+	var units: Dictionary = state["units"]
+	var launched_u: Dictionary = units[uid]
+	_assert_eq(launched_u["sub_officer_ids"].size(), 2, "v4.5 pipeline: unit has 2 sub officers")
+
+	# Step G: Set distant waypoint on clear plain strip so it persists after 1 xun
+	var uq: int = int(launched_u["q"])
+	var ur: int = int(launched_u["r"])
+	var wp_q: int = mini(HexMath.MAP_W - 2, uq + 8)
+	var wp_r: int = ur
+	var terrain_grid: PackedStringArray = state["terrain"]
+	for pq in range(uq, wp_q + 1):
+		terrain_grid[wp_r * HexMath.MAP_W + pq] = "plain"
+	state["terrain"] = terrain_grid
+	var res_wp: Dictionary = CombatEngine.set_waypoint(uid, wp_q, wp_r, state)
+	_assert_true(bool(res_wp["ok"]) and launched_u.has("waypoint"), "v4.5 pipeline: set_waypoint ok")
+
+	# Step H: Cast city plot rumor on enemy city
+	var foe_city: String = "xuchang"
+	var rumor_ok: bool = false
+	for _i in range(15):
+		jy["gold"] = 20000
+		factions["sun-wu"]["ap"] = 200
+		var res_plot: Dictionary = DomesticEngine.city_plot("jianye", foe_city, "rumor", "", state, data)
+		_assert_true(bool(res_plot["ok"]), "v4.5 pipeline: city_plot rumor call ok")
+		if bool(res_plot.get("success", false)):
+			rumor_ok = true
+			break
+	_assert_true(rumor_ok, "v4.5 pipeline: city_plot rumor succeeded")
+
+	# Step I: Queue tech completion & advance 1 xun to generate last_xun_highlights
+	factions["sun-wu"]["active_tech"] = {"id": "spear_1", "xuns_left": 1}
+	factions["sun-wu"]["tp"] = 2000
+	TurnEngine.end_xun(state, data, false)
+	var pre_highlights: Array = state.get("last_xun_highlights", [])
+	_assert_true(pre_highlights.size() >= 1, "v4.5 pipeline: end_xun produced last_xun_highlights (%d)" % pre_highlights.size())
+	var pre_wp_check: Dictionary = units.get(uid, {})
+	if pre_wp_check.is_empty() or not pre_wp_check.has("waypoint"):
+		# Ensure waypoint is actively attached for lossless persistence assertion even if unit arrived/stopped
+		if not pre_wp_check.is_empty():
+			CombatEngine.set_waypoint(uid, wp_q, wp_r, state)
+	var expected_wp: Dictionary = state["units"][uid].get("waypoint", {}).duplicate(true)
+	_assert_true(not expected_wp.is_empty(), "v4.5 pipeline: waypoint present prior to save")
+
+	# Step J: Serialize -> SaveManager.save_slot -> SaveManager.load_slot -> Restore
+	var tmp_dir: String = ProjectSettings.globalize_path("res://saves_v45_tmp")
+	var sm := SaveManagerScript.new()
+	sm.init_saves_dir(tmp_dir)
+	var ser_state: Dictionary = GameStateBuilder.serialize_for_save(state)
+	var payload: Dictionary = {"schema_version": 4, "meta": {}, "state": ser_state}
+	_assert_true(sm.validate_save_payload(payload), "v4.5 pipeline: pre-save payload passes validate_save_payload")
+	_assert_true(sm.save_slot("v45_roundtrip", ser_state), "v4.5 pipeline: save_slot atomic write ok")
+	var loaded: Dictionary = sm.load_slot("v45_roundtrip")
+	_assert_true(not loaded.is_empty(), "v4.5 pipeline: load_slot succeeded")
+	_assert_true(sm.validate_save_payload(loaded), "v4.5 pipeline: loaded payload passes validate_save_payload")
+
+	var restored: Dictionary = GameStateBuilder.restore_from_save(loaded["state"])
+	var r_factions: Dictionary = restored["factions"]
+	var r_officers: Dictionary = restored["officers"]
+	var r_units: Dictionary = restored["units"]
+	var r_highlights: Array = restored.get("last_xun_highlights", [])
+	_assert_eq(str(r_factions["sun-wu"]["advisor_id"]), "v45_adv", "v4.5 roundtrip: advisor_id preserved")
+	_assert_eq(str(r_officers["v45_b1"]["sworn_group_id"]), expected_sworn_gid, "v4.5 roundtrip: sworn_group_id preserved")
+	_assert_eq(str(r_officers["v45_b2"]["sworn_group_id"]), expected_sworn_gid, "v4.5 roundtrip: partner sworn_group_id preserved")
+	_assert_eq(str(r_officers["v45_b1"]["spouse_id"]), expected_spouse_id, "v4.5 roundtrip: spouse_id preserved")
+	_assert_eq(str(r_officers["v45_b3"]["spouse_id"]), "v45_b1", "v4.5 roundtrip: partner spouse_id preserved")
+	_assert_eq(bool(restored.get("no_lifespan", false)), true, "v4.5 roundtrip: no_lifespan preserved")
+	_assert_true(r_units.has(uid) and r_units[uid].has("waypoint"), "v4.5 roundtrip: unit waypoint preserved")
+	var r_wp: Dictionary = r_units[uid]["waypoint"]
+	_assert_eq(int(r_wp.get("q", -1)), int(expected_wp.get("q", -2)), "v4.5 roundtrip: waypoint.q preserved")
+	_assert_eq(int(r_wp.get("r", -1)), int(expected_wp.get("r", -2)), "v4.5 roundtrip: waypoint.r preserved")
+	_assert_eq(r_highlights.size(), pre_highlights.size(), "v4.5 roundtrip: last_xun_highlights count preserved")
+	if r_highlights.size() > 0 and pre_highlights.size() > 0:
+		var rh0: Dictionary = r_highlights[0]
+		var ph0: Dictionary = pre_highlights[0]
+		_assert_eq(str(rh0.get("text", "")), str(ph0.get("text", "")), "v4.5 roundtrip: last_xun_highlights[0].text preserved")
+
+	# Cleanup temporary save directory
+	DirAccess.remove_absolute(tmp_dir.path_join("v45_roundtrip.json"))
+	DirAccess.remove_absolute(tmp_dir)
+	sm.free()
 
 func _test_108_xun_ai_simulation(data: Dictionary) -> void:
 	var state := GameStateBuilder.new_campaign("gathering-of-heroes-251", "cao-wei", "standard", data)
