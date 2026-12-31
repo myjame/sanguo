@@ -93,6 +93,12 @@ describe('interface text sizes', () => {
     expect(stylesheet).toContain('.campaign-next-objective:focus-visible { outline: 2px solid #ead293; outline-offset: 2px; }');
   });
 
+  it('keeps desktop city orders visible and price guidance legible while scrolling', () => {
+    expect(stylesheet).toContain('.game-shell .city-panel { position: sticky; top: 74px; max-height: calc(100dvh - 84px); overflow: auto;');
+    expect(stylesheet).toContain('.city-actions .city-action small { font-size: 13px; line-height: 1.45; color: #d1d7c9; }');
+    expect(stylesheet).toContain('.city-actions .city-action:disabled { opacity: .62; }');
+  });
+
   it('keeps the desktop command palette searchable and keyboard-sized', () => {
     expect(stylesheet).toContain('.command-palette-search input { width: 100%; min-width: 0; height: 48px;');
     expect(stylesheet).toContain('.command-palette-option { display: flex; width: 100%; min-height: 52px;');
@@ -142,7 +148,7 @@ describe('interface text sizes', () => {
       '.city-panel-top .eyebrow { color: #a99c7d; font-size: 9px; }',
       '.city-stats span { color: var(--muted); font-size: 9px; }',
       '.city-stats small { margin-left: 2px; color: var(--muted); font: 9px sans-serif; }',
-      '.city-action small { margin-top: 3px; color: var(--muted); font-size: 9px; }',
+      '.city-action small { margin-top: 3px; color: var(--muted); font-size: 10px; }',
       '.troop-stepper { display: flex; align-items: center; gap: 7px; margin-top: 8px; color: var(--muted); font-size: 9px; }',
       '.intel-summary small { margin-top: 5px; color: var(--muted); font-size: 9px; }',
       '.log-entry small { color: var(--muted); font-size: 9px; }',

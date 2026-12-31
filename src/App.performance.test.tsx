@@ -5,7 +5,7 @@ import { CITIES, FACTIONS } from './data/content';
 import { BattleOverlay } from './components/BattleOverlay';
 import { createGameState, executeCommand } from './engine/engine';
 import * as engine from './engine/engine';
-import { BUILDING_COSTS, MAX_CITY_RECRUITMENT_TROOPS, type CityBuilding, type GameCommand, type GameState } from './engine/types';
+import { BUILDING_COSTS, MAX_CITY_RECRUITMENT_TROOPS, MOUNT_COST, type CityBuilding, type GameCommand, type GameState } from './engine/types';
 import { GameScreen } from './App';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -360,6 +360,51 @@ describe('campaign navigation, city actions and endgame accessibility', () => {
     recruitButton = host.querySelector<HTMLButtonElement>('[aria-describedby="troop-recruitment-status"]')!;
     expect(recruitButton.disabled).toBe(true);
     expect(recruitButton.querySelector('small')?.textContent).toMatch(/^资源不足，需 \d+ 金、\d+ 粮。$/);
+  });
+
+  it('explains why buying mounts is unavailable and dispatches when affordable', async () => {
+    const state = createGameState('three-kingdoms-214', 'cao-wei', 947);
+    const props = createGameScreenProps();
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+    const mountButton = () => host!.querySelector<HTMLButtonElement>('.city-actions button[aria-label$="购马"]')!;
+
+    await act(async () => renderGameScreen(state, props));
+    await act(async () => [...host!.querySelectorAll<HTMLButtonElement>('.order-switch button')]
+      .find((button) => button.textContent === '兵备')!.click());
+    expect(mountButton().disabled).toBe(false);
+    expect(mountButton().querySelector('small')?.textContent)
+      .toBe(`${MOUNT_COST.gold} 金 · +${MOUNT_COST.troops} 人 · 军心 +${MOUNT_COST.moraleGain}`);
+    await act(async () => mountButton().click());
+    expect(props.dispatch).toHaveBeenCalledExactlyOnceWith({ type: 'BUY_MOUNTS', cityId: state.selectedCityId });
+
+    const fullCity = structuredClone(state);
+    fullCity.cities[fullCity.selectedCityId].troops = MAX_CITY_RECRUITMENT_TROOPS - MOUNT_COST.troops + 1;
+    fullCity.factions[fullCity.playerFaction].gold = 0;
+    await act(async () => renderGameScreen(fullCity, props));
+    expect(mountButton().disabled).toBe(true);
+    expect(mountButton().getAttribute('aria-describedby')).toBe('mount-order-status');
+    expect(mountButton().querySelector('small')?.textContent)
+      .toBe(`购马后驻军将超过 ${MAX_CITY_RECRUITMENT_TROOPS.toLocaleString()} 人上限。`);
+    await act(async () => mountButton().click());
+    expect(props.dispatch).toHaveBeenCalledOnce();
+
+    const poor = structuredClone(state);
+    poor.factions[poor.playerFaction].gold = MOUNT_COST.gold - 1;
+    await act(async () => renderGameScreen(poor, props));
+    expect(mountButton().disabled).toBe(true);
+    expect(mountButton().getAttribute('aria-describedby')).toBe('mount-order-status');
+    expect(mountButton().querySelector('small')?.textContent).toBe(`金钱不足，购马需 ${MOUNT_COST.gold} 金。`);
+
+    const noActions = structuredClone(state);
+    noActions.factions[noActions.playerFaction].actionPoints = 0;
+    noActions.factions[noActions.playerFaction].gold = 0;
+    noActions.cities[noActions.selectedCityId].troops = MAX_CITY_RECRUITMENT_TROOPS;
+    await act(async () => renderGameScreen(noActions, props));
+    expect(mountButton().disabled).toBe(true);
+    expect(mountButton().getAttribute('aria-describedby')?.split(' ')).toEqual(['city-action-status', 'mount-order-status']);
+    expect(mountButton().querySelector('small')?.textContent).toBe('本回合军令已用完，结束回合后恢复。');
   });
 
   it('announces the current troop recruitment amount as keyboard controls change it', async () => {

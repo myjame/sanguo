@@ -248,6 +248,13 @@ export const GameScreen = memo(function GameScreen({
   const recruitCost = getRecruitTroopCost(state, city.id, recruitAmount);
   const playerFaction = state.factions[state.playerFaction];
   const canAffordRecruitment = playerFaction.gold >= recruitCost.gold && playerFaction.food >= recruitCost.food;
+  const mountBlockedMessage = !actionEnabled
+    ? actionDisabledMessage
+    : city.troops + MOUNT_COST.troops > MAX_CITY_RECRUITMENT_TROOPS
+      ? `购马后驻军将超过 ${MAX_CITY_RECRUITMENT_TROOPS.toLocaleString()} 人上限。`
+      : playerFaction.gold < MOUNT_COST.gold
+        ? `金钱不足，购马需 ${MOUNT_COST.gold} 金。`
+        : undefined;
   const scoutReport = city.owner === state.playerFaction ? undefined : getActiveScout(state, state.playerFaction, city.id);
   const scoutFromId = city.owner === state.playerFaction ? undefined : getScoutDepartureCity(state, city.id);
   const scoutFromName = scoutFromId ? CITY_BY_ID[scoutFromId].name : undefined;
@@ -488,13 +495,13 @@ export const GameScreen = memo(function GameScreen({
               <button
                 type="button"
                 className="city-action city-action-wide"
-                disabled={!actionEnabled || city.troops + MOUNT_COST.troops > MAX_CITY_RECRUITMENT_TROOPS || playerFaction.gold < MOUNT_COST.gold}
-                aria-describedby={!actionEnabled ? 'city-action-status' : undefined}
+                disabled={Boolean(mountBlockedMessage)}
+                aria-describedby={mountBlockedMessage ? `${!actionEnabled ? 'city-action-status ' : ''}mount-order-status` : undefined}
                 aria-label={`为${cityDef.name}购马`}
                 onClick={() => dispatch({ type: 'BUY_MOUNTS', cityId: city.id })}
               >
                 <span>马</span><b>购马</b>
-                <small>{`${MOUNT_COST.gold} 金 · +${MOUNT_COST.troops} 人 · 军心 +${MOUNT_COST.moraleGain}`}</small>
+                <small id="mount-order-status">{mountBlockedMessage ?? `${MOUNT_COST.gold} 金 · +${MOUNT_COST.troops} 人 · 军心 +${MOUNT_COST.moraleGain}`}</small>
               </button>
               <button
                 type="button"
